@@ -1,0 +1,377 @@
+"use client";
+
+import { use, useMemo, useState } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { Box, Collapse, Stack } from "@mui/material";
+import { useTheme } from "@mui/material/styles";
+import { useQueryClient } from "@tanstack/react-query";
+import { useFormik } from "formik";
+import * as yup from "yup";
+
+import { $api } from "src/api/query";
+import ChevronDownIcon from "src/components/Icons/ChevronDown/ChevronDownIcon";
+import useServiceOfferingResourceSchema from "src/hooks/useServiceOfferingResourceSchema";
+import useSnackbar from "src/hooks/useSnackbar";
+import { useGlobalData } from "src/providers/GlobalDataProvider";
+import { consoleColors } from "src/themeConfig";
+import { getConsoleInstanceRoute, getConsoleServiceRoute, getSubscriptionsRoute } from "src/utils/routes";
+import Button from "components/Button/Button";
+import MenuItem from "components/FormElementsv2/MenuItem/MenuItem";
+import Select from "components/FormElementsv2/Select/Select";
+import TextField from "components/FormElementsv2/TextField/TextField";
+import LoadingSpinner from "components/LoadingSpinner/LoadingSpinner";
+import { Text } from "components/Typography/Typography";
+
+import ConsoleRouteState from "../../../components/ConsoleRouteState";
+import ConsoleParamField, { ConsoleFieldHelp, ConsoleFieldLabel } from "../../../components/create/ConsoleParamField";
+import {
+  confirmKey,
+  getFieldDescriptors,
+  getInitialParamValue,
+  getParamsValidationSchema,
+  groupFields,
+  toRequestParams,
+} from "../../../components/create/formModel";
+import { consoleInputSx, consoleSelectSx } from "../../../components/ui/consoleInputStyles";
+import { ConsoleButton, ConsolePageHeader, ConsoleSectionTitle, primaryTint } from "../../../components/ui/ConsoleUI";
+import useConsoleService, { useInstancePermission } from "../../../hooks/useConsoleService";
+import { CONSOLE_CLOUD_PROVIDER, generateInstanceName, REGION_METADATA } from "../../../utils";
+
+type CreateFormValues = {
+  name: string;
+  requestParams: Record<string, string>;
+};
+
+const NAME_PATTERN = /^[a-z]([a-z0-9-]*[a-z0-9])?$/;
+
+const ConsoleCreatePage = ({ params }: { params: Promise<{ region: string; service: string }> }) => {
+  const { service: serviceSlug } = use(params);
+  const theme = useTheme();
+  const router = useRouter();
+  const snackbar = useSnackbar();
+  const queryClient = useQueryClient();
+  const { service, region, isKnownRegion, regionOfferings, isPending } = useConsoleService(serviceSlug);
+  const { subscriptions } = useGlobalData();
+
+  const [selectedPlanId, setSelectedPlanId] = useState("");
+  const [isAdditionalOpen, setIsAdditionalOpen] = useState(false);
+  const [defaultName] = useState(() => generateInstanceName(service?.namePrefix || "instance"));
+
+  const offering = regionOfferings.find((item) => item.productTierID === selectedPlanId) || regionOfferings[0];
+  const resource = offering?.resourceParameters.find((item) => !item.isDeprecated) || offering?.resourceParameters[0];
+  const subscription = subscriptions.find(
+    (item) => item.serviceId === offering?.serviceId && item.productTierId === offering?.productTierID
+  );
+  const createPermission = useInstancePermission(subscription, "Create");
+
+  const schemaQuery = useServiceOfferingResourceSchema({
+    serviceId: offering?.serviceId || "",
+    resourceId: resource?.resourceId || "",
+  });
+
+  const fields = useMemo(
+    () => (service ? getFieldDescriptors(schemaQuery.data?.CREATE?.inputParameters || [], service) : []),
+    [schemaQuery.data, service]
+  );
+  const groups = useMemo(() => (service ? groupFields(fields, service.create.sections) : []), [fields, service]);
+
+  const initialValues = useMemo<CreateFormValues>(
+    () => ({
+      name: defaultName,
+      requestParams: Object.fromEntries(
+        fields.flatMap((field) => {
+          const entries: [string, string][] = [[field.key, getInitialParamValue(field)]];
+          if (field.confirm) entries.push([confirmKey(field.key), ""]);
+          return entries;
+        })
+      ),
+    }),
+    [fields, defaultName]
+  );
+
+  const validationSchema = useMemo(
+    () =>
+      yup.object({
+        name: yup
+          .string()
+          .trim()
+          .required("Name is required")
+          .max(63, "Name must be at most 63 characters")
+          .matches(NAME_PATTERN, "Use lowercase letters, digits and hyphens; start with a letter"),
+        requestParams: getParamsValidationSchema(fields),
+      }),
+    [fields]
+  );
+
+  const createMutation = $api.useMutation(
+    "post",
+    "/2022-09-01-00/resource-instance/{serviceProviderId}/{serviceKey}/{serviceAPIVersion}/{serviceEnvironmentKey}/{serviceModelKey}/{productTierKey}/{resourceKey}",
+    {
+      onSuccess: async (response, variables) => {
+        await queryClient.invalidateQueries({ queryKey: ["get", "/2022-09-01-00/resource-instance"] });
+        const createdName = variables.body?.customTags?.[0]?.value || response?.id;
+        snackbar.showSuccess(`Creating ${service?.entity.singular} ${createdName}`);
+        if (service && response?.id) {
+          router.push(getConsoleInstanceRoute(region, service.slug, response.id));
+        }
+      },
+    }
+  );
+
+  const formik = useFormik<CreateFormValues>({
+    initialValues,
+    enableReinitialize: true,
+    validationSchema,
+    onSubmit: (values) => {
+      if (!service || !offering || !resource || !subscription) return;
+      createMutation.mutate({
+        params: {
+          path: {
+            serviceProviderId: offering.serviceProviderId,
+            serviceKey: offering.serviceURLKey,
+            serviceAPIVersion: offering.serviceAPIVersion,
+            serviceEnvironmentKey: offering.serviceEnvironmentURLKey,
+            serviceModelKey: offering.serviceModelURLKey,
+            productTierKey: offering.productTierURLKey,
+            resourceKey: resource.urlKey,
+          },
+          query: { subscriptionId: subscription.id },
+        },
+        body: {
+          cloud_provider: CONSOLE_CLOUD_PROVIDER,
+          region,
+          requestParams: toRequestParams(fields, values.requestParams),
+          customTags: [{ key: service.nameTagKey, value: values.name.trim() }],
+        },
+      });
+    },
+  });
+
+  if (!service || isPending || !isKnownRegion) {
+    return <ConsoleRouteState service={service} isPending={isPending} />;
+  }
+
+  const listRoute = getConsoleServiceRoute(region, service.slug);
+  const createDisabledReason = !regionOfferings.length
+    ? `${service.navLabel} is not available in ${region}`
+    : !subscription
+      ? "Subscribe to a plan before you create an instance"
+      : !createPermission.allowed
+        ? createPermission.reason
+        : "";
+
+  const paramErrors = (formik.errors.requestParams || {}) as Record<string, string>;
+  const paramTouched = (formik.touched.requestParams || {}) as Record<string, boolean>;
+  const showError = (key: string) => (paramTouched[key] || formik.submitCount > 0 ? paramErrors[key] : undefined);
+
+  const summaryRows: { label: string; value: string }[] = [
+    { label: "Region", value: `${REGION_METADATA[region]?.flag || ""} ${region}`.trim() },
+    { label: "Plan", value: offering?.productTierName || "-" },
+    ...fields
+      .filter((field) => field.widget === "select" || field.widget === "segmented" || field.unit)
+      .map((field) => {
+        const raw = formik.values.requestParams[field.key] || "";
+        const display = field.optionLabels[raw] || raw;
+        return { label: field.label, value: display ? `${display}${field.unit ? ` ${field.unit}` : ""}` : "-" };
+      }),
+  ];
+
+  return (
+    <Box sx={{ padding: "20px 24px 64px" }}>
+      <Box
+        sx={{
+          maxWidth: 1060,
+          margin: "0 auto",
+          display: "grid",
+          gridTemplateColumns: "minmax(0, 530px) minmax(280px, 360px)",
+          justifyContent: "space-between",
+          columnGap: "64px",
+        }}
+      >
+        <Box component="form" onSubmit={formik.handleSubmit} noValidate aria-label={service.createTitle}>
+          <ConsolePageHeader
+            title={service.createTitle}
+            breadcrumbs={[{ label: service.navLabel, href: listRoute }, { label: `Create ${service.entity.singular}` }]}
+          />
+
+          {!subscription && !!offering && (
+            <Box
+              sx={{ mb: "24px", padding: "12px 16px", borderRadius: "8px", backgroundColor: consoleColors.warningBg }}
+            >
+              <Text size="small" weight="regular" color={consoleColors.warningText}>
+                You need a subscription to {offering.productTierName} before you can create a {service.entity.singular}.{" "}
+                <Link href={getSubscriptionsRoute({})} style={{ textDecoration: "underline" }}>
+                  Open subscriptions
+                </Link>
+              </Text>
+            </Box>
+          )}
+
+          <Box sx={{ mb: "24px" }}>
+            <ConsoleFieldLabel htmlFor="console-field-name" required>
+              Name
+            </ConsoleFieldLabel>
+            <TextField
+              id="console-field-name"
+              name="name"
+              value={formik.values.name}
+              onChange={formik.handleChange}
+              onBlur={formik.handleBlur}
+              error={!!(formik.touched.name && formik.errors.name)}
+              fullWidth
+              sx={consoleInputSx}
+            />
+            <ConsoleFieldHelp error={formik.touched.name ? formik.errors.name : undefined} />
+          </Box>
+
+          {regionOfferings.length > 1 && (
+            <Box sx={{ mb: "24px" }}>
+              <ConsoleFieldLabel htmlFor="console-field-plan" id="console-field-plan-label">
+                Plan
+              </ConsoleFieldLabel>
+              <Select
+                id="console-field-plan"
+                value={offering?.productTierID || ""}
+                onChange={(event) => setSelectedPlanId(String(event.target.value))}
+                inputProps={{ "aria-labelledby": "console-field-plan-label" }}
+                sx={consoleSelectSx}
+              >
+                {regionOfferings.map((item) => (
+                  <MenuItem key={item.productTierID} value={item.productTierID}>
+                    {item.productTierName}
+                  </MenuItem>
+                ))}
+              </Select>
+            </Box>
+          )}
+
+          {schemaQuery.isPending && !!offering ? (
+            <LoadingSpinner />
+          ) : (
+            groups.map((group, index) => {
+              const content = group.fields.map((field) => (
+                <ConsoleParamField
+                  key={field.key}
+                  field={field}
+                  value={formik.values.requestParams[field.key] ?? ""}
+                  confirmValue={formik.values.requestParams[confirmKey(field.key)] ?? ""}
+                  error={showError(field.key)}
+                  confirmError={showError(confirmKey(field.key))}
+                  onChange={(value) => formik.setFieldValue(`requestParams.${field.key}`, value)}
+                  onConfirmChange={(value) => formik.setFieldValue(`requestParams.${confirmKey(field.key)}`, value)}
+                  onBlur={() => formik.setFieldTouched(`requestParams.${field.key}`, true)}
+                />
+              ));
+
+              if (group.collapsible) {
+                return (
+                  <Box key={group.title || index} sx={{ mt: "8px" }}>
+                    <Button
+                      variant="text"
+                      onClick={() => setIsAdditionalOpen((open) => !open)}
+                      aria-expanded={isAdditionalOpen}
+                      sx={{
+                        width: "100%",
+                        justifyContent: "space-between",
+                        padding: "8px 0",
+                        color: consoleColors.textPrimary,
+                        "&:hover": { backgroundColor: "transparent" },
+                      }}
+                    >
+                      <Text component="span" size="large" weight="semibold" color={consoleColors.textPrimary}>
+                        {group.title}
+                      </Text>
+                      <Box sx={{ display: "flex", transform: isAdditionalOpen ? "rotate(180deg)" : "none" }}>
+                        <ChevronDownIcon />
+                      </Box>
+                    </Button>
+                    <Collapse in={isAdditionalOpen}>
+                      <Box sx={{ pt: "16px" }}>{content}</Box>
+                    </Collapse>
+                  </Box>
+                );
+              }
+
+              return (
+                <Box key={group.title || index}>
+                  {!!group.title && (
+                    <ConsoleSectionTitle mt={index === 0 ? "8px" : "16px"}>{group.title}</ConsoleSectionTitle>
+                  )}
+                  {content}
+                </Box>
+              );
+            })
+          )}
+
+          {!!schemaQuery.isError && (
+            <ConsoleFieldHelp error="The configuration options could not be loaded. Refresh the page to try again." />
+          )}
+
+          <Stack direction="row" gap="8px" sx={{ mt: "32px" }}>
+            <ConsoleButton
+              type="submit"
+              disabled={!!createDisabledReason || createMutation.isPending || !fields.length}
+              disabledMessage={createDisabledReason}
+              isLoading={createMutation.isPending}
+              data-testid="console-create-submit"
+            >
+              Create {service.entity.singular}
+            </ConsoleButton>
+            <ConsoleButton tone="secondary" onClick={() => router.push(listRoute)}>
+              Cancel
+            </ConsoleButton>
+          </Stack>
+        </Box>
+
+        <Box component="aside" sx={{ pt: "56px" }}>
+          <Box sx={{ position: "sticky", top: 24 }}>
+            <Box
+              sx={{
+                width: 120,
+                height: 120,
+                borderRadius: "32px",
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+                backgroundColor: primaryTint(theme.palette.primary.main, 0.07),
+                color: "primary.main",
+                mb: "28px",
+              }}
+            >
+              <service.icon width={56} height={56} />
+            </Box>
+            <Text size="large" weight="semibold" color={consoleColors.textPrimary}>
+              {service.title} {service.entity.plural}
+            </Text>
+            <Text size="small" weight="regular" color={consoleColors.textSecondary} sx={{ mt: "12px" }}>
+              {service.description}
+            </Text>
+
+            <Box sx={{ mt: "28px", border: `1px solid ${consoleColors.line}`, borderRadius: "10px" }}>
+              <Box sx={{ padding: "12px 16px", borderBottom: `1px solid ${consoleColors.line}` }}>
+                <Text size="small" weight="semibold" color={consoleColors.textPrimary}>
+                  Summary
+                </Text>
+              </Box>
+              <Box sx={{ padding: "8px 16px 12px" }} data-testid="console-create-summary">
+                {summaryRows.map((row) => (
+                  <Stack key={row.label} direction="row" justifyContent="space-between" gap="12px" sx={{ py: "6px" }}>
+                    <Text size="small" weight="regular" color={consoleColors.textSecondary}>
+                      {row.label}
+                    </Text>
+                    <Text size="small" weight="regular" color={consoleColors.textPrimary} sx={{ textAlign: "right" }}>
+                      {row.value}
+                    </Text>
+                  </Stack>
+                ))}
+              </Box>
+            </Box>
+          </Box>
+        </Box>
+      </Box>
+    </Box>
+  );
+};
+
+export default ConsoleCreatePage;

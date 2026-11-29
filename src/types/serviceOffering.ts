@@ -14,3 +14,6 @@ export type Offering = components["schemas"]["ServiceOffering"];
 
 export type ServiceOffering = Omit<Service, "offerings"> & Offering;
 
+export type InputParameter = components["schemas"]["InputParameterEntity"];
+
+export type OutputParameter = components["schemas"]["OutputParameterEntity"];
