@@ -58,8 +58,17 @@ const SettingsTab: FC<SettingsTabProps> = ({
   const resultParams = getResultParams(instance);
 
   const fields = useMemo(
-    () => getFieldDescriptors(updateParameters, service).map((field) => ({ ...field, confirm: false })),
-    [updateParameters, service]
+    () =>
+      getFieldDescriptors(updateParameters, service).map((field) => {
+        const current = Number(resultParams[field.key]);
+        const keepsCurrentAsMinimum = service.create.fields[field.key]?.onlyIncrease && !Number.isNaN(current);
+        return {
+          ...field,
+          confirm: false,
+          min: keepsCurrentAsMinimum ? Math.max(field.min ?? current, current) : field.min,
+        };
+      }),
+    [updateParameters, service, resultParams]
   );
 
   const initialValues = useMemo<SettingsValues>(

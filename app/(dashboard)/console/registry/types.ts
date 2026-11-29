@@ -49,6 +49,8 @@ export type ConsoleFieldOverride = {
   optionLabels?: Record<string, string>;
   /** Asks for the value twice and checks that both entries match */
   confirm?: boolean;
+  /** In settings, the value cannot go below the current value, for example disk size */
+  onlyIncrease?: boolean;
 };
 
 export type ConsoleFormSection = {

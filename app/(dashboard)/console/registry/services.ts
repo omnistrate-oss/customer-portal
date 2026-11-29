@@ -50,6 +50,7 @@ const postgresql: ConsoleServiceDefinition = {
         widget: "number",
         unit: "GiB",
         min: 1,
+        onlyIncrease: true,
         description: "After you create a cluster, you can only increase its disk size.",
       },
       memberCount: { label: "Number of hosts", widget: "segmented", min: 1, max: 5 },
