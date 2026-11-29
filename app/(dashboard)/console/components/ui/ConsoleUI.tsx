@@ -18,6 +18,7 @@ const pillStyles = {
   padding: "0 16px",
   gap: "8px",
   boxShadow: "none",
+  fontWeight: 500,
 };
 
 type ConsoleButtonProps = React.ComponentProps<typeof Button> & {

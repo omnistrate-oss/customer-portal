@@ -35,6 +35,8 @@ const ConsoleShell = ({ children }: { children: ReactNode }) => {
         overflow: "hidden",
         backgroundColor: consoleColors.surface,
         color: consoleColors.textPrimary,
+        WebkitFontSmoothing: "antialiased",
+        MozOsxFontSmoothing: "grayscale",
       }}
       data-testid="console-shell"
     >
