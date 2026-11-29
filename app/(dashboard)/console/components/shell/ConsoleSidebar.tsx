@@ -1,0 +1,218 @@
+"use client";
+
+import { FC, ReactNode, useState } from "react";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { Box, Collapse, Stack, styled } from "@mui/material";
+import useBillingStatus from "app/(dashboard)/billing/hooks/useBillingStatus";
+
+import AdminShieldIcon from "src/components/Icons/AdminShield/AdminShieldIcon";
+import ChevronDownIcon from "src/components/Icons/ChevronDown/ChevronDownIcon";
+import CreditCardIcon from "src/components/Icons/CreditCard/CreditCardIcon";
+import { useProviderOrgDetails } from "src/providers/ProviderOrgDetailsProvider";
+import { consoleColors } from "src/themeConfig";
+import getSafeExternalURL from "src/utils/getSafeExternalURL";
+import {
+  getAccessControlRoute,
+  getBillingRoute,
+  getConsoleRoute,
+  getConsoleServiceRoute,
+  getCostExplorerRoute,
+  getEventsRoute,
+  getPaymentSettingsRoute,
+  getSettingsRoute,
+  getSubscriptionsRoute,
+} from "src/utils/routes";
+import { Text } from "components/Typography/Typography";
+
+import useConsoleRegion, { useStoredRegion } from "../../hooks/useConsoleRegion";
+import { CONSOLE_NAV_SECTIONS, CONSOLE_SERVICES } from "../../registry/services";
+
+export const CONSOLE_SIDEBAR_WIDTH = 236;
+
+const LogoImage = styled("img")({ maxHeight: 28, maxWidth: 180, objectFit: "contain" });
+
+const NavLink = styled(Link)({
+  display: "flex",
+  alignItems: "center",
+  gap: "10px",
+  height: "32px",
+  padding: "0 12px",
+  borderRadius: "6px",
+  color: consoleColors.sidebarText,
+  transition: "background-color 0.1s",
+  "&:hover": { backgroundColor: consoleColors.sidebarItemHover },
+  "&[data-active='true']": { backgroundColor: consoleColors.sidebarItemActive },
+});
+
+const NavGroupToggle = styled("div")({
+  display: "flex",
+  alignItems: "center",
+  gap: "10px",
+  height: "32px",
+  padding: "0 12px",
+  borderRadius: "6px",
+  color: consoleColors.sidebarText,
+  cursor: "pointer",
+  userSelect: "none",
+  "&:hover": { backgroundColor: consoleColors.sidebarItemHover },
+});
+
+const NavText: FC<{ children: ReactNode }> = ({ children }) => (
+  <Text component="span" size="small" weight="regular" color={consoleColors.sidebarText}>
+    {children}
+  </Text>
+);
+
+const SectionLabel: FC<{ children: ReactNode }> = ({ children }) => (
+  <Box sx={{ padding: "20px 14px 8px" }}>
+    <Text size="small" weight="regular" color={consoleColors.sidebarMuted}>
+      {children}
+    </Text>
+  </Box>
+);
+
+type GroupItem = { name: string; href: string; isHidden?: boolean };
+
+const NavGroup: FC<{ name: string; icon: ReactNode; items: GroupItem[]; currentPath: string }> = ({
+  name,
+  icon,
+  items,
+  currentPath,
+}) => {
+  const visibleItems = items.filter((item) => !item.isHidden);
+  const containsCurrent = visibleItems.some((item) => currentPath.startsWith(item.href));
+  const [isOpen, setIsOpen] = useState(containsCurrent);
+
+  if (!visibleItems.length) return null;
+
+  return (
+    <Box>
+      <NavGroupToggle
+        role="button"
+        tabIndex={0}
+        aria-expanded={isOpen}
+        onClick={() => setIsOpen((open) => !open)}
+        onKeyDown={(event) => {
+          if (event.key === "Enter" || event.key === " ") {
+            event.preventDefault();
+            setIsOpen((open) => !open);
+          }
+        }}
+      >
+        {icon}
+        <NavText>{name}</NavText>
+        <Box sx={{ ml: "auto", display: "flex", transform: isOpen ? "rotate(180deg)" : "none", transition: "0.15s" }}>
+          <ChevronDownIcon color={consoleColors.sidebarMuted} />
+        </Box>
+      </NavGroupToggle>
+      <Collapse in={isOpen}>
+        <Stack gap="2px" sx={{ mt: "2px" }}>
+          {visibleItems.map((item) => (
+            <NavLink
+              key={item.href}
+              href={item.href}
+              data-active={currentPath.startsWith(item.href)}
+              sx={{ paddingLeft: "38px" }}
+            >
+              <NavText>{item.name}</NavText>
+            </NavLink>
+          ))}
+        </Stack>
+      </Collapse>
+    </Box>
+  );
+};
+
+const ConsoleSidebar = () => {
+  const currentPath = usePathname() || "";
+  const { orgName, orgLogoURL } = useProviderOrgDetails();
+  const { region, regions } = useConsoleRegion();
+  const billingStatusQuery = useBillingStatus();
+  const isBillingEnabled = Boolean(billingStatusQuery.data?.enabled);
+
+  // Pages outside the console (Settings, Billing) keep the region the user picked last.
+  const storedRegion = useStoredRegion();
+  const navRegion = region || (storedRegion && regions.includes(storedRegion) ? storedRegion : undefined) || regions[0];
+
+  const logoURL = getSafeExternalURL(orgLogoURL);
+
+  return (
+    <Box
+      component="aside"
+      sx={{
+        width: CONSOLE_SIDEBAR_WIDTH,
+        flexShrink: 0,
+        height: "100%",
+        overflowY: "auto",
+        backgroundColor: consoleColors.sidebarBg,
+        padding: "0 6px 24px",
+      }}
+      data-testid="console-sidebar"
+    >
+      <Link href={getConsoleRoute()} aria-label={orgName || "Home"}>
+        <Box sx={{ height: "56px", display: "flex", alignItems: "center", padding: "0 14px" }}>
+          {logoURL ? (
+            <LogoImage src={logoURL} alt={orgName} />
+          ) : (
+            <Text size="large" weight="bold" color={consoleColors.sidebarText}>
+              {orgName}
+            </Text>
+          )}
+        </Box>
+      </Link>
+
+      {CONSOLE_NAV_SECTIONS.map((section) => {
+        const services = CONSOLE_SERVICES.filter((service) => service.navSection === section.id);
+        if (!services.length) return null;
+        return (
+          <Box key={section.id} component="nav" aria-label={section.label}>
+            <SectionLabel>{section.label}</SectionLabel>
+            <Stack gap="2px">
+              {services.map((service) => {
+                const Icon = service.icon;
+                const href = navRegion ? getConsoleServiceRoute(navRegion, service.slug) : getConsoleRoute();
+                const isActive = new RegExp(`^/console/[^/]+/${service.slug}(/|$)`).test(currentPath);
+                return (
+                  <NavLink key={service.slug} href={href} data-active={isActive}>
+                    <Icon color={consoleColors.sidebarText} />
+                    <NavText>{service.navLabel}</NavText>
+                  </NavLink>
+                );
+              })}
+            </Stack>
+          </Box>
+        );
+      })}
+
+      <Box component="nav" aria-label="Manage">
+        <SectionLabel>Manage</SectionLabel>
+        <Stack gap="2px">
+          <NavGroup
+            name="Billing"
+            currentPath={currentPath}
+            icon={<CreditCardIcon color={consoleColors.sidebarText} />}
+            items={[
+              { name: "Billing", href: getBillingRoute(), isHidden: !isBillingEnabled },
+              { name: "Payment Settings", href: getPaymentSettingsRoute(), isHidden: !isBillingEnabled },
+              { name: "Cost Explorer", href: getCostExplorerRoute(), isHidden: !isBillingEnabled },
+              { name: "Subscriptions", href: getSubscriptionsRoute({}) },
+            ]}
+          />
+          <NavGroup
+            name="Administration"
+            currentPath={currentPath}
+            icon={<AdminShieldIcon color={consoleColors.sidebarText} />}
+            items={[
+              { name: "Access Control", href: getAccessControlRoute() },
+              { name: "Audit Logs", href: getEventsRoute() },
+              { name: "Settings", href: getSettingsRoute() },
+            ]}
+          />
+        </Stack>
+      </Box>
+    </Box>
+  );
+};
+
+export default ConsoleSidebar;

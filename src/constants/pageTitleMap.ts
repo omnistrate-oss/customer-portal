@@ -3,6 +3,7 @@ import {
   getAccessControlRoute,
   getBillingRoute,
   getCloudAccountsRoute,
+  getConsoleRoute,
   getCustomNetworksRoute,
   getEventsRoute,
   getInstanceSnapshotsRoute,
@@ -24,6 +25,7 @@ export const PAGE_TITLE_MAP = {
   [getPrivacyPolicyRoute()]: "Privacy Policy",
 
   "/dashboard": "Dashboard",
+  [getConsoleRoute()]: "Console",
   "/instances": "Instances",
   [getInstanceSnapshotsRoute()]: "Instance Snapshots",
   [getCloudAccountsRoute({})]: "Cloud Accounts",

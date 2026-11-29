@@ -160,3 +160,25 @@ export const getPrivacyPolicyRoute = () => {
 export const getCookiePolicyRoute = () => {
   return "/cookie-policy";
 };
+
+export const getConsoleRoute = (): string => {
+  return "/console";
+};
+
+export const getConsoleServiceRoute = (region: string, serviceSlug: string): string => {
+  return `/console/${encodeURIComponent(region)}/${serviceSlug}`;
+};
+
+export const getConsoleCreateRoute = (region: string, serviceSlug: string): string => {
+  return `${getConsoleServiceRoute(region, serviceSlug)}/create`;
+};
+
+export const getConsoleInstanceRoute = (
+  region: string,
+  serviceSlug: string,
+  instanceId: string,
+  tab?: string
+): string => {
+  const url = `${getConsoleServiceRoute(region, serviceSlug)}/${encodeURIComponent(instanceId)}`;
+  return tab ? `${url}?tab=${tab}` : url;
+};

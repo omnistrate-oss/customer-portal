@@ -55,4 +55,31 @@ export const themeConfig = {
   },
 };
 
+// Tokens for the console layout that PORTAL_CONSOLE_LAYOUT=nebius enables.
+export const consoleColors = {
+  sidebarBg: "var(--console-sidebar-bg)",
+  sidebarItemHover: "var(--console-sidebar-item-hover)",
+  sidebarItemActive: "var(--console-sidebar-item-active)",
+  sidebarText: "var(--console-sidebar-text)",
+  sidebarMuted: "var(--console-sidebar-muted)",
+  surface: "var(--console-surface)",
+  surfaceMuted: "var(--console-surface-muted)",
+  textPrimary: "var(--console-text-primary)",
+  textSecondary: "var(--console-text-secondary)",
+  textHint: "var(--console-text-hint)",
+  line: "var(--console-line)",
+  inputBorder: "var(--console-input-border)",
+  inputDisabled: "var(--console-input-disabled)",
+  positiveBg: "var(--console-positive-bg)",
+  positiveText: "var(--console-positive-text)",
+  warningBg: "var(--console-warning-bg)",
+  warningText: "var(--console-warning-text)",
+  dangerBg: "var(--console-danger-bg)",
+  dangerText: "var(--console-danger-text)",
+  infoBg: "var(--console-info-bg)",
+  infoText: "var(--console-info-text)",
+  neutralBg: "var(--console-neutral-bg)",
+  neutralText: "var(--console-neutral-text)",
+};
+
 export const colors = themeConfig.colors;

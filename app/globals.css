@@ -62,5 +62,30 @@ body,
 
     --pink-600: #dd2590;
     --pink-700: #c11574;
+
+    /* Console layout tokens (PORTAL_CONSOLE_LAYOUT=nebius), sampled from the Nebius web console */
+    --console-sidebar-bg: #31343c;
+    --console-sidebar-item-hover: #43464e;
+    --console-sidebar-item-active: #5c5e65;
+    --console-sidebar-text: #f2f3f5;
+    --console-sidebar-muted: #9ea3ab;
+    --console-surface: #ffffff;
+    --console-surface-muted: #f7f8f9;
+    --console-text-primary: #111c30;
+    --console-text-secondary: #5b6577;
+    --console-text-hint: #8a93a3;
+    --console-line: #e1e4ea;
+    --console-input-border: #d4d8df;
+    --console-input-disabled: #eff0f3;
+    --console-positive-bg: #e5f5dc;
+    --console-positive-text: #2c7a0c;
+    --console-warning-bg: #fff2d9;
+    --console-warning-text: #9a5b00;
+    --console-danger-bg: #fde9e7;
+    --console-danger-text: #c4281c;
+    --console-info-bg: #e6efff;
+    --console-info-text: #2a5bd7;
+    --console-neutral-bg: #eff0f3;
+    --console-neutral-text: #4c5566;
   }
 }
