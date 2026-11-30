@@ -41,6 +41,95 @@ const PREFIX = "/2022-09-01-00";
 
 let instances = initialInstances();
 
+const randomId = () => Math.random().toString(36).slice(2, 11);
+
+// Custom workflow runs and the vector columns they report, per instance. Runs are attached to
+// the instance in describe and list responses as `workflowExecutions`, which is the provisional
+// shape the console reads until the live workflow contract is confirmed.
+const workflowRuns = new Map();
+const vectorColumns = new Map([
+  [
+    "instance-2gn6cbyor",
+    [
+      {
+        schema: "public",
+        table: "documents",
+        column: "embedding",
+        dimensions: 1536,
+        indexes: [{ indexName: "documents_embedding_hnsw_idx", indexMethod: "hnsw", indexSize: "48 MB" }],
+      },
+      { schema: "public", table: "products", column: "image_embedding", dimensions: 512, indexes: [] },
+    ],
+  ],
+]);
+
+const decorate = (instance) => ({ ...instance, workflowExecutions: workflowRuns.get(instance.id) || [] });
+
+const vectorRows = (instanceId) =>
+  (vectorColumns.get(instanceId) || []).flatMap((column) =>
+    column.indexes.length
+      ? column.indexes.map((index) => ({
+          schema: column.schema,
+          table: column.table,
+          column: column.column,
+          dimensions: column.dimensions,
+          ...index,
+        }))
+      : [
+          {
+            schema: column.schema,
+            table: column.table,
+            column: column.column,
+            dimensions: column.dimensions,
+            indexName: null,
+            indexMethod: null,
+            indexSize: null,
+          },
+        ]
+  );
+
+const runWorkflow = (instance, workflow, requestParams) => {
+  const run = {
+    workflowExecutionId: `wfe-${randomId()}`,
+    workflowId: workflow.id,
+    verb: workflow.verb,
+    status: "PENDING",
+    requestParams,
+    startedAt: new Date().toISOString(),
+  };
+  workflowRuns.set(instance.id, [run, ...(workflowRuns.get(instance.id) || [])]);
+  const durationMs = workflow.verb === "LISTVECTORINDEXES" ? 20000 : 30000 + Math.floor(Math.random() * 15000);
+  setTimeout(() => {
+    run.status = "RUNNING";
+  }, 3000);
+  setTimeout(() => {
+    run.finishedAt = new Date().toISOString();
+    if (workflow.verb === "LISTVECTORINDEXES") {
+      run.status = "SUCCEEDED";
+      run.output = { rows: vectorRows(instance.id) };
+      return;
+    }
+    const columns = vectorColumns.get(instance.id) || [];
+    const target = columns.find(
+      (column) => column.table === requestParams.table && column.column === requestParams.column
+    );
+    if (!target) {
+      run.status = "FAILED";
+      run.output = {
+        error: `column "${requestParams.column}" of relation "${requestParams.table}" is not a vector column`,
+      };
+      return;
+    }
+    const method = requestParams.method === "ivfflat" ? "ivfflat" : "hnsw";
+    const indexName = `${target.table}_${target.column}_${method}_${requestParams.distance || "l2"}_idx`;
+    const buildSeconds = Math.round((durationMs / 1000 - 4) * 10) / 10;
+    target.indexes.push({ indexName, indexMethod: method, indexSize: method === "hnsw" ? "21 MB" : "9 MB" });
+    run.status = "SUCCEEDED";
+    run.output = { indexName, buildTime: `${buildSeconds} s` };
+  }, durationMs);
+  return run;
+};
+
 const base64url = (value) => Buffer.from(JSON.stringify(value)).toString("base64url");
 
 // The portal only decodes the token to read its expiry, so an unsigned token is enough locally.
@@ -78,7 +167,6 @@ const readBody = (req) =>
     });
   });
 
-const randomId = () => Math.random().toString(36).slice(2, 11);
 
 const INSTANCE_PATH = new RegExp(`^${PREFIX}/resource-instance(?:/[^/]+){7}(?:/([^/]+))?$`);
 
@@ -96,7 +184,7 @@ const routes = [
   ["GET", `${PREFIX}/service-offering`, () => serviceOfferings],
   ["GET", `${PREFIX}/subscription`, () => subscriptions],
   ["GET", `${PREFIX}/subscription/request`, () => ({ subscriptionRequests: [] })],
-  ["GET", `${PREFIX}/resource-instance`, () => ({ resourceInstances: instances })],
+  ["GET", `${PREFIX}/resource-instance`, () => ({ resourceInstances: instances.map(decorate) })],
   ["GET", `${PREFIX}/resource-instance/billing-status`, () => billingStatus],
   ["GET", `${PREFIX}/resource-instance/billing-details`, () => billingDetails],
   ["GET", `${PREFIX}/resource-instance/usage`, () => buildCurrentUsage()],
@@ -138,6 +226,22 @@ const server = http.createServer(async (req, res) => {
     return send(res, 200, { snapshots: instance ? buildSnapshots(instance) : [] });
   }
 
+  const workflowMatch = path.match(
+    new RegExp(`^${PREFIX}/resource-instance(?:/[^/]+){7}/([^/]+)/custom-workflow/([^/]+)/execute$`)
+  );
+  if (workflowMatch && method === "POST") {
+    const instance = instances.find((i) => i.id === workflowMatch[1]);
+    const workflow = instance?.supportedOperations?.find((operation) => operation.id === workflowMatch[2]);
+    if (!instance || !workflow) return send(res, 404, { message: "Workflow not found" });
+    const body = await readBody(req);
+    const run = runWorkflow(instance, workflow, body.requestParams || {});
+    return send(res, 200, {
+      workflowExecutionId: run.workflowExecutionId,
+      workflowId: workflow.id,
+      status: run.status,
+    });
+  }
+
   const instanceMatch = path.match(INSTANCE_PATH);
   if (instanceMatch) {
     const id = instanceMatch[1];
@@ -159,7 +263,7 @@ const server = http.createServer(async (req, res) => {
     }
     const instance = instances.find((i) => i.id === id);
     if (!instance) return send(res, 404, { message: "Instance not found" });
-    if (method === "GET") return send(res, 200, instance);
+    if (method === "GET") return send(res, 200, decorate(instance));
     if (method === "DELETE") {
       instance.status = "DELETING";
       setTimeout(() => {

@@ -146,6 +146,45 @@ const param = (key, displayName, type, extra = {}) => ({
   ...extra,
 });
 
+const IMAGE_BASE = "ghcr.io/cloudnative-pg/postgresql";
+export const POSTGRES_IMAGES = {
+  "PostgreSQL 16": `${IMAGE_BASE}:16-standard-trixie`,
+  "PostgreSQL 17": `${IMAGE_BASE}:17-standard-trixie`,
+  "PostgreSQL 18": `${IMAGE_BASE}:18-standard-trixie`,
+};
+
+// [parameter key, extension name, summary], matching the live plan version 4.0
+export const EXTENSIONS = [
+  ["extBtreeGin", "btree_gin", "GIN operator classes that implement B-tree equivalent behavior"],
+  ["extBtreeGist", "btree_gist", "GiST operator classes that implement B-tree equivalent behavior"],
+  ["extBloom", "bloom", "Bloom filter index access method"],
+  ["extCitext", "citext", "Case-insensitive character string type"],
+  ["extCube", "cube", "Data type for multidimensional cubes"],
+  ["extDictInt", "dict_int", "Text search dictionary template for integers"],
+  ["extDictXsyn", "dict_xsyn", "Text search dictionary template for extended synonym processing"],
+  ["extFuzzystrmatch", "fuzzystrmatch", "Similarities and distance between strings"],
+  ["extHstore", "hstore", "Data type for storing sets of key/value pairs"],
+  ["extIntagg", "intagg", "Integer aggregator and enumerator (obsolete)"],
+  ["extIntarray", "intarray", "Functions, operators and index support for 1-D arrays of integers"],
+  ["extIsn", "isn", "Data types for international product numbering standards"],
+  ["extLtree", "ltree", "Data type for hierarchical tree-like structures"],
+  ["extModdatetime", "moddatetime", "Functions for tracking last modification time"],
+  ["extAutoinc", "autoinc", "Functions for autoincrementing fields"],
+  ["extInsertUsername", "insert_username", "Functions for tracking who changed a table"],
+  ["extRefint", "refint", "Functions for implementing referential integrity (obsolete)"],
+  ["extPgTrgm", "pg_trgm", "Text similarity measurement and index searching based on trigrams"],
+  ["extPgcrypto", "pgcrypto", "Cryptographic functions"],
+  ["extPgrowlocks", "pgrowlocks", "Show row-level locking information"],
+  ["extSeg", "seg", "Data type for representing line segments or floating-point intervals"],
+  ["extTablefunc", "tablefunc", "Functions that manipulate whole tables, including crosstab"],
+  ["extTcn", "tcn", "Triggered change notifications"],
+  ["extTsmSystemRows", "tsm_system_rows", "TABLESAMPLE method which accepts number of rows as a limit"],
+  ["extTsmSystemTime", "tsm_system_time", "TABLESAMPLE method which accepts time in milliseconds as a limit"],
+  ["extUnaccent", "unaccent", "Text search dictionary that removes accents"],
+  ["extUuidOssp", "uuid-ossp", "Generate universally unique identifiers (UUIDs)"],
+  ["extVector", "vector", "Vector data type and ivfflat and hnsw access methods"],
+];
+
 const createInputParameters = [
   param("cloud_provider", "Cloud Provider", "String", { custom: false, required: true, tabIndex: 1 }),
   param("region", "Region", "String", { custom: false, required: true, tabIndex: 2 }),
@@ -187,6 +226,23 @@ const createInputParameters = [
     description: "Node pool that hosts the PostgreSQL pods",
     tabIndex: 8,
   }),
+  param("postgresImage", "PostgreSQL Image", "String", {
+    defaultValue: POSTGRES_IMAGES["PostgreSQL 18"],
+    labeledOptions: POSTGRES_IMAGES,
+    options: Object.values(POSTGRES_IMAGES),
+    modifiable: true,
+    description: "PostgreSQL major version. Upgrades are supported; downgrades are rejected.",
+    tabIndex: 9,
+  }),
+  ...EXTENSIONS.map(([key, name, summary], index) =>
+    param(key, `Extension ${name}`, "String", {
+      defaultValue: "absent",
+      options: ["absent", "present"],
+      modifiable: true,
+      description: `${name}: ${summary}`,
+      tabIndex: 20 + index,
+    })
+  ),
 ];
 
 const outputParameters = [
@@ -195,6 +251,8 @@ const outputParameters = [
   ["memberCount", "Member Count"],
   ["storageGiB", "Storage (GiB)"],
   ["karpenterNodePool", "Node Pool"],
+  ["postgresImage", "PostgreSQL Image"],
+  ...EXTENSIONS.map(([key, name]) => [key, `Extension ${name}`]),
 ].map(([key, displayName]) => ({ key, displayName, description: "", type: "String", custom: true, isList: false }));
 
 export const resourceSchema = {
@@ -211,6 +269,56 @@ export const resourceSchema = {
   ],
 };
 
+// Custom workflows of the Postgres plan. The verbs and outputs are provisional until the live
+// workflows are verified; see app/(dashboard)/console/registry/services.ts for the UI side.
+const workflowParam = (key, displayName, type, extra = {}) => ({
+  key,
+  displayName,
+  description: extra.description || "",
+  type,
+  required: !!extra.required,
+  modifiable: true,
+  custom: true,
+  isList: false,
+  tabIndex: 0,
+  ...extra,
+});
+
+export const CUSTOM_WORKFLOWS = [
+  {
+    id: "wf-list-vector-indexes",
+    verb: "LISTVECTORINDEXES",
+    name: "list-vector-indexes",
+    description: "List vector columns and their indexes",
+    source: "CUSTOM_WORKFLOW",
+    apiParameters: [],
+  },
+  {
+    id: "wf-create-vector-index",
+    verb: "CREATEVECTORINDEX",
+    name: "create-vector-index",
+    description: "Create an HNSW or IVFFlat index on a vector column",
+    source: "CUSTOM_WORKFLOW",
+    apiParameters: [
+      workflowParam("table", "Table", "String", { required: true }),
+      workflowParam("column", "Column", "String", { required: true }),
+      workflowParam("method", "Method", "String", {
+        required: true,
+        options: ["hnsw", "ivfflat"],
+        defaultValue: "hnsw",
+      }),
+      workflowParam("distance", "Distance", "String", {
+        required: true,
+        options: ["l2", "cosine", "inner_product"],
+        defaultValue: "cosine",
+      }),
+      workflowParam("m", "m", "Float64", { defaultValue: "16" }),
+      workflowParam("ef_construction", "ef_construction", "Float64", { defaultValue: "64" }),
+      workflowParam("lists", "lists", "Float64", { defaultValue: "100" }),
+    ],
+  },
+];
+
 export const buildInstance = ({ id, name, region, status, createdAt, params, customTags, backups }) => {
   const resultParams = {
     cloud_provider: "nebius",
@@ -220,6 +328,8 @@ export const buildInstance = ({ id, name, region, status, createdAt, params, cus
     memberCount: 1,
     storageGiB: 10,
     karpenterNodePool: "nebius-cpu-d3-2vcpu-8gb",
+    postgresImage: POSTGRES_IMAGES["PostgreSQL 18"],
+    ...Object.fromEntries(EXTENSIONS.map(([key]) => [key, "absent"])),
     ...params,
   };
   delete resultParams.postgresqlPassword;
@@ -246,6 +356,8 @@ export const buildInstance = ({ id, name, region, status, createdAt, params, cus
     result_params: resultParams,
     customTags: customTags || (name ? [{ key: "name", value: name }] : []),
     productTierFeatures: {},
+    supportedOperations: CUSTOM_WORKFLOWS,
+    workflowExecutions: [],
     ...(backups
       ? {
           backupStatus: {
@@ -309,7 +421,16 @@ export const initialInstances = () => [
     status: "RUNNING",
     createdAt: "2026-11-28T18:42:11Z",
     backups: true,
-    params: { memberCount: 1, storageGiB: 10 },
+    params: {
+      memberCount: 1,
+      storageGiB: 10,
+      postgresImage: POSTGRES_IMAGES["PostgreSQL 17"],
+      extVector: "present",
+      extPgTrgm: "present",
+      extUnaccent: "present",
+      extHstore: "present",
+      extPgcrypto: "present",
+    },
   }),
   buildInstance({
     id: "instance-k7d2pq9xm",
