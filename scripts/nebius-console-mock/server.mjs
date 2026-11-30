@@ -23,7 +23,6 @@ import {
   buildAuditEvents,
   buildCurrentUsage,
   buildInstance,
-  buildSnapshots,
   buildUsagePerDay,
   customerUser,
   initialInstances,
@@ -340,8 +339,10 @@ const server = http.createServer(async (req, res) => {
 
   const snapshotMatch = path.match(new RegExp(`^${PREFIX}/resource-instance(?:/[^/]+){7}/([^/]+)/snapshot$`));
   if (snapshotMatch && method === "GET") {
-    const instance = instances.find((i) => i.id === snapshotMatch[1]);
-    return send(res, 200, { snapshots: instance ? buildSnapshots(instance) : [] });
+    // Per-instance list, with the same secret-bearing records as the customer snapshot API
+    return send(res, 200, {
+      snapshots: snapshots.filter((item) => item.sourceInstanceId === snapshotMatch[1]).map(toListItem),
+    });
   }
 
   // Provider fleet API: workflow executions of an instance, newest first, or one execution

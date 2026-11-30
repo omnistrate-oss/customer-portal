@@ -645,20 +645,6 @@ export const buildAuditEvents = (instances) =>
     .filter((event) => new Date(event.time).getTime() <= Date.now())
     .sort((a, b) => new Date(b.time).getTime() - new Date(a.time).getTime());
 
-export const buildSnapshots = (instance) =>
-  instance.backupStatus
-    ? [0, 1].map((daysAgo) => ({
-        snapshotId: `snapshot-${instance.id}-${daysAgo}`,
-        createdTime: new Date(Date.UTC(2026, 10, 29 - daysAgo, 2)).toISOString(),
-        completeTime: new Date(Date.UTC(2026, 10, 29 - daysAgo, 2, 6)).toISOString(),
-        encrypted: true,
-        progress: 100,
-        status: "COMPLETE",
-        snapshotType: "AutomatedSnapshot",
-        region: instance.region,
-      }))
-    : [];
-
 // MySQL joins the same catalog, subscriptions and instance list
 const mysql = buildMysqlService(NEBIUS_REGIONS, customerUser);
 serviceOfferings.services.push(mysql.service);
