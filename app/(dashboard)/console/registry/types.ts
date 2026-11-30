@@ -48,6 +48,11 @@ export type ConsoleFieldOverride = {
   max?: number;
   /** Display labels for option values */
   optionLabels?: Record<string, string>;
+  /**
+   * Options to offer when the API returns none for this parameter. The API's options and
+   * labeled options take precedence; this keeps selects usable against backends that omit them.
+   */
+  options?: string[];
   /** Asks for the value twice and checks that both entries match */
   confirm?: boolean;
   /**
@@ -135,6 +140,8 @@ export type ConsoleServiceDefinition = {
   description: string;
   /** Selects the offerings that belong to this service */
   match: { serviceIds?: string[]; serviceNamePattern?: RegExp };
+  /** URL key of the resource to create when the plan has several resources; the first one otherwise */
+  resourceKey?: string;
   /** Custom tag key that stores the instance name. Instances without the tag show their ID. */
   nameTagKey: string;
   /** Prefix for generated default names */

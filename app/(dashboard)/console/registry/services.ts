@@ -24,6 +24,128 @@ const formatGiB = (value: unknown) => (value === undefined || value === null || 
 
 const isPresent = (value: unknown) => value === "present";
 
+const POSTGRES_IMAGE_LABELS_BY_NAME: Record<string, string> = {
+  "PostgreSQL 16": "ghcr.io/cloudnative-pg/postgresql:16-standard-trixie",
+  "PostgreSQL 17": "ghcr.io/cloudnative-pg/postgresql:17-standard-trixie",
+  "PostgreSQL 18": "ghcr.io/cloudnative-pg/postgresql:18-standard-trixie",
+};
+
+const MYSQL_IMAGE_LABELS: Record<string, string> = {
+  "percona/percona-xtradb-cluster:8.0.45-36.1": "MySQL 8.0",
+  "percona/percona-xtradb-cluster:8.4.8-8.1": "MySQL 8.4",
+};
+
+const mysql: ConsoleServiceDefinition = {
+  slug: "mysql",
+  navLabel: "MySQL",
+  navSection: "data-infrastructure",
+  icon: DatabaseIcon,
+  title: "Managed MySQL",
+  createTitle: "Create Managed MySQL cluster",
+  entity: { singular: "cluster", plural: "clusters" },
+  description:
+    "A Managed MySQL cluster runs Percona XtraDB Cluster with HAProxy in front of it. One host suits development; three hosts replicate synchronously for high availability.",
+  match: { serviceNamePattern: /mysql/i },
+  resourceKey: "pxc",
+  nameTagKey: "name",
+  namePrefix: "mysql",
+  list: {
+    columns: [
+      { kind: "name", header: "Name and ID" },
+      { kind: "status", header: "Status" },
+      { kind: "param", header: "Preset", paramKey: "karpenterNodePool", format: formatNodePool },
+      { kind: "param", header: "Hosts", paramKey: "memberCount" },
+      { kind: "param", header: "Disk size", paramKey: "storageGiB", format: formatGiB },
+      { kind: "created", header: "Created" },
+    ],
+  },
+  create: {
+    sections: [
+      { params: ["mysqlImage"] },
+      { title: "Resources", params: ["karpenterNodePool", "storageGiB", "memberCount"] },
+      { title: "Database", params: ["appDatabase", "appUsername", "appPassword", "rootPassword"] },
+      {
+        title: "Settings",
+        params: [
+          "maxConnections",
+          "waitTimeout",
+          "maxAllowedPacketMiB",
+          "slowQueryLog",
+          "longQueryTime",
+          "transactionIsolation",
+        ],
+      },
+    ],
+    // Ranges come from the plan specification, because the customer API does not return limits
+    fields: {
+      mysqlImage: {
+        label: "MySQL version",
+        widget: "select",
+        onlyIncrease: true,
+        options: Object.keys(MYSQL_IMAGE_LABELS),
+        optionLabels: MYSQL_IMAGE_LABELS,
+        description: "You can upgrade to a later version after creation. Downgrades are not supported.",
+      },
+      karpenterNodePool: { label: "Preset", widget: "select", optionLabels: NODE_POOL_LABELS },
+      storageGiB: {
+        label: "Disk size",
+        widget: "number",
+        unit: "GiB",
+        min: 5,
+        max: 1024,
+        onlyIncrease: true,
+        description:
+          "Disk size per host, from 5 to 1024 GiB. It can grow but not shrink, and growing it takes the cluster offline for about 2 minutes.",
+      },
+      memberCount: {
+        label: "Number of hosts",
+        widget: "select",
+        options: ["1", "3"],
+        optionLabels: { "1": "1 host (no HA)", "3": "3 hosts" },
+        description: "Three hosts replicate synchronously and keep the cluster available when one host fails.",
+      },
+      appDatabase: { label: "DB name" },
+      appUsername: { label: "Username" },
+      appPassword: { label: "Password", widget: "password", confirm: true },
+      rootPassword: { label: "Root password", widget: "password", confirm: true },
+      maxConnections: { label: "Max connections", widget: "number", min: 10, max: 5000 },
+      waitTimeout: { label: "Wait timeout", widget: "number", unit: "s", min: 60, max: 604800 },
+      maxAllowedPacketMiB: { label: "Max allowed packet", widget: "number", unit: "MiB", min: 1, max: 1024 },
+      slowQueryLog: { label: "Slow query log", widget: "select", optionLabels: { OFF: "Off", ON: "On" } },
+      longQueryTime: { label: "Long query time", widget: "number", unit: "s", min: 0, max: 3600 },
+      transactionIsolation: {
+        label: "Transaction isolation",
+        widget: "select",
+        optionLabels: { "REPEATABLE-READ": "Repeatable read", "READ-COMMITTED": "Read committed" },
+      },
+    },
+  },
+  detail: {
+    tabs: ["overview", "connection", "monitoring", "logs", "settings"],
+    overviewParams: [
+      "mysqlImage",
+      "karpenterNodePool",
+      "memberCount",
+      "storageGiB",
+      "appDatabase",
+      "appUsername",
+      "maxConnections",
+      "waitTimeout",
+      "maxAllowedPacketMiB",
+      "slowQueryLog",
+      "longQueryTime",
+      "transactionIsolation",
+    ],
+    connection: {
+      scheme: "mysql",
+      defaultPort: 3306,
+      usernameParam: "appUsername",
+      databaseParam: "appDatabase",
+      cliTemplate: "mysql -h {host} -P {port} -u {username} -p {database} --ssl-mode=REQUIRED",
+    },
+  },
+};
+
 // PostgreSQL extensions: every ext* parameter takes "present" or "absent"
 const POSTGRES_EXTENSIONS: ConsoleCheckboxGroup = {
   id: "extensions",
@@ -110,6 +232,11 @@ const postgresql: ConsoleServiceDefinition = {
         label: "PostgreSQL version",
         widget: "select",
         onlyIncrease: true,
+        // Fallback when the API omits labeledOptions; values match plan version 4.0
+        options: Object.values(POSTGRES_IMAGE_LABELS_BY_NAME),
+        optionLabels: Object.fromEntries(
+          Object.entries(POSTGRES_IMAGE_LABELS_BY_NAME).map(([label, image]) => [image, label])
+        ),
         description: "You can upgrade to a later major version after creation. Downgrades are not supported.",
       },
     },
@@ -172,7 +299,7 @@ const postgresql: ConsoleServiceDefinition = {
  * columns and form sections, and detail tabs without "backups" if the offering has none.
  * The routes, navigation, list, create form and detail page pick it up without new pages.
  */
-export const CONSOLE_SERVICES: ConsoleServiceDefinition[] = [postgresql];
+export const CONSOLE_SERVICES: ConsoleServiceDefinition[] = [postgresql, mysql];
 
 export const getConsoleService = (slug: string): ConsoleServiceDefinition | undefined =>
   CONSOLE_SERVICES.find((service) => service.slug === slug);

@@ -1,6 +1,7 @@
 import { consoleColors } from "src/themeConfig";
 import { ResourceInstance } from "src/types/resourceInstance";
 import { ServiceOffering } from "src/types/serviceOffering";
+import { getResultParams as getInstanceResultParams } from "src/utils/instance";
 
 import { ConsoleServiceDefinition } from "./registry/types";
 
@@ -49,8 +50,12 @@ export const offeringMatchesService = (offering: ServiceOffering, service: Conso
   return false;
 };
 
+/**
+ * Result parameters of an instance. The backend can return empty result parameters while an
+ * instance deploys; the launch input parameters stand in for them then, as elsewhere in the portal.
+ */
 export const getResultParams = (instance?: ResourceInstance): Record<string, unknown> =>
-  (instance?.result_params as Record<string, unknown> | undefined) || {};
+  getInstanceResultParams(instance);
 
 export const getInstanceName = (instance: ResourceInstance | undefined, service: ConsoleServiceDefinition): string =>
   instance?.customTags?.find((tag) => tag.key === service.nameTagKey)?.value || instance?.id || "";

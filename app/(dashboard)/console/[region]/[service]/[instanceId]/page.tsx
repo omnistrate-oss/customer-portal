@@ -21,6 +21,7 @@ import ConsoleDeleteDialog from "../../../components/ConsoleDeleteDialog";
 import ConsoleRouteState from "../../../components/ConsoleRouteState";
 import ConnectionTab, { getEndpointRows } from "../../../components/detail/ConnectionTab";
 import { TabPlaceholder } from "../../../components/detail/ConsoleDetailParts";
+import InstanceLifecycleActions from "../../../components/detail/InstanceLifecycleActions";
 import OverviewTab from "../../../components/detail/OverviewTab";
 import SettingsTab from "../../../components/detail/SettingsTab";
 import ConsoleEmptyState from "../../../components/list/ConsoleEmptyState";
@@ -184,6 +185,15 @@ const ConsoleInstancePage = ({
         }
         actions={
           <>
+            <InstanceLifecycleActions
+              service={service}
+              instance={instance}
+              context={context}
+              onChanged={() => {
+                resourceInstanceQuery.refetch();
+                refetchInstances();
+              }}
+            />
             {baseTabs.includes("connection") && (
               <ConsoleButton tone="secondary" onClick={() => selectTab("connection")}>
                 How to connect

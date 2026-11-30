@@ -55,3 +55,7 @@ export const getWorkflowRuns = (instance: ResourceInstance | undefined, workflow
 };
 
 export const isRunActive = (run: WorkflowRun) => run.status === "PENDING" || run.status === "RUNNING";
+
+/** Whether the backend reports runs on the instance. The live API does not do this yet. */
+export const supportsRunTracking = (instance: ResourceInstance | undefined) =>
+  Array.isArray((instance as { workflowExecutions?: unknown } | undefined)?.workflowExecutions);

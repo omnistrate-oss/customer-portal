@@ -35,11 +35,35 @@ import {
   subscriptions,
   subscriptionUsers,
 } from "./fixtures.mjs";
+import { buildMysqlInstance, MYSQL_RESOURCE_ID, mysqlResourceSchema } from "./mysqlFixtures.mjs";
 
 const PORT = Number(process.env.MOCK_PORT || 4555);
 const PREFIX = "/2022-09-01-00";
 
 let instances = initialInstances();
+
+// Rebuilds an instance with the builder of its service, keeping its tags and backup policy
+const rebuild = (instance, overrides) =>
+  instance.resourceID === MYSQL_RESOURCE_ID
+    ? buildMysqlInstance({
+        id: instance.id,
+        region: instance.region,
+        createdAt: instance.created_at,
+        params: instance.result_params,
+        customTags: instance.customTags,
+        status: instance.status,
+        ...overrides,
+      })
+    : buildInstance({
+        id: instance.id,
+        region: instance.region,
+        createdAt: instance.created_at,
+        params: instance.result_params,
+        customTags: instance.customTags,
+        backups: !!instance.backupStatus,
+        status: instance.status,
+        ...overrides,
+      });
 
 const randomId = () => Math.random().toString(36).slice(2, 11);
 
@@ -167,7 +191,6 @@ const readBody = (req) =>
     });
   });
 
-
 const INSTANCE_PATH = new RegExp(`^${PREFIX}/resource-instance(?:/[^/]+){7}(?:/([^/]+))?$`);
 
 const routes = [
@@ -217,7 +240,7 @@ const server = http.createServer(async (req, res) => {
   }
 
   if (method === "GET" && new RegExp(`^${PREFIX}/service-offering/[^/]+/resource/[^/]+/instance/[^/]+$`).test(path)) {
-    return send(res, 200, resourceSchema);
+    return send(res, 200, path.includes(`/resource/${MYSQL_RESOURCE_ID}/`) ? mysqlResourceSchema : resourceSchema);
   }
 
   const snapshotMatch = path.match(new RegExp(`^${PREFIX}/resource-instance(?:/[^/]+){7}/([^/]+)/snapshot$`));
@@ -242,14 +265,29 @@ const server = http.createServer(async (req, res) => {
     });
   }
 
+  // Stop and start: STOPPING or STARTING for 15 seconds, then STOPPED or RUNNING
+  const lifecycleMatch = path.match(new RegExp(`^${PREFIX}/resource-instance(?:/[^/]+){7}/([^/]+)/(stop|start)$`));
+  if (lifecycleMatch && method === "POST") {
+    const instance = instances.find((i) => i.id === lifecycleMatch[1]);
+    if (!instance) return send(res, 404, { message: "Instance not found" });
+    const stopping = lifecycleMatch[2] === "stop";
+    instance.status = stopping ? "STOPPING" : "STARTING";
+    setTimeout(() => {
+      const updated = rebuild(instance, { status: stopping ? "STOPPED" : "RUNNING" });
+      instances = instances.map((i) => (i.id === instance.id ? updated : i));
+    }, 15000);
+    return send(res, 200, {});
+  }
+
   const instanceMatch = path.match(INSTANCE_PATH);
   if (instanceMatch) {
     const id = instanceMatch[1];
     if (method === "POST" && !id) {
       const body = await readBody(req);
       const newId = `instance-${randomId()}`;
+      const builder = path.split("/").pop() === "pxc" ? buildMysqlInstance : buildInstance;
       instances = [
-        buildInstance({
+        builder({
           id: newId,
           region: body.region || "us-north1",
           status: "DEPLOYING",
@@ -277,15 +315,7 @@ const server = http.createServer(async (req, res) => {
       instance.status = "UPDATING";
       instance.last_modified_at = new Date().toISOString();
       setTimeout(() => {
-        const updated = buildInstance({
-          id: instance.id,
-          region: instance.region,
-          status: "RUNNING",
-          createdAt: instance.created_at,
-          params: instance.result_params,
-          customTags: instance.customTags,
-          backups: !!instance.backupStatus,
-        });
+        const updated = rebuild(instance, { status: "RUNNING" });
         instances = instances.map((i) => (i.id === id ? updated : i));
       }, 15000);
       return send(res, 200, {});
@@ -302,14 +332,7 @@ setInterval(() => {
   const now = Date.now();
   instances = instances.map((i) =>
     i.status === "DEPLOYING" && now - new Date(i.created_at).getTime() > 60000 && i.id !== "instance-k7d2pq9xm"
-      ? buildInstance({
-          id: i.id,
-          region: i.region,
-          status: "RUNNING",
-          createdAt: i.created_at,
-          params: i.result_params,
-          customTags: i.customTags,
-        })
+      ? rebuild(i, { status: "RUNNING" })
       : i
   );
 }, 5000);

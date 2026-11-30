@@ -61,7 +61,10 @@ const ConsoleCreatePage = ({ params }: { params: Promise<{ region: string; servi
   const [defaultName] = useState(() => generateInstanceName(service?.namePrefix || "instance"));
 
   const offering = regionOfferings.find((item) => item.productTierID === selectedPlanId) || regionOfferings[0];
-  const resource = offering?.resourceParameters.find((item) => !item.isDeprecated) || offering?.resourceParameters[0];
+  const resource =
+    (service?.resourceKey && offering?.resourceParameters.find((item) => item.urlKey === service.resourceKey)) ||
+    offering?.resourceParameters.find((item) => !item.isDeprecated) ||
+    offering?.resourceParameters[0];
   const subscription = subscriptions.find(
     (item) => item.serviceId === offering?.serviceId && item.productTierId === offering?.productTierID
   );

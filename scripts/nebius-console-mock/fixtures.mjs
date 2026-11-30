@@ -2,6 +2,8 @@
 // The values mirror the shape of the customer API responses for the
 // "Postgres" service on Nebius. They contain no credentials or tokens.
 
+import { buildMysqlService, initialMysqlInstances } from "./mysqlFixtures.mjs";
+
 export const NEBIUS_REGIONS = [
   "eu-north1",
   "eu-north2",
@@ -84,7 +86,7 @@ export const serviceOfferings = {
               resourceId: RESOURCE_ID,
               name: "Postgres",
               urlKey: "postgres",
-              resourceType: "HelmChart",
+              resourceType: "OperatorCRD",
               isBackupEnabled: false,
               isDeprecated: false,
             },
@@ -356,7 +358,16 @@ export const buildInstance = ({ id, name, region, status, createdAt, params, cus
     result_params: resultParams,
     customTags: customTags || (name ? [{ key: "name", value: name }] : []),
     productTierFeatures: {},
-    supportedOperations: CUSTOM_WORKFLOWS,
+    // Postgres lists create, modify and delete plus its custom workflows; it has no stop or start
+    supportedOperations: [
+      ...["CREATE", "MODIFY", "DELETE"].map((verb) => ({
+        verb,
+        name: verb.toLowerCase(),
+        source: "SYSTEM_WORKFLOW",
+        apiParameters: [],
+      })),
+      ...CUSTOM_WORKFLOWS,
+    ],
     workflowExecutions: [],
     ...(backups
       ? {
@@ -373,7 +384,7 @@ export const buildInstance = ({ id, name, region, status, createdAt, params, cus
       [RESOURCE_ID]: {
         resourceName: "Postgres",
         resourceKey: "postgres",
-        resourceType: "HelmChart",
+        resourceType: "OperatorCRD",
         main: true,
         hasCompute: true,
         isJob: false,
@@ -413,7 +424,7 @@ export const buildInstance = ({ id, name, region, status, createdAt, params, cus
   };
 };
 
-export const initialInstances = () => [
+const initialPostgresInstances = () => [
   buildInstance({
     id: "instance-2gn6cbyor",
     name: "orders-db",
@@ -647,3 +658,10 @@ export const buildSnapshots = (instance) =>
         region: instance.region,
       }))
     : [];
+
+// MySQL joins the same catalog, subscriptions and instance list
+const mysql = buildMysqlService(NEBIUS_REGIONS, customerUser);
+serviceOfferings.services.push(mysql.service);
+subscriptions.subscriptions.push(mysql.subscription);
+
+export const initialInstances = () => [...initialPostgresInstances(), ...initialMysqlInstances()];

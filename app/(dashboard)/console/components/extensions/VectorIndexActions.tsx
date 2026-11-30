@@ -1,6 +1,7 @@
 "use client";
 
-import { FC, useEffect } from "react";
+import { FC, useEffect, useState } from "react";
+import Link from "next/link";
 import { Box, Stack } from "@mui/material";
 import { useFormik } from "formik";
 import * as yup from "yup";
@@ -8,6 +9,7 @@ import * as yup from "yup";
 import { $api } from "src/api/query";
 import useSnackbar from "src/hooks/useSnackbar";
 import { consoleColors } from "src/themeConfig";
+import { getEventsRoute } from "src/utils/routes";
 import MenuItem from "components/FormElementsv2/MenuItem/MenuItem";
 import Select from "components/FormElementsv2/Select/Select";
 import TextField from "components/FormElementsv2/TextField/TextField";
@@ -25,6 +27,7 @@ import {
   getWorkflowOperation,
   getWorkflowRuns,
   isRunActive,
+  supportsRunTracking,
   VectorIndexRow,
   WorkflowRun,
   WorkflowRunStatus,
@@ -173,6 +176,8 @@ const VectorIndexActions: FC<ConsoleExtraTabProps> = ({ service, instance, refet
   const workflowIds = [listOperation?.id, createOperation?.id].filter((id): id is string => !!id);
   const runs = getWorkflowRuns(instance, workflowIds);
   const hasActiveRun = runs.some(isRunActive);
+  const [startedExecution, setStartedExecution] = useState<{ id: string; label: string } | null>(null);
+  const tracksRuns = supportsRunTracking(instance);
   const latestListRun = runs.find((run) => run.verb === listOperation?.verb && run.status === "SUCCEEDED");
   const latestRows = latestListRun?.output?.rows;
 
@@ -186,7 +191,14 @@ const VectorIndexActions: FC<ConsoleExtraTabProps> = ({ service, instance, refet
     "post",
     "/2022-09-01-00/resource-instance/{serviceProviderId}/{serviceKey}/{serviceAPIVersion}/{serviceEnvironmentKey}/{serviceModelKey}/{productTierKey}/{resourceKey}/{id}/custom-workflow/{workflowId}/execute",
     {
-      onSuccess: () => {
+      onSuccess: (response, variables) => {
+        setStartedExecution({
+          id: response?.workflowExecutionId || "",
+          label:
+            variables.params.path.workflowId === listOperation?.id
+              ? "List vector columns and indexes"
+              : "Create vector index",
+        });
         snackbar.showSuccess("Workflow started. It usually takes under a minute.");
         refetchInstance();
       },
@@ -412,6 +424,19 @@ const VectorIndexActions: FC<ConsoleExtraTabProps> = ({ service, instance, refet
         </Box>
       )}
 
+      {!tracksRuns && !!startedExecution && (
+        <Box sx={{ mt: "20px", padding: "12px 16px", borderRadius: "8px", backgroundColor: consoleColors.infoBg }}>
+          <Text size="small" weight="regular" color={consoleColors.infoText}>
+            {startedExecution.label} started{startedExecution.id ? ` (execution ${startedExecution.id})` : ""}. This
+            page cannot show workflow progress for this {service.entity.singular} yet. The result appears in the{" "}
+            <Link href={getEventsRoute()} style={{ textDecoration: "underline" }}>
+              audit logs
+            </Link>
+            .
+          </Text>
+        </Box>
+      )}
+
       <Text size="small" weight="semibold" color={consoleColors.textPrimary} sx={{ mt: "20px", mb: "8px" }}>
         Runs
       </Text>
@@ -472,7 +497,7 @@ const VectorIndexActions: FC<ConsoleExtraTabProps> = ({ service, instance, refet
         ) : (
           <Box sx={{ padding: "14px 16px" }}>
             <Text size="small" weight="regular" color={consoleColors.textSecondary}>
-              No runs yet
+              {tracksRuns ? "No runs yet" : "Run history is not available here yet. Results appear in the audit logs."}
             </Text>
           </Box>
         )}
