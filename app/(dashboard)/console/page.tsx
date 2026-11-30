@@ -4,14 +4,13 @@ import { useEffect } from "react";
 import { useRouter } from "next/navigation";
 
 import { useGlobalData } from "src/providers/GlobalDataProvider";
-import { getConsoleServiceRoute } from "src/utils/routes";
+import { getConsoleRegionRoute } from "src/utils/routes";
 import LoadingSpinner from "components/LoadingSpinner/LoadingSpinner";
 
 import ConsoleEmptyState from "./components/list/ConsoleEmptyState";
 import { ConsolePage } from "./components/ui/ConsoleUI";
 import { useConsoleRegions } from "./hooks/useConsoleOfferings";
 import { useStoredRegion } from "./hooks/useConsoleRegion";
-import { CONSOLE_SERVICES } from "./registry/services";
 
 const ConsoleIndexPage = () => {
   const router = useRouter();
@@ -20,13 +19,12 @@ const ConsoleIndexPage = () => {
   const { isServiceOfferingsPending } = useGlobalData();
 
   const targetRegion = storedRegion && regions.includes(storedRegion) ? storedRegion : regions[0];
-  const targetService = CONSOLE_SERVICES[0];
 
   useEffect(() => {
-    if (targetRegion && targetService) {
-      router.replace(getConsoleServiceRoute(targetRegion, targetService.slug));
+    if (targetRegion) {
+      router.replace(getConsoleRegionRoute(targetRegion));
     }
-  }, [router, targetRegion, targetService]);
+  }, [router, targetRegion]);
 
   if (isServiceOfferingsPending || targetRegion) {
     return <LoadingSpinner />;

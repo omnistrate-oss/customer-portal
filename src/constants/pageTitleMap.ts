@@ -26,6 +26,7 @@ export const PAGE_TITLE_MAP = {
 
   "/dashboard": "Dashboard",
   [getConsoleRoute()]: "Console",
+  "/console/billing": "Billing",
   "/instances": "Instances",
   [getInstanceSnapshotsRoute()]: "Instance Snapshots",
   [getCloudAccountsRoute({})]: "Cloud Accounts",

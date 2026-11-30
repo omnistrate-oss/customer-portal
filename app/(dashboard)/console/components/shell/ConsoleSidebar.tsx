@@ -2,24 +2,26 @@
 
 import { FC, ReactNode, useState } from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
 import { Box, Collapse, Stack, styled } from "@mui/material";
 import useBillingStatus from "app/(dashboard)/billing/hooks/useBillingStatus";
 
 import AdminShieldIcon from "src/components/Icons/AdminShield/AdminShieldIcon";
 import ChevronDownIcon from "src/components/Icons/ChevronDown/ChevronDownIcon";
 import CreditCardIcon from "src/components/Icons/CreditCard/CreditCardIcon";
+import HomeIcon from "src/components/Icons/Home/HomeIcon";
 import { useProviderOrgDetails } from "src/providers/ProviderOrgDetailsProvider";
 import { consoleColors } from "src/themeConfig";
 import getSafeExternalURL from "src/utils/getSafeExternalURL";
 import {
+  ConsoleBillingTab,
   getAccessControlRoute,
-  getBillingRoute,
+  getConsoleBillingRoute,
+  getConsoleRegionRoute,
   getConsoleRoute,
   getConsoleServiceRoute,
-  getCostExplorerRoute,
   getEventsRoute,
-  getPaymentSettingsRoute,
+  getNotificationsRoute,
   getSettingsRoute,
   getSubscriptionsRoute,
 } from "src/utils/routes";
@@ -29,6 +31,13 @@ import useConsoleRegion, { useStoredRegion } from "../../hooks/useConsoleRegion"
 import { CONSOLE_NAV_SECTIONS, CONSOLE_SERVICES } from "../../registry/services";
 
 export const CONSOLE_SIDEBAR_WIDTH = 236;
+
+const BILLING_TABS: { id: ConsoleBillingTab; label: string }[] = [
+  { id: "overview", label: "Overview" },
+  { id: "usage", label: "Usage" },
+  { id: "invoices", label: "Invoices" },
+  { id: "payment-methods", label: "Payment methods" },
+];
 
 const LogoImage = styled("img")({ maxHeight: 28, maxWidth: 180, objectFit: "contain" });
 
@@ -72,16 +81,11 @@ const SectionLabel: FC<{ children: ReactNode }> = ({ children }) => (
   </Box>
 );
 
-type GroupItem = { name: string; href: string; isHidden?: boolean };
+type GroupItem = { name: string; href: string; isActive: boolean; isHidden?: boolean };
 
-const NavGroup: FC<{ name: string; icon: ReactNode; items: GroupItem[]; currentPath: string }> = ({
-  name,
-  icon,
-  items,
-  currentPath,
-}) => {
+const NavGroup: FC<{ name: string; icon: ReactNode; items: GroupItem[] }> = ({ name, icon, items }) => {
   const visibleItems = items.filter((item) => !item.isHidden);
-  const containsCurrent = visibleItems.some((item) => currentPath.startsWith(item.href));
+  const containsCurrent = visibleItems.some((item) => item.isActive);
   const [isOpen, setIsOpen] = useState(containsCurrent);
 
   if (!visibleItems.length) return null;
@@ -109,12 +113,7 @@ const NavGroup: FC<{ name: string; icon: ReactNode; items: GroupItem[]; currentP
       <Collapse in={isOpen}>
         <Stack gap="2px" sx={{ mt: "2px" }}>
           {visibleItems.map((item) => (
-            <NavLink
-              key={item.href}
-              href={item.href}
-              data-active={currentPath.startsWith(item.href)}
-              sx={{ paddingLeft: "38px" }}
-            >
+            <NavLink key={item.href} href={item.href} data-active={item.isActive} sx={{ paddingLeft: "38px" }}>
               <NavText>{item.name}</NavText>
             </NavLink>
           ))}
@@ -126,6 +125,8 @@ const NavGroup: FC<{ name: string; icon: ReactNode; items: GroupItem[]; currentP
 
 const ConsoleSidebar = () => {
   const currentPath = usePathname() || "";
+  const searchParams = useSearchParams();
+  const billingTab = (searchParams?.get("tab") as ConsoleBillingTab | null) || "overview";
   const { orgName, orgLogoURL } = useProviderOrgDetails();
   const { region, regions } = useConsoleRegion();
   const billingStatusQuery = useBillingStatus();
@@ -162,6 +163,18 @@ const ConsoleSidebar = () => {
         </Box>
       </Link>
 
+      {!!navRegion && (
+        <Stack gap="2px" sx={{ mt: "4px" }}>
+          <NavLink
+            href={getConsoleRegionRoute(navRegion)}
+            data-active={currentPath === getConsoleRegionRoute(navRegion)}
+          >
+            <HomeIcon color={consoleColors.sidebarText} />
+            <NavText>Home</NavText>
+          </NavLink>
+        </Stack>
+      )}
+
       {CONSOLE_NAV_SECTIONS.map((section) => {
         const services = CONSOLE_SERVICES.filter((service) => service.navSection === section.id);
         if (!services.length) return null;
@@ -190,23 +203,37 @@ const ConsoleSidebar = () => {
         <Stack gap="2px">
           <NavGroup
             name="Billing"
-            currentPath={currentPath}
             icon={<CreditCardIcon color={consoleColors.sidebarText} />}
             items={[
-              { name: "Billing", href: getBillingRoute(), isHidden: !isBillingEnabled },
-              { name: "Payment Settings", href: getPaymentSettingsRoute(), isHidden: !isBillingEnabled },
-              { name: "Cost Explorer", href: getCostExplorerRoute(), isHidden: !isBillingEnabled },
-              { name: "Subscriptions", href: getSubscriptionsRoute({}) },
+              ...BILLING_TABS.map((tab) => ({
+                name: tab.label,
+                href: getConsoleBillingRoute(tab.id),
+                isActive: currentPath === getConsoleBillingRoute() && billingTab === tab.id,
+                isHidden: !isBillingEnabled,
+              })),
+              {
+                name: "Subscriptions",
+                href: getSubscriptionsRoute({}),
+                isActive: currentPath.startsWith(getSubscriptionsRoute({})),
+              },
             ]}
           />
           <NavGroup
             name="Administration"
-            currentPath={currentPath}
             icon={<AdminShieldIcon color={consoleColors.sidebarText} />}
             items={[
-              { name: "Access Control", href: getAccessControlRoute() },
-              { name: "Audit Logs", href: getEventsRoute() },
-              { name: "Settings", href: getSettingsRoute() },
+              {
+                name: "Access Control",
+                href: getAccessControlRoute(),
+                isActive: currentPath.startsWith(getAccessControlRoute()),
+              },
+              { name: "Audit Logs", href: getEventsRoute(), isActive: currentPath.startsWith(getEventsRoute()) },
+              {
+                name: "Alerts",
+                href: getNotificationsRoute(),
+                isActive: currentPath.startsWith(getNotificationsRoute()),
+              },
+              { name: "Settings", href: getSettingsRoute(), isActive: currentPath.startsWith(getSettingsRoute()) },
             ]}
           />
         </Stack>

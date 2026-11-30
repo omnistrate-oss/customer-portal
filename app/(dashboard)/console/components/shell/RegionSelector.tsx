@@ -8,7 +8,7 @@ import { useTheme } from "@mui/material/styles";
 import ChevronDownIcon from "src/components/Icons/ChevronDown/ChevronDownIcon";
 import FolderIcon from "src/components/Icons/Folder/FolderIcon";
 import { consoleColors } from "src/themeConfig";
-import { getConsoleServiceRoute } from "src/utils/routes";
+import { getConsoleRegionRoute, getConsoleServiceRoute } from "src/utils/routes";
 import Button from "components/Button/Button";
 import TextField from "components/FormElementsv2/TextField/TextField";
 import MenuItem from "components/MenuItem/MenuItem";
@@ -47,12 +47,15 @@ const RegionSelector = () => {
   const selectRegion = (nextRegion: string) => {
     setAnchorEl(null);
     setSearch("");
-    // Stay on the same service when switching regions. Instance pages fall back to the
-    // service list, because the instance does not exist in the other region.
-    const match = pathname.match(/^\/console\/[^/]+\/([^/]+)/);
-    const serviceSlug = match?.[1] || CONSOLE_SERVICES[0]?.slug;
-    if (serviceSlug) {
+    // Stay on the same service when switching regions. Instance and create pages fall back
+    // to the service list, because the instance does not exist in the other region. Pages
+    // outside a service open the region home.
+    const match = pathname.match(/^\/console\/([^/]+)\/([^/]+)/);
+    const serviceSlug = match && match[1] !== "billing" ? match[2] : undefined;
+    if (serviceSlug && CONSOLE_SERVICES.some((service) => service.slug === serviceSlug)) {
       router.push(getConsoleServiceRoute(nextRegion, serviceSlug));
+    } else {
+      router.push(getConsoleRegionRoute(nextRegion));
     }
   };
 
