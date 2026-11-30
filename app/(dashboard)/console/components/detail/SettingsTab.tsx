@@ -160,6 +160,17 @@ const SettingsTab: FC<SettingsTabProps> = ({
         snackbar.showInfo("Change at least one setting before you save");
         return;
       }
+      // A change outside the allowed transitions leaves the instance FAILED, so it is never sent
+      const blocked = fields.find(
+        (field) =>
+          field.transitions &&
+          changedKeys.includes(field.key) &&
+          !(field.transitions[initialValues.requestParams[field.key]] || []).includes(values.requestParams[field.key])
+      );
+      if (blocked) {
+        snackbar.showError(`${blocked.label} cannot change from its current value to the selected one`);
+        return;
+      }
       updateMutation.mutate({
         params: {
           path: {

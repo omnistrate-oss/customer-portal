@@ -22,7 +22,9 @@ export const isInstanceEndpoint = (path: string): boolean => INSTANCE_PATH_PATTE
 
 const stripParameterMap = (value: unknown): unknown => {
   if (!value || typeof value !== "object" || Array.isArray(value)) return value;
-  return Object.fromEntries(Object.entries(value as Record<string, unknown>).filter(([key]) => !CREDENTIAL_KEY_PATTERN.test(key)));
+  return Object.fromEntries(
+    Object.entries(value as Record<string, unknown>).filter(([key]) => !CREDENTIAL_KEY_PATTERN.test(key))
+  );
 };
 
 const sanitizeValue = (value: unknown): unknown => {

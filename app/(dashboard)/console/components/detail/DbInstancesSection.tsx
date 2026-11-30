@@ -22,6 +22,8 @@ export type DbMember = {
   role: string;
   node?: string;
   ready?: boolean;
+  /** Optional per contract clarification 3, for example healthy, starting or failed */
+  status?: string;
   replicationLagBytes?: number | null;
 };
 
@@ -37,6 +39,7 @@ export const getMembers = (run: WorkflowRun | undefined): DbMember[] => {
       role: typeof member.role === "string" ? member.role : "",
       node: typeof member.node === "string" ? member.node : undefined,
       ready: typeof member.ready === "boolean" ? member.ready : undefined,
+      status: typeof member.status === "string" && member.status ? member.status : undefined,
       replicationLagBytes: typeof member.replicationLagBytes === "number" ? member.replicationLagBytes : null,
     }));
 };
@@ -48,6 +51,14 @@ const formatLag = (bytes: number | null | undefined, role: string) => {
   if (bytes < 1024 ** 2) return `${(bytes / 1024).toFixed(1)} KiB`;
   return `${(bytes / 1024 ** 2).toFixed(1)} MiB`;
 };
+
+const STATUS_TONES: Record<string, keyof typeof STATUS_TONE_COLORS> = {
+  healthy: "positive",
+  starting: "warning",
+  failed: "danger",
+};
+
+const capitalize = (value: string) => value.charAt(0).toUpperCase() + value.slice(1);
 
 const Badge: FC<{ label: string; tone: keyof typeof STATUS_TONE_COLORS }> = ({ label, tone }) => (
   <Box component="span" sx={{ px: "6px", py: "1px", borderRadius: "4px", bgcolor: STATUS_TONE_COLORS[tone].bg }}>
@@ -144,7 +155,12 @@ const DbInstancesSection: FC<DbInstancesSectionProps> = ({ service, instance }) 
             header: "Status",
             width: "110px",
             render: (member) =>
-              member.ready === undefined ? (
+              member.status ? (
+                <Badge
+                  label={capitalize(member.status)}
+                  tone={STATUS_TONES[member.status.toLowerCase()] || "neutral"}
+                />
+              ) : member.ready === undefined ? (
                 <CellValue secondary>-</CellValue>
               ) : member.ready ? (
                 <Badge label="Ready" tone="positive" />

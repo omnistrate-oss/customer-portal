@@ -5,7 +5,12 @@ import { isInstanceEndpoint, sanitizeInstancePayload } from "../src/server/utils
 
 const instance = {
   id: "instance-1",
-  result_params: { postgresqlUsername: "app", postgresqlPassword: "DO-NOT-SHOW", rootPassword: "DO-NOT-SHOW", memberCount: 1 },
+  result_params: {
+    postgresqlUsername: "app",
+    postgresqlPassword: "DO-NOT-SHOW",
+    rootPassword: "DO-NOT-SHOW",
+    memberCount: 1,
+  },
   launch_input_params: { appPassword: "DO-NOT-SHOW", appDatabase: "app" },
   productTierFeatures: { METRICS: { enabled: true, instanceOrgPassword: "shown-to-customer" } },
 };

@@ -73,8 +73,12 @@ const modeOf = (params: Record<string, unknown>, legacy: (params: Record<string,
   typeof params.deploymentMode === "string" && params.deploymentMode ? params.deploymentMode : legacy(params);
 
 // Instances created before the plan had deploymentMode
-const postgresLegacyMode = (params: Record<string, unknown>) =>
-  params.memberCount === undefined || Number(params.memberCount) === 1 ? "single" : undefined;
+// Contract clarification 2: 1 member is single, 2 is ha-standby, 3 or more is ha-readable
+const postgresLegacyMode = (params: Record<string, unknown>) => {
+  const count = params.memberCount === undefined ? 1 : Number(params.memberCount);
+  if (Number.isNaN(count)) return undefined;
+  return count >= 3 ? "ha-readable" : count === 2 ? "ha-standby" : "single";
+};
 const mysqlLegacyMode = (params: Record<string, unknown>) =>
   Number(params.memberCount) === 3 ? "ha-readable" : "single";
 
