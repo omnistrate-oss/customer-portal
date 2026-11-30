@@ -1,6 +1,13 @@
 import DatabaseIcon from "src/components/Icons/Database/DatabaseIcon";
 
-import { ConsoleNavSection, ConsoleServiceDefinition } from "./types";
+import { describeFromDescription } from "../components/create/formModel";
+import CryptoTab from "../components/extensions/CryptoTab";
+import HierarchiesTab from "../components/extensions/HierarchiesTab";
+import KeyValueTab from "../components/extensions/KeyValueTab";
+import TextSearchTab from "../components/extensions/TextSearchTab";
+import VectorSearchTab from "../components/extensions/VectorSearchTab";
+
+import { ConsoleCheckboxGroup, ConsoleNavSection, ConsoleServiceDefinition } from "./types";
 
 export const CONSOLE_NAV_SECTIONS: ConsoleNavSection[] = [{ id: "data-infrastructure", label: "Data infrastructure" }];
 
@@ -14,6 +21,47 @@ const NODE_POOL_LABELS: Record<string, string> = {
 const formatNodePool = (value: unknown) => NODE_POOL_LABELS[String(value)] || String(value ?? "-");
 
 const formatGiB = (value: unknown) => (value === undefined || value === null || value === "" ? "-" : `${value} GiB`);
+
+const isPresent = (value: unknown) => value === "present";
+
+// PostgreSQL extensions: every ext* parameter takes "present" or "absent"
+const POSTGRES_EXTENSIONS: ConsoleCheckboxGroup = {
+  id: "extensions",
+  title: "Extensions",
+  description: "Extensions are created in the application database. Clearing one drops it on the next change.",
+  match: (key) => /^ext[A-Z]/.test(key),
+  checkedValue: "present",
+  uncheckedValue: "absent",
+  describe: describeFromDescription,
+  searchPlaceholder: "Search extensions",
+  categories: [
+    { title: "Vector and AI", items: ["vector"] },
+    { title: "Text search", items: ["pg_trgm", "unaccent", "fuzzystrmatch", "dict_int", "dict_xsyn", "btree_gin"] },
+    { title: "Data types", items: ["hstore", "citext", "ltree", "cube", "seg", "isn", "intarray", "intagg"] },
+    { title: "Indexing", items: ["btree_gist", "bloom"] },
+    { title: "Crypto and IDs", items: ["pgcrypto", "uuid-ossp"] },
+    {
+      title: "Triggers and utilities",
+      items: [
+        "moddatetime",
+        "autoinc",
+        "insert_username",
+        "refint",
+        "tcn",
+        "tablefunc",
+        "tsm_system_rows",
+        "tsm_system_time",
+        "pgrowlocks",
+      ],
+    },
+  ],
+  uncheckConfirmation: (names) => ({
+    title: names.length === 1 ? `Drop extension ${names[0]}?` : `Drop ${names.length} extensions?`,
+    message: `Saving drops ${names.join(", ")} from the application database, together with every object that depends on ${
+      names.length === 1 ? "it" : "them"
+    }, such as columns, indexes and functions. You cannot undo this.`,
+  }),
+};
 
 const postgresql: ConsoleServiceDefinition = {
   slug: "postgresql",
@@ -40,6 +88,7 @@ const postgresql: ConsoleServiceDefinition = {
   },
   create: {
     sections: [
+      { params: ["postgresImage"] },
       { title: "Resources", params: ["karpenterNodePool", "storageGiB", "memberCount"] },
       { title: "Database", params: ["postgresqlDatabase", "postgresqlUsername", "postgresqlPassword"] },
     ],
@@ -57,11 +106,54 @@ const postgresql: ConsoleServiceDefinition = {
       postgresqlDatabase: { label: "DB name" },
       postgresqlUsername: { label: "Username" },
       postgresqlPassword: { label: "Password", widget: "password", confirm: true },
+      postgresImage: {
+        label: "PostgreSQL version",
+        widget: "select",
+        onlyIncrease: true,
+        description: "You can upgrade to a later major version after creation. Downgrades are not supported.",
+      },
     },
+    checkboxGroups: [POSTGRES_EXTENSIONS],
   },
   detail: {
     tabs: ["overview", "connection", "monitoring", "logs", "backups", "settings"],
-    overviewParams: ["karpenterNodePool", "memberCount", "storageGiB", "postgresqlDatabase", "postgresqlUsername"],
+    overviewParams: [
+      "postgresImage",
+      "karpenterNodePool",
+      "memberCount",
+      "storageGiB",
+      "postgresqlDatabase",
+      "postgresqlUsername",
+    ],
+    extraTabs: [
+      {
+        id: "vector",
+        label: "Vector search",
+        when: (params) => isPresent(params.extVector),
+        component: VectorSearchTab,
+      },
+      {
+        id: "text-search",
+        label: "Text search",
+        when: (params) => isPresent(params.extPgTrgm),
+        component: TextSearchTab,
+      },
+      { id: "key-value", label: "Key-value", when: (params) => isPresent(params.extHstore), component: KeyValueTab },
+      {
+        id: "hierarchies",
+        label: "Hierarchies",
+        when: (params) => isPresent(params.extLtree),
+        component: HierarchiesTab,
+      },
+      {
+        id: "crypto",
+        label: "Crypto and UUIDs",
+        when: (params) => isPresent(params.extPgcrypto) || isPresent(params.extUuidOssp),
+        component: CryptoTab,
+      },
+    ],
+    // Provisional verbs; the live workflow contract is pending
+    workflows: { listVectorIndexes: "LISTVECTORINDEXES", createVectorIndex: "CREATEVECTORINDEX" },
     connection: {
       scheme: "postgresql",
       defaultPort: 5432,

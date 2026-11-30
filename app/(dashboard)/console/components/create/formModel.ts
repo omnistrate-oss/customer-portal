@@ -4,7 +4,12 @@ import * as yup from "yup";
 
 import { InputParameter } from "src/types/serviceOffering";
 
-import { ConsoleFieldWidget, ConsoleFormSection, ConsoleServiceDefinition } from "../../registry/types";
+import {
+  ConsoleCheckboxGroup,
+  ConsoleFieldWidget,
+  ConsoleFormSection,
+  ConsoleServiceDefinition,
+} from "../../registry/types";
 import { CONSOLE_CLOUD_PROVIDER } from "../../utils";
 
 export type ConsoleFieldDescriptor = {
@@ -30,10 +35,27 @@ const NUMERIC_TYPES = ["number", "float64", "int", "int64", "integer"];
 
 export const isNumericType = (type: string) => NUMERIC_TYPES.includes(type.toLowerCase());
 
+// The customer API can return labeledOptions (label to value), which the generated type omits
+type InputParameterWithLabels = InputParameter & { labeledOptions?: Record<string, string> };
+
+const getOptions = (param: InputParameter): { options: string[]; labels: Record<string, string> } => {
+  const labeled = (param as InputParameterWithLabels).labeledOptions;
+  if (labeled && Object.keys(labeled).length) {
+    return {
+      options: Object.values(labeled),
+      labels: Object.fromEntries(Object.entries(labeled).map(([label, value]) => [value, label])),
+    };
+  }
+  return { options: param.options || [], labels: {} };
+};
+
+const belongsToCheckboxGroup = (key: string, service: ConsoleServiceDefinition) =>
+  (service.create.checkboxGroups || []).some((group) => group.match(key));
+
 const defaultWidget = (param: InputParameter): ConsoleFieldWidget => {
   const type = param.type.toLowerCase();
   if (type === "password") return "password";
-  if (param.options?.length) return "select";
+  if (getOptions(param).options.length) return "select";
   if (isNumericType(type)) return "number";
   return "text";
 };
@@ -50,7 +72,9 @@ export const getFieldDescriptors = (
   (filterSchemaByCloudProvider(params, CONSOLE_CLOUD_PROVIDER) as InputParameter[])
     .filter((param) => !REQUEST_PARAMS_FIELDS_TO_FILTER.includes(param.key))
     .filter((param) => !["cloud_provider_account_config_id", "network_type"].includes(param.key))
+    .filter((param) => !belongsToCheckboxGroup(param.key, service))
     .map((param) => {
+      const { options, labels } = getOptions(param);
       const override = service.create.fields[param.key] || {};
       const widget = override.widget || defaultWidget(param);
       const min = override.min;
@@ -67,8 +91,8 @@ export const getFieldDescriptors = (
         widget: widget === "segmented" && !segmentOptions.length ? "number" : widget,
         required: param.required,
         modifiable: param.modifiable,
-        options: param.options || [],
-        optionLabels: override.optionLabels || {},
+        options,
+        optionLabels: { ...labels, ...(override.optionLabels || {}) },
         segmentOptions,
         unit: override.unit,
         min,
@@ -177,4 +201,49 @@ export const toRequestParams = (
     else result[field.key] = String(raw).trim();
   });
   return result;
+};
+
+export type ConsoleCheckboxItem = {
+  key: string;
+  name: string;
+  summary: string;
+  defaultValue: string;
+  modifiable: boolean;
+};
+
+/** The API parameters of one checkbox group, ordered by the group's categories. */
+export const getCheckboxGroupItems = (params: InputParameter[], group: ConsoleCheckboxGroup): ConsoleCheckboxItem[] => {
+  const order = (group.categories || []).flatMap((category) => category.items);
+  return (filterSchemaByCloudProvider(params, CONSOLE_CLOUD_PROVIDER) as InputParameter[])
+    .filter((param) => group.match(param.key))
+    .map((param) => {
+      const { name, summary } = group.describe(param);
+      return {
+        key: param.key,
+        name,
+        summary,
+        defaultValue: param.defaultValue ?? group.uncheckedValue,
+        modifiable: param.modifiable,
+      };
+    })
+    .sort((a, b) => {
+      const indexA = order.indexOf(a.name);
+      const indexB = order.indexOf(b.name);
+      return (
+        (indexA === -1 ? order.length : indexA) - (indexB === -1 ? order.length : indexB) ||
+        a.name.localeCompare(b.name)
+      );
+    });
+};
+
+/** Splits a "<name>: <summary>" description, falling back to the display name */
+export const describeFromDescription = (param: { key: string; displayName: string; description: string }) => {
+  const separator = param.description.indexOf(":");
+  if (separator > 0) {
+    return {
+      name: param.description.slice(0, separator).trim(),
+      summary: param.description.slice(separator + 1).trim(),
+    };
+  }
+  return { name: param.displayName || param.key, summary: param.description };
 };

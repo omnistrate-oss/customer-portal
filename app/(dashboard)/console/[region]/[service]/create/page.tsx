@@ -24,9 +24,11 @@ import LoadingSpinner from "components/LoadingSpinner/LoadingSpinner";
 import { Text } from "components/Typography/Typography";
 
 import ConsoleRouteState from "../../../components/ConsoleRouteState";
+import ConsoleCheckboxGroupField from "../../../components/create/ConsoleCheckboxGroupField";
 import ConsoleParamField, { ConsoleFieldHelp, ConsoleFieldLabel } from "../../../components/create/ConsoleParamField";
 import {
   confirmKey,
+  getCheckboxGroupItems,
   getFieldDescriptors,
   getInitialParamValue,
   getParamsValidationSchema,
@@ -75,19 +77,33 @@ const ConsoleCreatePage = ({ params }: { params: Promise<{ region: string; servi
     [schemaQuery.data, service]
   );
   const groups = useMemo(() => (service ? groupFields(fields, service.create.sections) : []), [fields, service]);
+  const checkboxGroups = useMemo(
+    () =>
+      (service?.create.checkboxGroups || [])
+        .map((group) => ({
+          group,
+          items: getCheckboxGroupItems(schemaQuery.data?.CREATE?.inputParameters || [], group),
+        }))
+        .filter(({ items }) => items.length),
+    [schemaQuery.data, service]
+  );
 
   const initialValues = useMemo<CreateFormValues>(
     () => ({
       name: defaultName,
       requestParams: Object.fromEntries(
-        fields.flatMap((field) => {
-          const entries: [string, string][] = [[field.key, getInitialParamValue(field)]];
-          if (field.confirm) entries.push([confirmKey(field.key), ""]);
-          return entries;
-        })
+        fields
+          .flatMap((field) => {
+            const entries: [string, string][] = [[field.key, getInitialParamValue(field)]];
+            if (field.confirm) entries.push([confirmKey(field.key), ""]);
+            return entries;
+          })
+          .concat(
+            checkboxGroups.flatMap(({ items }) => items.map((item): [string, string] => [item.key, item.defaultValue]))
+          )
       ),
     }),
-    [fields, defaultName]
+    [fields, defaultName, checkboxGroups]
   );
 
   const validationSchema = useMemo(
@@ -141,7 +157,12 @@ const ConsoleCreatePage = ({ params }: { params: Promise<{ region: string; servi
         body: {
           cloud_provider: CONSOLE_CLOUD_PROVIDER,
           region,
-          requestParams: toRequestParams(fields, values.requestParams),
+          requestParams: {
+            ...toRequestParams(fields, values.requestParams),
+            ...Object.fromEntries(
+              checkboxGroups.flatMap(({ items }) => items.map((item) => [item.key, values.requestParams[item.key]]))
+            ),
+          },
           customTags: [{ key: service.nameTagKey, value: values.name.trim() }],
         },
       });
@@ -165,6 +186,25 @@ const ConsoleCreatePage = ({ params }: { params: Promise<{ region: string; servi
   const paramTouched = (formik.touched.requestParams || {}) as Record<string, boolean>;
   const showError = (key: string) => (paramTouched[key] || formik.submitCount > 0 ? paramErrors[key] : undefined);
 
+  const checkboxSections = checkboxGroups.map(({ group, items }) => (
+    <Box key={group.id} sx={{ mb: "24px" }}>
+      <ConsoleSectionTitle mt="16px">{group.title}</ConsoleSectionTitle>
+      {!!group.description && (
+        <Text size="small" weight="regular" color={consoleColors.textSecondary} sx={{ mt: "-8px", mb: "12px" }}>
+          {group.description}
+        </Text>
+      )}
+      <ConsoleCheckboxGroupField
+        group={group}
+        items={items}
+        values={formik.values.requestParams}
+        onToggle={(item, checked) =>
+          formik.setFieldValue(`requestParams.${item.key}`, checked ? group.checkedValue : group.uncheckedValue)
+        }
+      />
+    </Box>
+  ));
+
   const summaryRows: { label: string; value: string }[] = [
     { label: "Region", value: `${REGION_METADATA[region]?.flag || ""} ${region}`.trim() },
     { label: "Plan", value: offering?.productTierName || "-" },
@@ -175,6 +215,14 @@ const ConsoleCreatePage = ({ params }: { params: Promise<{ region: string; servi
         const display = field.optionLabels[raw] || raw;
         return { label: field.label, value: display ? `${display}${field.unit ? ` ${field.unit}` : ""}` : "-" };
       }),
+    ...checkboxGroups.map(({ group, items }) => ({
+      label: group.title,
+      value:
+        items
+          .filter((item) => formik.values.requestParams[item.key] === group.checkedValue)
+          .map((item) => item.name)
+          .join(", ") || "None",
+    })),
   ];
 
   return (
@@ -267,6 +315,7 @@ const ConsoleCreatePage = ({ params }: { params: Promise<{ region: string; servi
               if (group.collapsible) {
                 return (
                   <Box key={group.title || index} sx={{ mt: "8px" }}>
+                    {checkboxSections}
                     <Button
                       variant="text"
                       onClick={() => setIsAdditionalOpen((open) => !open)}
@@ -303,6 +352,8 @@ const ConsoleCreatePage = ({ params }: { params: Promise<{ region: string; servi
               );
             })
           )}
+
+          {!groups.some((group) => group.collapsible) && checkboxSections}
 
           {!!schemaQuery.isError && (
             <ConsoleFieldHelp error="The configuration options could not be loaded. Refresh the page to try again." />

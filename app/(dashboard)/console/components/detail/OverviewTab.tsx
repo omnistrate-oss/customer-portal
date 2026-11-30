@@ -1,15 +1,17 @@
 "use client";
 
 import { FC } from "react";
-import { Box } from "@mui/material";
+import { Box, Stack } from "@mui/material";
 
 import { consoleColors } from "src/themeConfig";
 import { ResourceInstance, ResourceInstanceNode } from "src/types/resourceInstance";
 import { InputParameter, OutputParameter } from "src/types/serviceOffering";
+import Tooltip from "components/Tooltip/Tooltip";
 import { Text } from "components/Typography/Typography";
 
 import { ConsoleServiceDefinition } from "../../registry/types";
 import { formatDateTime, getInstanceName, getResultParams, REGION_METADATA } from "../../utils";
+import { getCheckboxGroupItems } from "../create/formModel";
 import { ConsoleStatusBadge } from "../ui/ConsoleUI";
 
 import { CellValue, PropertyList, PropertyRow, SimpleTable } from "./ConsoleDetailParts";
@@ -47,16 +49,29 @@ const OverviewTab: FC<OverviewTabProps> = ({ service, instance, planName, output
   const formatValue = (key: string, value: unknown) => {
     const override = service.create.fields[key];
     const text = typeof value === "object" && value !== null ? JSON.stringify(value) : String(value);
-    const label = override?.optionLabels?.[text] || text;
+    const apiLabels = (
+      createParameters.find((param) => param.key === key) as { labeledOptions?: Record<string, string> } | undefined
+    )?.labeledOptions;
+    const apiLabel = apiLabels ? Object.entries(apiLabels).find(([, option]) => option === text)?.[0] : undefined;
+    const label = override?.optionLabels?.[text] || apiLabel || text;
     return override?.unit ? `${label} ${override.unit}` : label;
   };
+
+  const checkboxGroups = (service.create.checkboxGroups || []).map((group) => ({
+    group,
+    enabled: getCheckboxGroupItems(createParameters, group).filter(
+      (item) => resultParams[item.key] === group.checkedValue
+    ),
+  }));
 
   const orderedKeys = [
     ...service.detail.overviewParams.filter((key) => key in resultParams),
     ...Object.keys(resultParams)
       .filter((key) => !service.detail.overviewParams.includes(key))
       .sort(),
-  ].filter((key) => !HIDDEN_RESULT_KEYS.includes(key) && !passwordKeys.has(key) && !/password|secret|token/i.test(key));
+  ]
+    .filter((key) => !HIDDEN_RESULT_KEYS.includes(key) && !passwordKeys.has(key) && !/password|secret|token/i.test(key))
+    .filter((key) => !checkboxGroups.some(({ group }) => group.match(key)));
 
   const configurationRows: PropertyRow[] = orderedKeys.map((key) => ({
     label: labelFor(key),
@@ -84,6 +99,36 @@ const OverviewTab: FC<OverviewTabProps> = ({ service, instance, planName, output
     <Box sx={{ maxWidth: 960 }} data-testid="console-overview-tab">
       <PropertyList title="General" rows={generalRows} />
       {!!configurationRows.length && <PropertyList title="Configuration" rows={configurationRows} />}
+      {checkboxGroups.map(({ group, enabled }) => (
+        <Box key={group.id} sx={{ mb: "32px" }} data-testid={`console-overview-${group.id}`}>
+          <Text size="large" weight="semibold" color={consoleColors.textPrimary} sx={{ mb: "12px" }}>
+            {group.title}
+          </Text>
+          {enabled.length ? (
+            <Stack direction="row" gap="8px" flexWrap="wrap">
+              {enabled.map((item) => (
+                <Tooltip key={item.key} title={item.summary}>
+                  <Box sx={{ px: "8px", py: "2px", borderRadius: "999px", bgcolor: consoleColors.neutralBg }}>
+                    <Text
+                      component="span"
+                      size="small"
+                      weight="regular"
+                      color={consoleColors.neutralText}
+                      sx={{ fontFamily: "monospace" }}
+                    >
+                      {item.name}
+                    </Text>
+                  </Box>
+                </Tooltip>
+              ))}
+            </Stack>
+          ) : (
+            <Text size="small" weight="regular" color={consoleColors.textSecondary}>
+              None enabled. Turn them on in the Settings tab.
+            </Text>
+          )}
+        </Box>
+      ))}
       <Box>
         <Text size="large" weight="semibold" color={consoleColors.textPrimary} sx={{ mb: "4px" }}>
           Hosts

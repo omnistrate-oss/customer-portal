@@ -1,6 +1,6 @@
 "use client";
 
-import { FC, useMemo } from "react";
+import { FC, useMemo, useState } from "react";
 import { Box, Stack } from "@mui/material";
 import { useQueryClient } from "@tanstack/react-query";
 import { useFormik } from "formik";
@@ -11,13 +11,18 @@ import useSnackbar from "src/hooks/useSnackbar";
 import { consoleColors } from "src/themeConfig";
 import { ResourceInstance } from "src/types/resourceInstance";
 import { InputParameter } from "src/types/serviceOffering";
+import ConfirmationDialog from "components/Dialog/ConfirmationDialog";
+import DeleteCircleIcon from "components/Icons/DeleteCircle/DeleteCircleIcon";
 import { Text } from "components/Typography/Typography";
 
 import { InstanceContext } from "../../hooks/useConsoleService";
-import { ConsoleServiceDefinition } from "../../registry/types";
+import { ConsoleCheckboxGroup, ConsoleServiceDefinition } from "../../registry/types";
 import { getInstanceName, getResultParams } from "../../utils";
+import ConsoleCheckboxGroupField from "../create/ConsoleCheckboxGroupField";
 import ConsoleParamField from "../create/ConsoleParamField";
 import {
+  ConsoleCheckboxItem,
+  getCheckboxGroupItems,
   getFieldDescriptors,
   getInitialParamValue,
   getParamsValidationSchema,
@@ -60,8 +65,18 @@ const SettingsTab: FC<SettingsTabProps> = ({
   const fields = useMemo(
     () =>
       getFieldDescriptors(updateParameters, service).map((field) => {
+        const onlyIncrease = !!service.create.fields[field.key]?.onlyIncrease;
+        if (onlyIncrease && field.widget === "select") {
+          // Options are ordered from oldest to newest, so earlier options would be downgrades
+          const currentIndex = field.options.indexOf(String(resultParams[field.key] ?? ""));
+          return {
+            ...field,
+            confirm: false,
+            options: currentIndex > 0 ? field.options.slice(currentIndex) : field.options,
+          };
+        }
         const current = Number(resultParams[field.key]);
-        const keepsCurrentAsMinimum = service.create.fields[field.key]?.onlyIncrease && !Number.isNaN(current);
+        const keepsCurrentAsMinimum = onlyIncrease && !Number.isNaN(current);
         return {
           ...field,
           confirm: false,
@@ -70,17 +85,40 @@ const SettingsTab: FC<SettingsTabProps> = ({
       }),
     [updateParameters, service, resultParams]
   );
+  // Same order as the create form sections; parameters in no section keep the API order
+  const sectionOrder = service.create.sections.flatMap((section) => section.params);
+  const orderedFields = [...fields].sort((a, b) => {
+    const indexA = sectionOrder.indexOf(a.key);
+    const indexB = sectionOrder.indexOf(b.key);
+    return (indexA === -1 ? sectionOrder.length : indexA) - (indexB === -1 ? sectionOrder.length : indexB);
+  });
+
+  const checkboxGroups = useMemo(
+    () =>
+      (service.create.checkboxGroups || [])
+        .map((group) => ({ group, items: getCheckboxGroupItems(updateParameters, group) }))
+        .filter(({ items }) => items.length),
+    [service, updateParameters]
+  );
+  const checkboxKeys = checkboxGroups.flatMap(({ items }) => items.map((item) => item.key));
+  const [pendingUncheck, setPendingUncheck] = useState<{
+    group: ConsoleCheckboxGroup;
+    item: ConsoleCheckboxItem;
+  } | null>(null);
 
   const initialValues = useMemo<SettingsValues>(
     () => ({
-      requestParams: Object.fromEntries(
-        fields.map((field) => {
+      requestParams: Object.fromEntries([
+        ...fields.map((field): [string, string] => {
           const current = resultParams[field.key];
           return [field.key, current === undefined || current === null ? getInitialParamValue(field) : String(current)];
-        })
-      ),
+        }),
+        ...checkboxGroups.flatMap(({ items }) =>
+          items.map((item): [string, string] => [item.key, String(resultParams[item.key] ?? item.defaultValue)])
+        ),
+      ]),
     }),
-    [fields, resultParams]
+    [fields, resultParams, checkboxGroups]
   );
 
   const validationSchema = useMemo(() => yup.object({ requestParams: getParamsValidationSchema(fields) }), [fields]);
@@ -103,9 +141,9 @@ const SettingsTab: FC<SettingsTabProps> = ({
     validationSchema,
     onSubmit: (values) => {
       if (!offering || !subscription || !resourceKey || !instance.id) return;
-      const changedKeys = fields
-        .filter((field) => values.requestParams[field.key] !== initialValues.requestParams[field.key])
-        .map((field) => field.key);
+      const changedKeys = [...fields.map((field) => field.key), ...checkboxKeys].filter(
+        (key) => values.requestParams[key] !== initialValues.requestParams[key]
+      );
       if (!changedKeys.length) {
         snackbar.showInfo("Change at least one setting before you save");
         return;
@@ -124,7 +162,14 @@ const SettingsTab: FC<SettingsTabProps> = ({
           },
           query: { subscriptionId: subscription.id },
         },
-        body: { requestParams: toRequestParams(fields, values.requestParams, changedKeys) },
+        body: {
+          requestParams: {
+            ...toRequestParams(fields, values.requestParams, changedKeys),
+            ...Object.fromEntries(
+              checkboxKeys.filter((key) => changedKeys.includes(key)).map((key) => [key, values.requestParams[key]])
+            ),
+          },
+        },
       });
     },
   });
@@ -140,8 +185,8 @@ const SettingsTab: FC<SettingsTabProps> = ({
         <Text size="large" weight="semibold" color={consoleColors.textPrimary} sx={{ mb: "16px" }}>
           Parameters
         </Text>
-        {fields.length ? (
-          fields.map((field) => (
+        {orderedFields.length ? (
+          orderedFields.map((field) => (
             <ConsoleParamField
               key={field.key}
               field={field}
@@ -157,7 +202,33 @@ const SettingsTab: FC<SettingsTabProps> = ({
             This plan has no parameters that can be changed after creation.
           </Text>
         )}
-        {!!fields.length && (
+        {checkboxGroups.map(({ group, items }) => (
+          <Box key={group.id} sx={{ mb: "24px" }}>
+            <Text size="large" weight="semibold" color={consoleColors.textPrimary} sx={{ mt: "8px" }}>
+              {group.title}
+            </Text>
+            {!!group.description && (
+              <Text size="small" weight="regular" color={consoleColors.textSecondary} sx={{ mt: "4px", mb: "12px" }}>
+                {group.description}
+              </Text>
+            )}
+            <ConsoleCheckboxGroupField
+              group={group}
+              items={items}
+              values={formik.values.requestParams}
+              disabled={!!formDisabledReason || updateMutation.isPending}
+              onToggle={(item, checked) => {
+                const wasChecked = initialValues.requestParams[item.key] === group.checkedValue;
+                if (!checked && wasChecked && group.uncheckConfirmation) {
+                  setPendingUncheck({ group, item });
+                  return;
+                }
+                formik.setFieldValue(`requestParams.${item.key}`, checked ? group.checkedValue : group.uncheckedValue);
+              }}
+            />
+          </Box>
+        ))}
+        {(!!fields.length || !!checkboxGroups.length) && (
           <Stack direction="row" gap="8px">
             <ConsoleButton
               type="submit"
@@ -174,6 +245,27 @@ const SettingsTab: FC<SettingsTabProps> = ({
           </Stack>
         )}
       </Box>
+
+      {!!pendingUncheck?.group.uncheckConfirmation && (
+        <ConfirmationDialog
+          open
+          onClose={() => setPendingUncheck(null)}
+          icon={DeleteCircleIcon}
+          title={pendingUncheck.group.uncheckConfirmation([pendingUncheck.item.name]).title}
+          content={() => (
+            <Text size="small" weight="regular" color={consoleColors.textSecondary}>
+              {pendingUncheck.group.uncheckConfirmation?.([pendingUncheck.item.name]).message}
+            </Text>
+          )}
+          confirmButtonLabel="Drop on save"
+          confirmButtonColor={consoleColors.dangerSolid}
+          onConfirm={() => {
+            formik.setFieldValue(`requestParams.${pendingUncheck.item.key}`, pendingUncheck.group.uncheckedValue);
+            setPendingUncheck(null);
+            return true;
+          }}
+        />
+      )}
 
       <Box sx={{ mt: "48px", pt: "24px", borderTop: `1px solid ${consoleColors.line}` }}>
         <Text size="large" weight="semibold" color={consoleColors.textPrimary}>

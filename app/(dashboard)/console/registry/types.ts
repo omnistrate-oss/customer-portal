@@ -1,6 +1,7 @@
 import { FC } from "react";
 
 import { SVGIconProps } from "src/types/common/generalTypes";
+import { ResourceInstance } from "src/types/resourceInstance";
 
 /**
  * A service registry entry describes how one managed service appears in the console
@@ -49,7 +50,10 @@ export type ConsoleFieldOverride = {
   optionLabels?: Record<string, string>;
   /** Asks for the value twice and checks that both entries match */
   confirm?: boolean;
-  /** In settings, the value cannot go below the current value, for example disk size */
+  /**
+   * In settings, the value cannot go below the current value, for example disk size. For a
+   * select, options listed before the current one are hidden, which suits version upgrades.
+   */
   onlyIncrease?: boolean;
 };
 
@@ -57,6 +61,51 @@ export type ConsoleFormSection = {
   title?: string;
   /** API parameter keys in display order */
   params: string[];
+};
+
+/**
+ * A group of two-state parameters shown as one searchable checkbox list, for example
+ * PostgreSQL extensions whose parameters take "present" or "absent". The parameters stay
+ * out of the regular sections and out of "Additional parameters".
+ */
+export type ConsoleCheckboxGroup = {
+  id: string;
+  title: string;
+  description?: string;
+  /** Selects the API parameters that belong to the group */
+  match: (paramKey: string) => boolean;
+  checkedValue: string;
+  uncheckedValue: string;
+  /** Item name and summary, derived from the API parameter */
+  describe: (param: { key: string; displayName: string; description: string }) => { name: string; summary: string };
+  /** Display order and grouping by item name. Items in no category appear under "Other". */
+  categories?: { title: string; items: string[] }[];
+  searchPlaceholder?: string;
+  /** Confirmation shown in settings before checked items are unchecked */
+  uncheckConfirmation?: (names: string[]) => { title: string; message: string };
+};
+
+export type ConsoleConnectionDetails = {
+  host: string;
+  port: number;
+  database: string;
+  username: string;
+};
+
+export type ConsoleExtraTabProps = {
+  service: ConsoleServiceDefinition;
+  instance: ResourceInstance;
+  connection?: ConsoleConnectionDetails;
+  /** Reloads the instance, for example while a custom workflow run is in progress */
+  refetchInstance: () => void;
+};
+
+/** A detail tab that appears only when `when` holds for the instance's result parameters */
+export type ConsoleExtraTab = {
+  id: string;
+  label: string;
+  when: (params: Record<string, unknown>) => boolean;
+  component: FC<ConsoleExtraTabProps>;
 };
 
 export type ConsoleDetailTabId = "overview" | "connection" | "monitoring" | "logs" | "backups" | "settings";
@@ -94,11 +143,16 @@ export type ConsoleServiceDefinition = {
   create: {
     sections: ConsoleFormSection[];
     fields: Record<string, ConsoleFieldOverride>;
+    checkboxGroups?: ConsoleCheckboxGroup[];
   };
   detail: {
     tabs: ConsoleDetailTabId[];
     /** Result parameters shown in the overview, in order. Other result parameters follow them. */
     overviewParams: string[];
     connection?: ConsoleConnectionConfig;
+    /** Conditional tabs, shown after Connection when their condition holds */
+    extraTabs?: ConsoleExtraTab[];
+    /** Custom workflow verbs that tabs run, by purpose */
+    workflows?: Record<string, string>;
   };
 };

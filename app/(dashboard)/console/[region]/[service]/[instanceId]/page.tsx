@@ -19,7 +19,7 @@ import { Text } from "components/Typography/Typography";
 
 import ConsoleDeleteDialog from "../../../components/ConsoleDeleteDialog";
 import ConsoleRouteState from "../../../components/ConsoleRouteState";
-import ConnectionTab from "../../../components/detail/ConnectionTab";
+import ConnectionTab, { getEndpointRows } from "../../../components/detail/ConnectionTab";
 import { TabPlaceholder } from "../../../components/detail/ConsoleDetailParts";
 import OverviewTab from "../../../components/detail/OverviewTab";
 import SettingsTab from "../../../components/detail/SettingsTab";
@@ -34,8 +34,8 @@ import {
 } from "../../../components/ui/ConsoleUI";
 import useConsoleInstances from "../../../hooks/useConsoleInstances";
 import useConsoleService, { useInstanceContext, useInstancePermission } from "../../../hooks/useConsoleService";
-import { ConsoleDetailTabId } from "../../../registry/types";
-import { getInstanceName } from "../../../utils";
+import { ConsoleConnectionDetails, ConsoleDetailTabId } from "../../../registry/types";
+import { getInstanceName, getResultParams } from "../../../utils";
 
 const TAB_LABELS: Record<ConsoleDetailTabId, string> = {
   overview: "Overview",
@@ -88,11 +88,37 @@ const ConsoleInstancePage = ({
   const updatePermission = useInstancePermission(subscription, "Update");
   const deletePermission = useInstancePermission(subscription, "Delete");
 
-  const tabs = service?.detail.tabs || [];
-  const requestedTab = searchParams?.get("tab") as ConsoleDetailTabId | null;
-  const currentTab: ConsoleDetailTabId = requestedTab && tabs.includes(requestedTab) ? requestedTab : "overview";
+  const baseTabs = service?.detail.tabs || [];
+  const instanceParams = getResultParams(instance);
+  const extraTabs = (service?.detail.extraTabs || []).filter((tab) => tab.when(instanceParams));
+  // Conditional tabs sit right after Connection, or after Overview when there is no Connection tab
+  const anchorIndex = Math.max(baseTabs.indexOf("connection"), baseTabs.indexOf("overview")) + 1;
+  const tabs: { id: string; label: string }[] = [
+    ...baseTabs.slice(0, anchorIndex).map((id) => ({ id, label: TAB_LABELS[id] })),
+    ...extraTabs.map((tab) => ({ id: tab.id, label: tab.label })),
+    ...baseTabs.slice(anchorIndex).map((id) => ({ id, label: TAB_LABELS[id] })),
+  ];
+  const requestedTab = searchParams?.get("tab");
+  const currentTab: string = requestedTab && tabs.some((tab) => tab.id === requestedTab) ? requestedTab : "overview";
+  const currentExtraTab = extraTabs.find((tab) => tab.id === currentTab);
 
-  const selectTab = (tab: ConsoleDetailTabId) => {
+  const primaryEndpoint = instance
+    ? getEndpointRows(instance, service?.detail.connection?.defaultPort || 0)[0]
+    : undefined;
+  const connectionDetails: ConsoleConnectionDetails | undefined = primaryEndpoint
+    ? {
+        host: primaryEndpoint.endpoint,
+        port: primaryEndpoint.port,
+        database: service?.detail.connection?.databaseParam
+          ? String(instanceParams[service.detail.connection.databaseParam] ?? "")
+          : "",
+        username: service?.detail.connection?.usernameParam
+          ? String(instanceParams[service.detail.connection.usernameParam] ?? "")
+          : "",
+      }
+    : undefined;
+
+  const selectTab = (tab: string) => {
     router.replace(tab === "overview" ? pathname || "" : `${pathname}?tab=${tab}`, { scroll: false });
   };
 
@@ -158,12 +184,12 @@ const ConsoleInstancePage = ({
         }
         actions={
           <>
-            {tabs.includes("connection") && (
+            {baseTabs.includes("connection") && (
               <ConsoleButton tone="secondary" onClick={() => selectTab("connection")}>
                 How to connect
               </ConsoleButton>
             )}
-            {tabs.includes("settings") && (
+            {baseTabs.includes("settings") && (
               <ConsoleButton tone="secondary" onClick={() => selectTab("settings")}>
                 Edit
               </ConsoleButton>
@@ -188,12 +214,12 @@ const ConsoleInstancePage = ({
       >
         {tabs.map((tab) => (
           <Tab
-            key={tab}
-            value={tab}
-            label={TAB_LABELS[tab]}
-            onClick={() => selectTab(tab)}
+            key={tab.id}
+            value={tab.id}
+            label={tab.label}
+            onClick={() => selectTab(tab.id)}
             disableRipple
-            data-testid={`console-tab-${tab}`}
+            data-testid={`console-tab-${tab.id}`}
             sx={consoleTabSx}
           />
         ))}
@@ -210,6 +236,15 @@ const ConsoleInstancePage = ({
       )}
 
       {currentTab === "connection" && <ConnectionTab service={service} instance={instance} />}
+
+      {!!currentExtraTab && (
+        <currentExtraTab.component
+          service={service}
+          instance={instance}
+          connection={connectionDetails}
+          refetchInstance={resourceInstanceQuery.refetch}
+        />
+      )}
 
       {currentTab === "monitoring" &&
         (details?.isMetricsEnabled && metricsFeature ? (

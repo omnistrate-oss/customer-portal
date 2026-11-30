@@ -188,7 +188,7 @@ export const CodeBlock: FC<{ code: string; label: string }> = ({ code, label }) 
         size="small"
         weight="regular"
         color={consoleColors.textPrimary}
-        sx={{ fontFamily: "monospace" }}
+        sx={{ fontFamily: "monospace", whiteSpace: "pre-wrap" }}
       >
         {code}
       </Text>
