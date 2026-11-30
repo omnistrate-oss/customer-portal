@@ -11,6 +11,7 @@ import ConsoleEmptyState from "./components/list/ConsoleEmptyState";
 import { ConsolePage } from "./components/ui/ConsoleUI";
 import { useConsoleRegions } from "./hooks/useConsoleOfferings";
 import { useStoredRegion } from "./hooks/useConsoleRegion";
+import useConsoleRegionCounts, { pickDefaultRegion } from "./hooks/useConsoleRegionCounts";
 
 const ConsoleIndexPage = () => {
   const router = useRouter();
@@ -18,7 +19,10 @@ const ConsoleIndexPage = () => {
   const storedRegion = useStoredRegion();
   const { isServiceOfferingsPending } = useGlobalData();
 
-  const targetRegion = storedRegion && regions.includes(storedRegion) ? storedRegion : regions[0];
+  const { total, isPending: isCountsPending } = useConsoleRegionCounts();
+  // Without a usable stored region, wait for the instance counts so the console opens where the instances are
+  const needsCounts = !(storedRegion && regions.includes(storedRegion));
+  const targetRegion = needsCounts && isCountsPending ? undefined : pickDefaultRegion(regions, storedRegion, total);
 
   useEffect(() => {
     if (targetRegion) {
@@ -26,7 +30,7 @@ const ConsoleIndexPage = () => {
     }
   }, [router, targetRegion]);
 
-  if (isServiceOfferingsPending || targetRegion) {
+  if (isServiceOfferingsPending || targetRegion || (needsCounts && isCountsPending && regions.length > 0)) {
     return <LoadingSpinner />;
   }
 

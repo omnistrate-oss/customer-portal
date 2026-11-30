@@ -8,7 +8,7 @@ import SearchLens from "src/components/Icons/SearchLens/SearchLens";
 import { useGlobalData } from "src/providers/GlobalDataProvider";
 import { consoleColors } from "src/themeConfig";
 import { ResourceInstance } from "src/types/resourceInstance";
-import { getConsoleCreateRoute } from "src/utils/routes";
+import { getConsoleCreateRoute, getConsoleServiceRoute } from "src/utils/routes";
 import MenuItem from "components/FormElementsv2/MenuItem/MenuItem";
 import Select from "components/FormElementsv2/Select/Select";
 import TextField from "components/FormElementsv2/TextField/TextField";
@@ -19,9 +19,11 @@ import ConsoleDeleteDialog from "../../components/ConsoleDeleteDialog";
 import ConsoleRouteState from "../../components/ConsoleRouteState";
 import ConsoleEmptyState from "../../components/list/ConsoleEmptyState";
 import ConsoleResourceTable from "../../components/list/ConsoleResourceTable";
+import OtherRegionsLinks, { getOtherRegions } from "../../components/list/OtherRegionsLinks";
 import { consoleInputSx, consoleSelectSx } from "../../components/ui/consoleInputStyles";
 import { ConsoleLinkButton, ConsolePage, ConsolePageHeader } from "../../components/ui/ConsoleUI";
 import useConsoleInstances from "../../hooks/useConsoleInstances";
+import useConsoleRegionCounts from "../../hooks/useConsoleRegionCounts";
 import useConsoleService, { useInstancePermission } from "../../hooks/useConsoleService";
 import { getConsoleStatus, getInstanceName } from "../../utils";
 
@@ -65,6 +67,9 @@ const ConsoleServiceListPage = ({ params }: { params: Promise<{ region: string; 
     [subscriptionsObj, regionOfferings]
   );
   const deletePermission = useInstancePermission(firstSubscription, "Delete");
+  const { byService } = useConsoleRegionCounts();
+  const regionCounts = (service && byService[service.slug]) || {};
+  const otherRegions = getOtherRegions(regionCounts, region);
 
   if (!service || isPending || !isKnownRegion) {
     return <ConsoleRouteState service={service} isPending={isPending} />;
@@ -90,13 +95,25 @@ const ConsoleServiceListPage = ({ params }: { params: Promise<{ region: string; 
       ) : instances.length === 0 ? (
         <ConsoleEmptyState
           icon={service.icon}
-          title={`No ${service.entity.plural}`}
+          title={`No ${service.entity.plural} in ${region}`}
           description={
-            regionOfferings.length
-              ? service.description
-              : `${service.navLabel} is not available in ${region}. Select another region in the top bar.`
+            otherRegions.length
+              ? `Your ${service.navLabel} ${service.entity.plural} run in other regions. Open a region to see them, or create one here.`
+              : regionOfferings.length
+                ? service.description
+                : `${service.navLabel} is not available in ${region}. Select another region in the top bar.`
           }
-          action={regionOfferings.length ? createButton("outlined") : undefined}
+          action={
+            <Stack gap="16px" alignItems="flex-start">
+              <OtherRegionsLinks
+                counts={regionCounts}
+                currentRegion={region}
+                noun={service.entity}
+                getHref={(target) => getConsoleServiceRoute(target, service.slug)}
+              />
+              {regionOfferings.length ? createButton("outlined") : null}
+            </Stack>
+          }
         />
       ) : (
         <>

@@ -28,6 +28,7 @@ import {
 import { Text } from "components/Typography/Typography";
 
 import useConsoleRegion, { useStoredRegion } from "../../hooks/useConsoleRegion";
+import useConsoleRegionCounts, { pickDefaultRegion } from "../../hooks/useConsoleRegionCounts";
 import { CONSOLE_NAV_SECTIONS, CONSOLE_SERVICES } from "../../registry/services";
 
 export const CONSOLE_SIDEBAR_WIDTH = 236;
@@ -134,7 +135,8 @@ const ConsoleSidebar = () => {
 
   // Pages outside the console (Settings, Billing) keep the region the user picked last.
   const storedRegion = useStoredRegion();
-  const navRegion = region || (storedRegion && regions.includes(storedRegion) ? storedRegion : undefined) || regions[0];
+  const { total } = useConsoleRegionCounts();
+  const navRegion = region || pickDefaultRegion(regions, storedRegion, total);
 
   const logoURL = getSafeExternalURL(orgLogoURL);
 

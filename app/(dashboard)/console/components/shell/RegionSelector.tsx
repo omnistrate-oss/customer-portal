@@ -16,6 +16,7 @@ import Popover from "components/Popover/Popover";
 import { Text } from "components/Typography/Typography";
 
 import useConsoleRegion, { useStoredRegion } from "../../hooks/useConsoleRegion";
+import useConsoleRegionCounts, { pickDefaultRegion } from "../../hooks/useConsoleRegionCounts";
 import { CONSOLE_SERVICES } from "../../registry/services";
 import { REGION_METADATA } from "../../utils";
 import { consoleInputSx } from "../ui/consoleInputStyles";
@@ -34,7 +35,8 @@ const RegionSelector = () => {
   const [anchorEl, setAnchorEl] = useState<HTMLElement | null>(null);
   const [search, setSearch] = useState("");
 
-  const currentRegion = region || (storedRegion && regions.includes(storedRegion) ? storedRegion : regions[0]);
+  const { total } = useConsoleRegionCounts();
+  const currentRegion = region || pickDefaultRegion(regions, storedRegion, total) || "";
 
   const filteredRegions = useMemo(() => {
     const term = search.trim().toLowerCase();
@@ -147,6 +149,27 @@ const RegionSelector = () => {
                   >
                     {metadata?.location || ""}
                   </Text>
+                  <Box
+                    component="span"
+                    aria-label={`${total[name] || 0} instances`}
+                    sx={{
+                      minWidth: 22,
+                      textAlign: "center",
+                      px: "6px",
+                      borderRadius: "999px",
+                      bgcolor: total[name] ? "var(--console-primary-tint)" : "transparent",
+                    }}
+                    data-testid={`console-region-count-${name}`}
+                  >
+                    <Text
+                      component="span"
+                      size="xsmall"
+                      weight={total[name] ? "semibold" : "regular"}
+                      color={total[name] ? consoleColors.link : consoleColors.textHint}
+                    >
+                      {total[name] || 0}
+                    </Text>
+                  </Box>
                 </Stack>
               </MenuItem>
             );

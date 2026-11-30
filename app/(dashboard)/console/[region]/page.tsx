@@ -13,6 +13,7 @@ import { consoleColors } from "src/themeConfig";
 import {
   getConsoleCreateRoute,
   getConsoleInstanceRoute,
+  getConsoleRegionRoute,
   getConsoleServiceRoute,
   getEventsRoute,
 } from "src/utils/routes";
@@ -22,6 +23,7 @@ import MenuItem from "components/MenuItem/MenuItem";
 import { Text } from "components/Typography/Typography";
 
 import ConsoleRouteState from "../components/ConsoleRouteState";
+import OtherRegionsLinks, { getOtherRegions } from "../components/list/OtherRegionsLinks";
 import {
   ConsoleButton,
   ConsoleCard,
@@ -30,6 +32,7 @@ import {
   ConsoleStatusBadge,
 } from "../components/ui/ConsoleUI";
 import useConsoleRegion from "../hooks/useConsoleRegion";
+import useConsoleRegionCounts from "../hooks/useConsoleRegionCounts";
 import { CONSOLE_SERVICES } from "../registry/services";
 import { ConsoleServiceDefinition } from "../registry/types";
 import {
@@ -66,6 +69,7 @@ const ConsoleRegionHomePage = () => {
   const instancesQuery = useInstances({ onlyInstances: true });
   const auditQuery = useAuditLogs({ eventSourceTypes: ["Customer", "Infra", "Maintenance"], pageSize: 25 });
   const [createAnchor, setCreateAnchor] = useState<HTMLElement | null>(null);
+  const { byService, total: regionTotals } = useConsoleRegionCounts();
 
   const regionInstances = useMemo(
     () =>
@@ -181,6 +185,21 @@ const ConsoleRegionHomePage = () => {
         }
       />
 
+      {regionInstances.length === 0 && getOtherRegions(regionTotals, region).length > 0 && (
+        <Box
+          sx={{ mt: "8px", padding: "12px 16px", borderRadius: "8px", backgroundColor: consoleColors.infoBg }}
+          data-testid="console-home-other-regions"
+        >
+          <OtherRegionsLinks
+            counts={regionTotals}
+            currentRegion={region}
+            noun={{ singular: "instance", plural: "instances" }}
+            getHref={(target) => getConsoleRegionRoute(target)}
+            intro={`You have no instances in ${region}. Your instances run in these regions:`}
+          />
+        </Box>
+      )}
+
       <SectionTitle>My resources</SectionTitle>
       {instancesQuery.isPending ? (
         <LoadingSpinner />
@@ -243,6 +262,16 @@ const ConsoleRegionHomePage = () => {
                     </Stack>
                   ))}
                 </Stack>
+              )}
+              {total === 0 && (
+                <Box sx={{ mt: "12px" }}>
+                  <OtherRegionsLinks
+                    counts={byService[service.slug] || {}}
+                    currentRegion={region}
+                    noun={service.entity}
+                    getHref={(target) => getConsoleServiceRoute(target, service.slug)}
+                  />
+                </Box>
               )}
             </ConsoleCard>
           ))}
