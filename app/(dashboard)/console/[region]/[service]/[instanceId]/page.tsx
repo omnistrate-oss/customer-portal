@@ -282,7 +282,7 @@ const ConsoleInstancePage = ({
         ) : (
           <TabPlaceholder
             title="Logs are not available yet"
-            description={`Database logs for this ${service.entity.singular} appear here when the plan enables log collection.`}
+            description={`Logs for this ${service.entity.singular} appear here when the plan enables log collection.`}
           />
         ))}
 

@@ -15,20 +15,14 @@ import { Text } from "components/Typography/Typography";
 
 import { useInstanceContext, useInstancePermission } from "../../hooks/useConsoleService";
 import { ConsoleExtraTabProps } from "../../registry/types";
-import { formatRelativeTime, STATUS_TONE_COLORS } from "../../utils";
+import { formatRelativeTime } from "../../utils";
 import { ConsoleFieldHelp, ConsoleFieldLabel } from "../create/ConsoleParamField";
 import { CellValue, SimpleTable } from "../detail/ConsoleDetailParts";
 import { consoleInputSx, consoleSelectSx } from "../ui/consoleInputStyles";
 import { ConsoleButton, ConsoleCard } from "../ui/ConsoleUI";
 
-import {
-  getWorkflowOperation,
-  isRunActive,
-  useWorkflowRuns,
-  VectorIndexRow,
-  WorkflowRun,
-  WorkflowRunStatus,
-} from "./workflowRuns";
+import { getWorkflowOperation, isRunActive, useWorkflowRuns, VectorIndexRow, WorkflowRun } from "./workflowRuns";
+import WorkflowRunStatusBadge from "./WorkflowRunStatusBadge";
 
 const DISTANCE_LABELS: Record<string, string> = {
   l2: "L2 distance (<->)",
@@ -37,34 +31,6 @@ const DISTANCE_LABELS: Record<string, string> = {
 };
 
 const METHOD_LABELS: Record<string, string> = { hnsw: "HNSW", ivfflat: "IVFFlat" };
-
-const RUN_STATUS: Record<WorkflowRunStatus, { label: string; tone: keyof typeof STATUS_TONE_COLORS }> = {
-  PENDING: { label: "Pending", tone: "neutral" },
-  RUNNING: { label: "Running", tone: "info" },
-  SUCCEEDED: { label: "Succeeded", tone: "positive" },
-  FAILED: { label: "Failed", tone: "danger" },
-};
-
-const RunStatusBadge: FC<{ status: WorkflowRunStatus }> = ({ status }) => {
-  const { label, tone } = RUN_STATUS[status] || RUN_STATUS.PENDING;
-  return (
-    <Box
-      component="span"
-      sx={{
-        px: "6px",
-        height: "20px",
-        display: "inline-flex",
-        alignItems: "center",
-        borderRadius: "4px",
-        bgcolor: STATUS_TONE_COLORS[tone].bg,
-      }}
-    >
-      <Text component="span" size="small" weight="regular" color={STATUS_TONE_COLORS[tone].text}>
-        {label}
-      </Text>
-    </Box>
-  );
-};
 
 const VectorIndexTable: FC<{ rows: VectorIndexRow[]; onIndex?: (row: VectorIndexRow) => void }> = ({
   rows,
@@ -395,7 +361,7 @@ const VectorIndexActions: FC<ConsoleExtraTabProps> = ({ service, instance }) => 
       <ConsoleCard data-testid="console-vector-runs">
         {!!isAwaiting && (
           <Stack direction="row" alignItems="center" gap="12px" sx={{ padding: "12px 16px" }}>
-            <RunStatusBadge status="PENDING" />
+            <WorkflowRunStatusBadge status="PENDING" />
             <Text size="small" weight="regular" color={consoleColors.textSecondary}>
               Starting the workflow. It appears here in a few seconds.
             </Text>
@@ -420,7 +386,7 @@ const VectorIndexActions: FC<ConsoleExtraTabProps> = ({ service, instance }) => 
               }}
             >
               <Stack direction="row" alignItems="center" gap="12px">
-                <RunStatusBadge status={run.status} />
+                <WorkflowRunStatusBadge status={run.status} />
                 <Text size="small" weight="semibold" color={consoleColors.textPrimary}>
                   {isList
                     ? "List vector columns and indexes"

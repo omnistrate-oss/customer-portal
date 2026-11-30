@@ -32,6 +32,8 @@ export type ConsoleFieldDescriptor = {
   defaultValue?: string;
   optionCards?: Record<string, ConsoleOptionCard>;
   visibleWhen?: (values: Record<string, string>) => boolean;
+  requiredWhen?: (values: Record<string, string>) => boolean;
+  sendEmpty: boolean;
   transitions?: Record<string, string[]>;
 };
 
@@ -85,7 +87,8 @@ export const getFieldDescriptors = (
     .map((param) => {
       const override = service.create.fields[param.key] || {};
       const apiOptions = getOptions(param);
-      const options = apiOptions.options.length ? apiOptions.options : override.options || [];
+      const unordered = apiOptions.options.length ? apiOptions.options : override.options || [];
+      const options = override.compareOptions ? [...unordered].sort(override.compareOptions) : unordered;
       const labels = apiOptions.labels;
       const widget = override.widget || defaultWidget(param);
       const min = override.min;
@@ -113,6 +116,8 @@ export const getFieldDescriptors = (
         defaultValue: param.defaultValue,
         optionCards: override.optionCards,
         visibleWhen: override.visibleWhen,
+        requiredWhen: override.requiredWhen,
+        sendEmpty: !!override.sendEmpty,
         transitions: override.transitions,
       };
     });
@@ -173,13 +178,26 @@ export const getParamsValidationSchema = (fields: ConsoleFieldDescriptor[]) => {
       return;
     }
 
+    // A hidden field keeps its value but is not checked, so that a value entered before the field
+    // was hidden cannot block the form. The parent is the requestParams object.
+    const { visibleWhen, requiredWhen } = field;
+    const isHidden = (parent: unknown) => !!visibleWhen && !visibleWhen(parent as Record<string, string>);
+
     let schema = yup.string();
     if (field.regex) {
       try {
-        schema = schema.matches(new RegExp(field.regex), `${field.label} has an invalid format`);
+        const pattern = new RegExp(field.regex);
+        schema = schema.test("format", `${field.label} has an invalid format`, function (value) {
+          return value === undefined || value === null || isHidden(this.parent) || pattern.test(value);
+        });
       } catch {
         // The API returned a pattern that JavaScript cannot compile; the backend still validates it.
       }
+    }
+    if (requiredWhen) {
+      schema = schema.test("required-when", `${field.label} is required`, function (value) {
+        return isHidden(this.parent) || !requiredWhen(this.parent as Record<string, string>) || !!value?.trim();
+      });
     }
     paramShape[field.key] = field.required ? schema.required(`${field.label} is required`) : schema;
 
@@ -196,7 +214,7 @@ export const getParamsValidationSchema = (fields: ConsoleFieldDescriptor[]) => {
 /**
  * Converts form strings to the types the API expects, following the same rules as the
  * default instance form: numbers for numeric types, booleans for Boolean, and optional
- * empty strings left out.
+ * empty strings left out unless the field sets `sendEmpty`.
  */
 export const toRequestParams = (
   fields: ConsoleFieldDescriptor[],
@@ -207,7 +225,10 @@ export const toRequestParams = (
   fields.forEach((field) => {
     if (onlyKeys && !onlyKeys.includes(field.key)) return;
     const raw = values[field.key];
-    if (raw === undefined || raw === null || raw === "") return;
+    if (raw === undefined || raw === null || raw === "") {
+      if (field.sendEmpty && !isNumericType(field.type)) result[field.key] = "";
+      return;
+    }
     const type = field.type.toLowerCase();
     if (isNumericType(type)) result[field.key] = Number(raw);
     else if (type === "boolean") result[field.key] = raw === "true";

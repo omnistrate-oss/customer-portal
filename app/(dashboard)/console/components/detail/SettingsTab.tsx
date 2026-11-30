@@ -118,6 +118,11 @@ const SettingsTab: FC<SettingsTabProps> = ({
   const initialValues = useMemo<SettingsValues>(
     () => ({
       requestParams: Object.fromEntries([
+        // The instance's other result parameters, such as create-only ones, so that visibleWhen and
+        // requiredWhen can depend on them. Only fields and checkbox items are ever sent.
+        ...Object.entries(resultParams)
+          .filter(([, value]) => ["string", "number", "boolean"].includes(typeof value))
+          .map(([key, value]): [string, string] => [key, String(value)]),
         ...fields.map((field): [string, string] => {
           const current =
             field.key === service.detail.deploymentModes?.param

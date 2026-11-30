@@ -62,8 +62,23 @@ export type ConsoleFieldOverride = {
   confirm?: boolean;
   /** Title and detail lines per option value, for the "cards" widget */
   optionCards?: Record<string, ConsoleOptionCard>;
-  /** Shows the field only when this holds for the current form values */
+  /**
+   * Shows the field only when this holds for the current form values. In settings, the values
+   * also hold the instance's result parameters, so a field can depend on a create-only one.
+   */
   visibleWhen?: (values: Record<string, string>) => boolean;
+  /** Requires a value when this holds for the current form values, for example only for public access */
+  requiredWhen?: (values: Record<string, string>) => boolean;
+  /**
+   * Sends an empty string when the field is empty. Omnistrate does not fill in defaults for
+   * omitted inputs, so a plan that reads an empty string as "none" needs the key to be present.
+   */
+  sendEmpty?: boolean;
+  /**
+   * Orders the options from oldest to newest when the API's order is not reliable, for example
+   * versions in a map. Settings relies on that order for `onlyIncrease` selects.
+   */
+  compareOptions?: (a: string, b: string) => number;
   /** Hides the field when the offering also has this parameter, which supersedes it */
   hiddenWhenParamPresent?: string;
   /**
@@ -132,13 +147,23 @@ export type ConsoleExtraTab = {
 export type ConsoleDetailTabId = "overview" | "connection" | "monitoring" | "logs" | "backups" | "settings";
 
 export type ConsoleConnectionConfig = {
-  /** URI scheme used in the example connection string, for example "postgresql" */
-  scheme: string;
+  /** URI scheme used in the example connection string, for example "postgresql". Without it no URI is shown. */
+  scheme?: string;
   defaultPort: number;
   usernameParam?: string;
   databaseParam?: string;
   /** Example CLI command; {host}, {port}, {username} and {database} are replaced */
   cliTemplate?: string;
+  /**
+   * A result parameter that holds the address clients connect to, such as Kafka's bootstrap
+   * servers. It is shown above the endpoints and replaces {address} in `clientConfig`. The
+   * primary endpoint's host and port stand in for it while the parameter is missing.
+   */
+  address?: { param: string; label: string; description: string };
+  /** A result parameter that holds the PEM certificate of the CA that signs the server certificates */
+  caCertificate?: { param: string; fileName: string; description: string };
+  /** Example client configuration; {address} and {username} are replaced */
+  clientConfig?: { title: string; description: string; template: string };
 };
 
 export type ConsoleServiceDefinition = {
@@ -194,8 +219,26 @@ export type ConsoleServiceDefinition = {
       readerEndpointModes: string[];
       legacyMode: (params: Record<string, unknown>) => string | undefined;
       durabilityParam?: string;
+      /**
+       * How the members table from the describeMembers workflow reads. The defaults suit
+       * database clusters: the title "DB instances", writer, standby and reader roles, and a
+       * replication lag column.
+       */
+      members?: { title: string; roleLabels: Record<string, string>; showReplicationLag: boolean };
     };
     /** Custom workflow verbs that tabs run, by purpose */
     workflows?: Record<string, string>;
+    /** Result parameters that the overview does not list, for example a certificate the Connection tab shows */
+    hiddenOverviewParams?: string[];
+    /**
+     * Result parameter that states the network access ("private" or "public"). With it set, the
+     * overview and the Connection tab follow it instead of the endpoints' networking type.
+     */
+    networkAccessParam?: string;
+    /**
+     * A statement shown in the overview, for example how a service without backups keeps its
+     * data durable.
+     */
+    notice?: { title: string; text: string };
   };
 };

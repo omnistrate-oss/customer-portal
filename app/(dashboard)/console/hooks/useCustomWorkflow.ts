@@ -8,6 +8,9 @@ import { getWorkflowOperation, useWorkflowRuns } from "../components/extensions/
 
 import { useInstanceContext } from "./useConsoleService";
 
+/** A started run, or null when the run could not be started */
+export type StartedWorkflowRun = { executionId?: string } | null;
+
 /**
  * Runs one of an instance's custom workflows, found by verb, and tracks its runs through the
  * portal's workflow-runs route. Runs of all console verbs share one query per instance.
@@ -33,10 +36,10 @@ const useCustomWorkflow = (instance: ResourceInstance, verb: string | undefined)
     }
   );
 
-  const execute = (requestParams: Record<string, string>) => {
+  const execute = (requestParams: Record<string, string>): Promise<StartedWorkflowRun> => {
     if (!operation?.id || !offering || !subscription || !resourceKey || !instance.id) {
       snackbar.showError("This action is not available right now. Please try again later.");
-      return Promise.resolve(false);
+      return Promise.resolve(null);
     }
     return mutation
       .mutateAsync({
@@ -56,8 +59,8 @@ const useCustomWorkflow = (instance: ResourceInstance, verb: string | undefined)
         },
         body: { requestParams },
       })
-      .then(() => true)
-      .catch(() => false);
+      .then((response) => ({ executionId: response?.workflowExecutionId }))
+      .catch(() => null);
   };
 
   return { operation, runs, isAwaiting, isPending: mutation.isPending, execute, runsQuery, subscription };

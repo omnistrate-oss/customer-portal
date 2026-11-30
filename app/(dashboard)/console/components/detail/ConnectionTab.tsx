@@ -5,11 +5,13 @@ import { Box } from "@mui/material";
 
 import { consoleColors } from "src/themeConfig";
 import { ResourceInstance, ResourceNetworkTopologyAdditionalEndpoint } from "src/types/resourceInstance";
+import { saveBlob } from "src/utils/saveBlob";
 import CopyButton from "components/Button/CopyButton";
 import { Text } from "components/Typography/Typography";
 
 import { ConsoleServiceDefinition } from "../../registry/types";
 import { getDeploymentMode, getResultParams } from "../../utils";
+import { ConsoleButton } from "../ui/ConsoleUI";
 
 import { CellValue, CodeBlock, SimpleTable } from "./ConsoleDetailParts";
 
@@ -69,15 +71,47 @@ const ConnectionTab: FC<ConnectionTabProps> = ({ service, instance }) => {
   // modes it points at the primary, so only the writer is shown
   const showsReader =
     !service.detail.deploymentModes || (!!mode && service.detail.deploymentModes.readerEndpointModes.includes(mode));
-  const endpoints = getEndpointRows(instance, defaultPort).filter((row) => showsReader || row.name !== "Reader");
   const resultParams = getResultParams(instance);
+  // A plan that states its network access in a result parameter is followed, because its
+  // endpoints can report PRIVATE while public load balancers serve them
+  const networkAccessParam = service.detail.networkAccessParam;
+  const networkAccess =
+    networkAccessParam && typeof resultParams[networkAccessParam] === "string"
+      ? (resultParams[networkAccessParam] as string)
+      : "";
+  const endpoints = getEndpointRows(instance, defaultPort)
+    .filter((row) => showsReader || row.name !== "Reader")
+    .map((row) =>
+      networkAccess ? { ...row, networkingType: networkAccess === "public" ? "PUBLIC" : "PRIVATE" } : row
+    );
   const username = connection?.usernameParam ? String(resultParams[connection.usernameParam] ?? "") : "";
   const database = connection?.databaseParam ? String(resultParams[connection.databaseParam] ?? "") : "";
   const primary = endpoints[0];
   const isPrivateOnly = endpoints.length > 0 && endpoints.every((row) => row.networkingType === "PRIVATE");
 
+  const addressParam = connection?.address ? resultParams[connection.address.param] : undefined;
+  const address =
+    typeof addressParam === "string" && addressParam
+      ? addressParam
+      : primary
+        ? `${primary.endpoint}:${primary.port}`
+        : "";
+  const caCertificateParam = connection?.caCertificate ? resultParams[connection.caCertificate.param] : undefined;
+  const caCertificate =
+    typeof caCertificateParam === "string" && caCertificateParam.includes("BEGIN CERTIFICATE")
+      ? caCertificateParam
+      : "";
+  const clientConfig =
+    connection?.clientConfig && address
+      ? connection.clientConfig.template.replace("{address}", address).replace("{username}", username || "<username>")
+      : "";
+  const allowedSourceRanges =
+    networkAccess === "public" && typeof resultParams.allowedSourceRanges === "string"
+      ? resultParams.allowedSourceRanges
+      : "";
+
   const connectionString =
-    connection && primary
+    connection?.scheme && primary
       ? `${connection.scheme}://${username || "<username>"}:<password>@${primary.endpoint}:${primary.port}/${database || "<database>"}`
       : "";
   const cliCommand =
@@ -125,12 +159,79 @@ const ConnectionTab: FC<ConnectionTabProps> = ({ service, instance }) => {
         ]}
       />
 
+      {networkAccess === "public" && (
+        <Box sx={{ mt: "16px", padding: "12px 16px", borderRadius: "8px", backgroundColor: consoleColors.infoBg }}>
+          <Text size="small" weight="regular" color={consoleColors.infoText}>
+            The endpoints have public addresses and accept connections only from the allowed source ranges
+            {allowedSourceRanges ? `: ${allowedSourceRanges.split(",").join(", ")}` : ""}. Change the ranges in the
+            Settings tab.
+          </Text>
+        </Box>
+      )}
+
       {!!isPrivateOnly && (
         <Box sx={{ mt: "16px", padding: "12px 16px", borderRadius: "8px", backgroundColor: consoleColors.infoBg }}>
           <Text size="small" weight="regular" color={consoleColors.infoText}>
             The endpoints are reachable only from the private network of this region. Connect from a workload that runs
             in the same network.
           </Text>
+        </Box>
+      )}
+
+      {!!connection?.address && !!address && (
+        <Box sx={{ mt: "32px" }}>
+          <Text size="large" weight="semibold" color={consoleColors.textPrimary} sx={{ mb: "4px" }}>
+            {connection.address.label}
+          </Text>
+          <Text size="small" weight="regular" color={consoleColors.textSecondary} sx={{ mb: "8px" }}>
+            {connection.address.description}
+          </Text>
+          <CodeBlock code={address} label={connection.address.label} />
+        </Box>
+      )}
+
+      {!!connection?.caCertificate && (
+        <Box sx={{ mt: "32px" }} data-testid="console-connection-ca-certificate">
+          <Text size="large" weight="semibold" color={consoleColors.textPrimary} sx={{ mb: "4px" }}>
+            CA certificate
+          </Text>
+          <Text size="small" weight="regular" color={consoleColors.textSecondary} sx={{ mb: "8px" }}>
+            {caCertificate
+              ? connection.caCertificate.description
+              : `The CA certificate appears here once the ${service.entity.singular} is running.`}
+          </Text>
+          {!!caCertificate && (
+            <>
+              <ConsoleButton
+                tone="secondary"
+                onClick={() =>
+                  saveBlob(
+                    new Blob([caCertificate.endsWith("\n") ? caCertificate : `${caCertificate}\n`], {
+                      type: "application/x-pem-file",
+                    }),
+                    connection.caCertificate?.fileName
+                  )
+                }
+                sx={{ mb: "8px" }}
+                data-testid="console-connection-ca-download"
+              >
+                Download {connection.caCertificate.fileName}
+              </ConsoleButton>
+              <CodeBlock code={caCertificate} label="CA certificate" />
+            </>
+          )}
+        </Box>
+      )}
+
+      {!!connection?.clientConfig && !!clientConfig && (
+        <Box sx={{ mt: "32px" }}>
+          <Text size="large" weight="semibold" color={consoleColors.textPrimary} sx={{ mb: "4px" }}>
+            {connection.clientConfig.title}
+          </Text>
+          <Text size="small" weight="regular" color={consoleColors.textSecondary} sx={{ mb: "8px" }}>
+            {connection.clientConfig.description}
+          </Text>
+          <CodeBlock code={clientConfig} label={connection.clientConfig.title} />
         </Box>
       )}
 

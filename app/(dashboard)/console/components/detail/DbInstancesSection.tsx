@@ -27,7 +27,11 @@ export type DbMember = {
   replicationLagBytes?: number | null;
 };
 
-const ROLE_LABELS: Record<string, string> = { writer: "Writer", standby: "Standby", reader: "Reader" };
+const DB_MEMBERS = {
+  title: "DB instances",
+  roleLabels: { writer: "Writer", standby: "Standby", reader: "Reader" } as Record<string, string>,
+  showReplicationLag: true,
+};
 
 export const getMembers = (run: WorkflowRun | undefined): DbMember[] => {
   const members = run?.result?.members;
@@ -87,6 +91,7 @@ const DbInstancesSection: FC<DbInstancesSectionProps> = ({ service, instance }) 
   const rows = getMembers(latestSuccess);
   const loading = members.isAwaiting || (!!latestRun && isRunActive(latestRun));
   const lastSwitchover = switchover.runs[0];
+  const { title, roleLabels, showReplicationLag } = service.detail.deploymentModes?.members || DB_MEMBERS;
   const refreshReason = !permission.allowed
     ? permission.reason
     : instance.status !== "RUNNING"
@@ -98,7 +103,7 @@ const DbInstancesSection: FC<DbInstancesSectionProps> = ({ service, instance }) 
       <Stack direction="row" alignItems="center" justifyContent="space-between" sx={{ mb: "4px" }}>
         <Box>
           <Text size="large" weight="semibold" color={consoleColors.textPrimary}>
-            DB instances
+            {title}
           </Text>
           <Text size="xsmall" weight="regular" color={consoleColors.textSecondary}>
             {loading
@@ -131,7 +136,7 @@ const DbInstancesSection: FC<DbInstancesSectionProps> = ({ service, instance }) 
       )}
 
       <SimpleTable<DbMember>
-        ariaLabel="DB instances"
+        ariaLabel={title}
         rows={rows}
         getRowKey={(member) => member.name}
         emptyText={loading ? "Loading members" : "No member data yet"}
@@ -139,8 +144,8 @@ const DbInstancesSection: FC<DbInstancesSectionProps> = ({ service, instance }) 
           { header: "Name", width: "minmax(0, 1.6fr)", render: (member) => <CellValue mono>{member.name}</CellValue> },
           {
             header: "Role",
-            width: "110px",
-            render: (member) => <CellValue>{ROLE_LABELS[member.role] || member.role || "-"}</CellValue>,
+            width: showReplicationLag ? "110px" : "170px",
+            render: (member) => <CellValue>{roleLabels[member.role] || member.role || "-"}</CellValue>,
           },
           {
             header: "VM",
@@ -168,11 +173,17 @@ const DbInstancesSection: FC<DbInstancesSectionProps> = ({ service, instance }) 
                 <Badge label="Not ready" tone="warning" />
               ),
           },
-          {
-            header: "Replication lag",
-            width: "130px",
-            render: (member) => <CellValue secondary>{formatLag(member.replicationLagBytes, member.role)}</CellValue>,
-          },
+          ...(showReplicationLag
+            ? [
+                {
+                  header: "Replication lag",
+                  width: "130px",
+                  render: (member: DbMember) => (
+                    <CellValue secondary>{formatLag(member.replicationLagBytes, member.role)}</CellValue>
+                  ),
+                },
+              ]
+            : []),
         ]}
       />
 

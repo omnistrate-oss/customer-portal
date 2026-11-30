@@ -68,6 +68,17 @@ const OverviewTab: FC<OverviewTabProps> = ({ service, instance, planName, output
     ),
   }));
 
+  // Fields that the create form hides for this instance's values, such as HA-only settings in single mode
+  const visibilityValues = Object.fromEntries(
+    Object.entries(resultParams)
+      .filter(([, value]) => ["string", "number", "boolean"].includes(typeof value))
+      .map(([key, value]) => [key, String(value)])
+  );
+  const isVisibleForInstance = (key: string) => {
+    const visibleWhen = service.create.fields[key]?.visibleWhen;
+    return !visibleWhen || visibleWhen(visibilityValues);
+  };
+
   const orderedKeys = [
     ...service.detail.overviewParams.filter((key) => key in resultParams),
     ...Object.keys(resultParams)
@@ -75,6 +86,8 @@ const OverviewTab: FC<OverviewTabProps> = ({ service, instance, planName, output
       .sort(),
   ]
     .filter((key) => !HIDDEN_RESULT_KEYS.includes(key) && !passwordKeys.has(key) && !/password|secret|token/i.test(key))
+    .filter((key) => !service.detail.hiddenOverviewParams?.includes(key) && key !== service.detail.networkAccessParam)
+    .filter(isVisibleForInstance)
     .filter((key) => !checkboxGroups.some(({ group }) => group.match(key)))
     // Shown in General, or superseded by the deployment mode
     .filter(
@@ -95,7 +108,7 @@ const OverviewTab: FC<OverviewTabProps> = ({ service, instance, planName, output
   // The main resource's named endpoints (writer, reader) are what clients connect to. Its own
   // networkingType and the platform's helper resources report PUBLIC even when every client
   // endpoint is private, so they decide only when there are no named endpoints.
-  const hasPublicEndpoint = Object.values(instance.detailedNetworkTopology || {})
+  const endpointsArePublic = Object.values(instance.detailedNetworkTopology || {})
     .filter((topology) => topology.main)
     .some((topology) => {
       const named = Object.values(topology.additionalEndpoints || {});
@@ -103,14 +116,25 @@ const OverviewTab: FC<OverviewTabProps> = ({ service, instance, planName, output
         ? named.some((endpoint) => endpoint.networkingType === "PUBLIC")
         : topology.networkingType === "PUBLIC";
     });
+  // A plan that states its network access in a result parameter is followed, because its
+  // endpoints can report PRIVATE while public load balancers serve them
+  const networkAccess = service.detail.networkAccessParam ? resultParams[service.detail.networkAccessParam] : undefined;
+  const networkAccessLabel =
+    typeof networkAccess === "string" && networkAccess
+      ? networkAccess === "public"
+        ? "Public"
+        : "Private"
+      : endpointsArePublic
+        ? "Public and private"
+        : "Private";
   const generalRows: PropertyRow[] = [
     { label: "Name", value: getInstanceName(instance, service) },
     { label: "ID", value: instance.id || "-", copyText: instance.id },
     { label: "Status", value: <ConsoleStatusBadge status={instance.status} /> },
     { label: "Region", value: `${REGION_METADATA[region]?.flag || ""} ${region}`.trim() || "-" },
     { label: "Plan", value: planName || "-" },
-    // Every endpoint is private today; the row follows the endpoints rather than network_type
-    { label: "Network access", value: hasPublicEndpoint ? "Public and private" : "Private" },
+    // The row follows the endpoints or the network access parameter rather than network_type
+    { label: "Network access", value: networkAccessLabel },
     ...(modes
       ? [
           { label: "Deployment mode", value: mode ? modes.labels[mode] || mode : "Not reported" },
@@ -135,6 +159,19 @@ const OverviewTab: FC<OverviewTabProps> = ({ service, instance, planName, output
   return (
     <Box sx={{ maxWidth: 960 }} data-testid="console-overview-tab">
       <PropertyList title="General" rows={generalRows} />
+      {!!service.detail.notice && (
+        <Box
+          sx={{ mb: "32px", padding: "12px 16px", borderRadius: "8px", backgroundColor: consoleColors.infoBg }}
+          data-testid="console-overview-notice"
+        >
+          <Text size="small" weight="semibold" color={consoleColors.infoText}>
+            {service.detail.notice.title}
+          </Text>
+          <Text size="small" weight="regular" color={consoleColors.infoText} sx={{ mt: "4px" }}>
+            {service.detail.notice.text}
+          </Text>
+        </Box>
+      )}
       {!!configurationRows.length && <PropertyList title="Configuration" rows={configurationRows} />}
       {checkboxGroups.map(({ group, enabled }) => (
         <Box key={group.id} sx={{ mb: "32px" }} data-testid={`console-overview-${group.id}`}>
