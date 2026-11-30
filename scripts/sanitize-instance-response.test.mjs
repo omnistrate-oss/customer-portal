@@ -36,3 +36,21 @@ test("keeps the monitoring credentials that the Monitoring tab shows", () => {
   const describe = sanitizeInstancePayload(instance);
   assert.equal(describe.productTierFeatures.METRICS.instanceOrgPassword, "shown-to-customer");
 });
+
+test("removes the Kafka admin password and keeps the public CA certificate", () => {
+  const kafka = {
+    id: "instance-2",
+    result_params: {
+      adminUsername: "admin",
+      bootstrapServers: "kafka.example:9094",
+      clusterCaCert: "-----BEGIN CERTIFICATE-----\nMIIB\n-----END CERTIFICATE-----",
+    },
+    launch_input_params: { adminPassword: "DO-NOT-SHOW", deploymentMode: "ha", allowedSourceRanges: "" },
+  };
+  const describe = sanitizeInstancePayload(kafka);
+  assert.doesNotMatch(JSON.stringify(describe), /DO-NOT-SHOW/);
+  assert.equal(describe.result_params.clusterCaCert, kafka.result_params.clusterCaCert);
+  assert.equal(describe.result_params.adminUsername, "admin");
+  assert.equal(describe.launch_input_params.deploymentMode, "ha");
+  assert.ok(isInstanceEndpoint("/2022-09-01-00/resource-instance/sp/kafka/v1/dev/hosted/tier/kafka/instance-2"));
+});

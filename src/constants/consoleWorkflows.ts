@@ -8,6 +8,13 @@ export const CONSOLE_WORKFLOW_VERBS = {
   // Deployment modes contract (omnistrate/nebius-poc#10): workflow keys describeMembers and switchover
   describeMembers: "DESCRIBEMEMBERS",
   switchover: "SWITCHOVER",
+  // Kafka plan (omnistrate/nebius-poc#27): topics and users
+  listTopics: "LISTTOPICS",
+  createTopic: "CREATETOPIC",
+  deleteTopic: "DELETETOPIC",
+  listUsers: "LISTUSERS",
+  createUser: "CREATEUSER",
+  deleteUser: "DELETEUSER",
 } as const;
 
 export const CONSOLE_WORKFLOW_VERB_LIST: string[] = Object.values(CONSOLE_WORKFLOW_VERBS);

@@ -1,9 +1,12 @@
 import DatabaseIcon from "src/components/Icons/Database/DatabaseIcon";
+import StreamIcon from "src/components/Icons/Stream/StreamIcon";
 import { CONSOLE_WORKFLOW_VERBS } from "src/constants/consoleWorkflows";
 
 import { describeFromDescription } from "../components/create/formModel";
 import CryptoTab from "../components/extensions/CryptoTab";
 import HierarchiesTab from "../components/extensions/HierarchiesTab";
+import KafkaTopicsTab from "../components/extensions/KafkaTopicsTab";
+import KafkaUsersTab from "../components/extensions/KafkaUsersTab";
 import KeyValueTab from "../components/extensions/KeyValueTab";
 import TextSearchTab from "../components/extensions/TextSearchTab";
 import VectorSearchTab from "../components/extensions/VectorSearchTab";
@@ -82,12 +85,15 @@ const postgresLegacyMode = (params: Record<string, unknown>) => {
 const mysqlLegacyMode = (params: Record<string, unknown>) =>
   Number(params.memberCount) === 3 ? "ha-readable" : "single";
 
-const deploymentModeColumn = (legacy: (params: Record<string, unknown>) => string | undefined): ConsoleListColumn => ({
+const deploymentModeColumn = (
+  legacy: (params: Record<string, unknown>) => string | undefined,
+  labels: Record<string, string> = DEPLOYMENT_MODE_LABELS
+): ConsoleListColumn => ({
   kind: "param",
   header: "Deployment mode",
   paramKey: "deploymentMode",
   getValue: (params) => modeOf(params, legacy),
-  format: (value) => (value ? DEPLOYMENT_MODE_LABELS[String(value)] || String(value) : "-"),
+  format: (value) => (value ? labels[String(value)] || String(value) : "-"),
 });
 
 const MYSQL_IMAGE_LABELS: Record<string, string> = {
@@ -430,15 +436,275 @@ const postgresql: ConsoleServiceDefinition = {
   },
 };
 
+// Kafka Hosted plan (omnistrate/nebius-poc#27). Deployment modes are fixed at creation.
+const KAFKA_MODE_LABELS: Record<string, string> = { single: "Single", ha: "High availability" };
+
+const KAFKA_VERSION_LABELS: Record<string, string> = { "4.2.2": "Kafka 4.2", "4.3.2": "Kafka 4.3" };
+
+const KAFKA_LOCAL_RETENTION_LABELS: Record<string, string> = {
+  "600000": "10 minutes",
+  "3600000": "1 hour",
+  "21600000": "6 hours",
+  "86400000": "1 day",
+};
+
+// Compares dotted versions numerically, so that "4.10.0" sorts after "4.9.0"
+const compareVersions = (a: string, b: string) => {
+  const partsA = a.split(".");
+  const partsB = b.split(".");
+  for (let index = 0; index < Math.max(partsA.length, partsB.length); index += 1) {
+    const difference = (Number(partsA[index]) || 0) - (Number(partsB[index]) || 0);
+    if (difference) return difference;
+  }
+  return a.localeCompare(b);
+};
+
+const isKafkaHa = (values: Record<string, string>) => values.deploymentMode === "ha";
+const isPublic = (values: Record<string, string>) => values.networkAccess === "public";
+
+const kafka: ConsoleServiceDefinition = {
+  slug: "kafka",
+  navLabel: "Kafka",
+  navSection: "data-infrastructure",
+  icon: StreamIcon,
+  title: "Managed Kafka",
+  createTitle: "Create Managed Kafka cluster",
+  entity: { singular: "cluster", plural: "clusters" },
+  description:
+    "A Managed Kafka cluster runs Apache Kafka in KRaft mode with TLS and SCRAM-SHA-512 authentication. One node suits development; three nodes replicate every partition for high availability. Closed log segments move to the cluster's own object storage bucket.",
+  match: { serviceNamePattern: /kafka/i },
+  resourceKey: "kafka",
+  nameTagKey: "name",
+  namePrefix: "kafka",
+  list: {
+    columns: [
+      { kind: "name", header: "Name and ID" },
+      { kind: "status", header: "Status" },
+      { kind: "param", header: "Preset", paramKey: "karpenterNodePool", format: formatNodePool },
+      deploymentModeColumn(() => undefined, KAFKA_MODE_LABELS),
+      { kind: "param", header: "Disk size", paramKey: "storageGiB", format: formatGiB },
+      {
+        kind: "param",
+        header: "Version",
+        paramKey: "kafkaVersion",
+        format: (value) => (value ? KAFKA_VERSION_LABELS[String(value)] || String(value) : "-"),
+      },
+      { kind: "created", header: "Created" },
+    ],
+  },
+  create: {
+    sections: [
+      { params: ["kafkaVersion"] },
+      { title: "Resources", params: ["deploymentMode", "karpenterNodePool", "storageGiB"] },
+      {
+        title: "Durability and retention",
+        params: ["minInsyncReplicas", "flushEveryMessage", "retentionHours", "localRetentionMs"],
+      },
+      { title: "Network", params: ["networkAccess", "allowedSourceRanges"] },
+      { title: "Admin user", params: ["adminPassword"] },
+    ],
+    // Ranges come from the plan specification, because the customer API does not return limits
+    fields: {
+      kafkaVersion: {
+        label: "Kafka version",
+        widget: "select",
+        onlyIncrease: true,
+        compareOptions: compareVersions,
+        options: Object.keys(KAFKA_VERSION_LABELS),
+        optionLabels: KAFKA_VERSION_LABELS,
+        description: "You can upgrade to a later version after creation. Downgrades are not supported.",
+      },
+      deploymentMode: {
+        label: "Deployment mode",
+        widget: "cards",
+        options: Object.keys(KAFKA_MODE_LABELS),
+        optionLabels: KAFKA_MODE_LABELS,
+        optionCards: {
+          single: {
+            title: "Single",
+            lines: ["1 node on 1 VM", "Replication factor 1", "For development: data is lost with the disk"],
+          },
+          ha: {
+            title: "High availability",
+            lines: ["3 nodes on 3 VMs", "Replication factor 3", "Writes continue while one node is down"],
+          },
+        },
+        // Both modes are create-only
+        transitions: { single: ["single"], ha: ["ha"] },
+        description: "The deployment mode is fixed at creation.",
+      },
+      karpenterNodePool: { label: "Preset", widget: "select", optionLabels: NODE_POOL_LABELS },
+      storageGiB: {
+        label: "Disk size",
+        widget: "number",
+        unit: "GiB",
+        min: 10,
+        max: 2048,
+        onlyIncrease: true,
+        description:
+          "Local disk per node, from 10 to 2048 GiB. Older log segments live in object storage. The disk can grow but not shrink, and growing it restarts one node at a time.",
+      },
+      minInsyncReplicas: {
+        label: "Min in-sync replicas",
+        widget: "select",
+        options: ["2", "3"],
+        optionLabels: { "2": "2", "3": "3" },
+        visibleWhen: isKafkaHa,
+        description:
+          "The number of replicas that must have a write before it is acknowledged. With 3, every acknowledged write reaches all 3 nodes, and writes stop while a node is down.",
+      },
+      flushEveryMessage: {
+        label: "Flush every message",
+        widget: "select",
+        options: ["false", "true"],
+        optionLabels: { false: "No", true: "Yes" },
+        visibleWhen: isKafkaHa,
+        description:
+          "Writes every message to disk before it is acknowledged. A single node always does this, because it has no replica.",
+      },
+      retentionHours: {
+        label: "Default retention",
+        widget: "number",
+        unit: "hours",
+        min: 1,
+        max: 87600,
+        description: "How long a topic keeps messages unless it sets its own retention.",
+      },
+      localRetentionMs: {
+        label: "Local retention",
+        widget: "select",
+        compareOptions: (a, b) => Number(a) - Number(b),
+        options: Object.keys(KAFKA_LOCAL_RETENTION_LABELS),
+        optionLabels: KAFKA_LOCAL_RETENTION_LABELS,
+        description: "How long closed log segments stay on the broker disks after they are copied to object storage.",
+      },
+      networkAccess: {
+        label: "Network access",
+        widget: "cards",
+        options: ["private", "public"],
+        optionLabels: { private: "Private", public: "Public" },
+        optionCards: {
+          private: { title: "Private", lines: ["Internal load balancers", "Reachable from this region's network"] },
+          public: {
+            title: "Public",
+            lines: ["Public IPv4 load balancers", "Only the allowed source ranges can connect"],
+          },
+        },
+        transitions: { private: ["private"], public: ["public"] },
+        description: "Network access is fixed at creation. Clients use TLS in both modes.",
+      },
+      allowedSourceRanges: {
+        label: "Allowed source ranges",
+        visibleWhen: isPublic,
+        requiredWhen: isPublic,
+        // The plan reads an empty value as no ranges, and Omnistrate does not fill in omitted inputs
+        sendEmpty: true,
+        description:
+          "Comma-separated IPv4 CIDR ranges that may connect, for example 203.0.113.0/24,198.51.100.7/32. Enter 0.0.0.0/0 only if every address may connect.",
+      },
+      adminPassword: {
+        label: "Admin password",
+        widget: "password",
+        confirm: true,
+        description:
+          "Password of the Kafka super user admin, which signs in with SCRAM-SHA-512. Use 12 to 128 characters from letters, digits and !#%+,./:=?@^_~-.",
+      },
+      // Output parameters, labelled for the overview
+      bootstrapServers: { label: "Bootstrap address" },
+      adminUsername: { label: "Admin username" },
+      clusterId: { label: "Cluster ID" },
+    },
+  },
+  detail: {
+    // The plan has no backups, so there is no Backups tab
+    tabs: ["overview", "connection", "monitoring", "logs", "settings"],
+    overviewParams: [
+      "kafkaVersion",
+      "bootstrapServers",
+      "adminUsername",
+      "clusterId",
+      "karpenterNodePool",
+      "storageGiB",
+      "minInsyncReplicas",
+      "flushEveryMessage",
+      "retentionHours",
+      "localRetentionMs",
+      "allowedSourceRanges",
+    ],
+    hiddenOverviewParams: ["clusterCaCert"],
+    networkAccessParam: "networkAccess",
+    notice: {
+      title: "Durability",
+      text: "Kafka has no backups. Durability comes from replication across 3 nodes (ha), local NETWORK_SSD_IO_M3 disks, and tiered storage of closed log segments in this cluster's own object storage bucket. Deleted topics cannot be recovered.",
+    },
+    extraTabs: [
+      { id: "topics", label: "Topics", when: () => true, component: KafkaTopicsTab },
+      { id: "users", label: "Users", when: () => true, component: KafkaUsersTab },
+    ],
+    deploymentModes: {
+      param: "deploymentMode",
+      labels: KAFKA_MODE_LABELS,
+      haModes: ["ha"],
+      // Kafka has one bootstrap endpoint and no reader endpoint
+      readerEndpointModes: [],
+      // Every Kafka instance has the deploymentMode output
+      legacyMode: () => undefined,
+      members: {
+        title: "Nodes",
+        roleLabels: { "controller+broker": "Controller and broker" },
+        showReplicationLag: false,
+      },
+    },
+    workflows: {
+      describeMembers: CONSOLE_WORKFLOW_VERBS.describeMembers,
+      listTopics: CONSOLE_WORKFLOW_VERBS.listTopics,
+      createTopic: CONSOLE_WORKFLOW_VERBS.createTopic,
+      deleteTopic: CONSOLE_WORKFLOW_VERBS.deleteTopic,
+      listUsers: CONSOLE_WORKFLOW_VERBS.listUsers,
+      createUser: CONSOLE_WORKFLOW_VERBS.createUser,
+      deleteUser: CONSOLE_WORKFLOW_VERBS.deleteUser,
+    },
+    connection: {
+      defaultPort: 9094,
+      usernameParam: "adminUsername",
+      address: {
+        param: "bootstrapServers",
+        label: "Bootstrap address",
+        description:
+          "Clients connect to this address first and then to each node at b<node ID>-<bootstrap host> on the same port. Connections use TLS and SCRAM-SHA-512.",
+      },
+      caCertificate: {
+        param: "clusterCaCert",
+        fileName: "ca.crt",
+        description:
+          "This cluster's own CA signs the broker certificates. Save the certificate as ca.crt and point the client's truststore at it. The certificate is public and contains no secret.",
+      },
+      clientConfig: {
+        title: "Client properties",
+        description:
+          "A properties file for the Kafka command-line tools and Java clients. Replace the password placeholder with the admin password that you set when you created the cluster, or sign in as a user from the Users tab.",
+        template: [
+          "bootstrap.servers={address}",
+          "security.protocol=SASL_SSL",
+          "sasl.mechanism=SCRAM-SHA-512",
+          'sasl.jaas.config=org.apache.kafka.common.security.scram.ScramLoginModule required username="{username}" password="<password>";',
+          "ssl.truststore.type=PEM",
+          "ssl.truststore.location=ca.crt",
+        ].join("\n"),
+      },
+    },
+  },
+};
+
 /**
  * Services shown in the console layout, in navigation order.
  *
- * To add a service, append a definition. For example, a Kafka entry would set
- * slug "kafka", navLabel "Kafka", match { serviceNamePattern: /kafka/i }, its list
- * columns and form sections, and detail tabs without "backups" if the offering has none.
- * The routes, navigation, list, create form and detail page pick it up without new pages.
+ * To add a service, append a definition with its slug, navigation label, offering match,
+ * list columns, form sections and detail tabs. Leave "backups" out of the tabs when the
+ * offering has none. The routes, navigation, list, create form and detail page pick it up
+ * without new pages.
  */
-export const CONSOLE_SERVICES: ConsoleServiceDefinition[] = [postgresql, mysql];
+export const CONSOLE_SERVICES: ConsoleServiceDefinition[] = [postgresql, mysql, kafka];
 
 export const getConsoleService = (slug: string): ConsoleServiceDefinition | undefined =>
   CONSOLE_SERVICES.find((service) => service.slug === slug);
