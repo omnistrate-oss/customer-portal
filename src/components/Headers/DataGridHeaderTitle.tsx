@@ -1,7 +1,8 @@
 import { ElementType, FC, ReactNode } from "react";
 import { Box, Stack, SxProps, Theme } from "@mui/material";
 
-import { colors } from "src/themeConfig";
+import { useConsoleLayout } from "src/context/ConsoleLayoutContext";
+import { colors, consoleColors } from "src/themeConfig";
 import Chip from "components/Chip/Chip";
 import { Text } from "components/Typography/Typography";
 
@@ -36,12 +37,18 @@ const getLabel = (
 
 const DataGridHeaderTitle: FC<DataGridHeaderTitleProps> = ({ icon: Icon, title, desc, count, sx, units }) => {
   const label = getLabel(count, units);
+  const { enabled: isConsoleLayout } = useConsoleLayout();
 
   return (
     <Stack direction="row" gap="8px" alignItems="flex-start">
-      {Icon && <Icon />}
+      {!!Icon && !isConsoleLayout && <Icon />}
       <Box sx={sx}>
-        <Text size="large" weight="semibold" color={colors.purple700} sx={{ mb: "2px" }}>
+        <Text
+          size="large"
+          weight="semibold"
+          color={isConsoleLayout ? consoleColors.textPrimary : colors.purple700}
+          sx={{ mb: "2px" }}
+        >
           <span style={{ marginRight: "8px" }}>{title}</span>
           {label && (
             <Chip

@@ -3,6 +3,9 @@ import Link from "next/link";
 import ArrowOutwardIcon from "@mui/icons-material/ArrowOutward";
 import Box from "@mui/material/Box";
 
+import { useConsoleLayout } from "src/context/ConsoleLayoutContext";
+import { adaptColorForDarkTheme } from "src/utils/adaptColorForDarkTheme";
+
 import CopyToClipboardButton from "../CopyClipboardButton/CopyClipboardButton";
 
 type GridCellExpandProps = {
@@ -36,6 +39,10 @@ const GridCellExpand = React.memo(function GridCellExpand(props: GridCellExpandP
     disabled = false,
   } = props;
 
+  const { enabled: isConsoleLayout, resolvedTheme } = useConsoleLayout();
+  // In the console dark theme, literal light-theme text colors are swapped for readable ones
+  const adapt = (color: unknown) =>
+    isConsoleLayout && resolvedTheme === "dark" ? adaptColorForDarkTheme(color) : color;
   const wrapper = React.useRef(null);
   const cellDiv = React.useRef(null);
   const cellValue = React.useRef(null);
@@ -74,9 +81,10 @@ const GridCellExpand = React.memo(function GridCellExpand(props: GridCellExpandP
         overflow="hidden"
         ref={cellValue}
         sx={{
-          ...(href && !disabled ? { color: "#6941C6" } : {}),
+          ...(href && !disabled ? { color: adapt("#6941C6") } : {}),
           ...(disabled ? { color: "#A4A7AE" } : {}),
           ...textStyles,
+          ...(textStyles?.color ? { color: adapt(textStyles.color) } : {}),
         }}
         onClick={handleClick}
         title={value}

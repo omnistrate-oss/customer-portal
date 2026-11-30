@@ -83,9 +83,99 @@ body,
     --console-warning-text: #9a5b00;
     --console-danger-bg: #fde9e7;
     --console-danger-text: #c4281c;
+    --console-danger-solid: #d92d20;
     --console-info-bg: #e6efff;
     --console-info-text: #2a5bd7;
     --console-neutral-bg: #eff0f3;
     --console-neutral-text: #4c5566;
+    --console-surface-raised: #ffffff;
+    --console-overlay-shadow: rgba(17, 28, 48, 0.12);
+
+    /* Default color of the shared Text component */
+    --text-default: #101828;
+  }
+
+  /*
+   * Dark theme of the console layout. The console shell sets data-console-theme on <html>,
+   * so the default layout never matches these selectors. Besides the console tokens, the
+   * portal palette is remapped so that shared components built on it follow the theme.
+   */
+  html[data-console-theme="dark"] {
+    color-scheme: dark;
+
+    --console-sidebar-bg: #141417;
+    --console-sidebar-item-hover: #26262b;
+    --console-sidebar-item-active: #34343a;
+    --console-sidebar-text: #f2f2f5;
+    --console-sidebar-muted: #8d8d96;
+    --console-surface: #1c1c1f;
+    --console-surface-muted: #25252a;
+    --console-surface-raised: #26262b;
+    --console-text-primary: #f2f2f5;
+    --console-text-secondary: #a6a6b0;
+    --console-text-hint: #7c7c86;
+    --console-line: #34343a;
+    --console-input-border: #45454d;
+    --console-input-disabled: #2a2a2f;
+    --console-positive-bg: #1d3317;
+    --console-positive-text: #8fd96f;
+    --console-warning-bg: #3a2c12;
+    --console-warning-text: #f2c063;
+    --console-danger-bg: #3d1c1a;
+    --console-danger-text: #ff8f85;
+    --console-info-bg: #1b2846;
+    --console-info-text: #8fb1ff;
+    --console-neutral-bg: #2c2c32;
+    --console-neutral-text: #c2c2cb;
+    --console-overlay-shadow: rgba(0, 0, 0, 0.5);
+
+    --text-default: #f2f2f5;
+    --white: #1c1c1f;
+
+    --gray-25: #1c1c1f;
+    --gray-50: #222226;
+    --gray-100: #2a2a2f;
+    --gray-200: #34343a;
+    --gray-300: #45454d;
+    --gray-400: #6e6e78;
+    --gray-500: #9a9aa4;
+    --gray-600: #b4b4bd;
+    --gray-700: #cfcfd7;
+    --gray-800: #e4e4ea;
+    --gray-900: #f2f2f5;
+    --neutral-50: #222226;
+
+    --purple-50: #2a2546;
+    --purple-200: #463d7a;
+    --purple-500: #9e8cff;
+    --purple-600: #a99bff;
+    --purple-700: #b7abff;
+    --purple-800: #c4baff;
+    --purple-900: #ddd6ff;
+
+    --success-50: #1d3317;
+    --success-200: #2f5a24;
+    --success-500: #5cc98a;
+    --success-600: #6fd39a;
+    --success-700: #8fe0b1;
+
+    --green-50: #1d3317;
+    --green-300: #2f5a24;
+    --green-600: #6fd39a;
+    --green-700: #8fe0b1;
+
+    --error-50: #3d1c1a;
+    --error-200: #5c2a26;
+    --error-300: #7a3530;
+    --error-700: #ff8f85;
+
+    --warning-50: #3a2c12;
+    --warning-200: #5a451b;
+    --warning-700: #f2c063;
+
+    --light-blue-50: #1b2846;
+    --light-blue-700: #8fb1ff;
+    --blue-600: #8fb1ff;
+    --blue-700: #a8c2ff;
   }
 }

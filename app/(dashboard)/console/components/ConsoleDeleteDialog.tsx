@@ -46,7 +46,7 @@ const ConsoleDeleteDialog: FC<ConsoleDeleteDialogProps> = ({ service, instance, 
       subtitle={`This permanently deletes ${name} and its data.`}
       confirmationText={name}
       buttonLabel={`Delete ${service.entity.singular}`}
-      buttonColor={consoleColors.dangerText}
+      buttonColor={consoleColors.dangerSolid}
       isLoading={deleteMutation.isPending}
       onConfirm={async () => {
         if (!instance?.id || !offering || !subscription || !resourceKey) {

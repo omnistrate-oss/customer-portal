@@ -20,7 +20,7 @@ export const StyledTextField = styled(MuiTextField, {
       fontWeight: 400,
       [`& .MuiOutlinedInput-input`]: {
         padding: "10px 14px",
-        background: "#FFF",
+        background: colors.white,
         "&::placeholder": {
           color: theme.palette?.gray?.["500"],
         },
@@ -63,7 +63,7 @@ export const StyledTextField = styled(MuiTextField, {
       padding: "0px 12px",
       margin: 0,
       borderLeft: `1px solid ${theme.palette?.gray?.["300"]}`,
-      background: "white",
+      background: colors.white,
       "& .MuiTypography-root": {
         color: "#475467",
       },

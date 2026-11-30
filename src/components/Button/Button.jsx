@@ -93,7 +93,7 @@ const Button = styled(
       borderWidth: "1px",
       borderStyle: "solid",
       boxShadow: "0px 1px 2px 0px #0A0D120D, 0px -2px 0px 0px #0A0D120D inset",
-      background: "white",
+      background: colors.white,
       borderColor: "#EAECF0",
       color: colors.gray400,
     },
@@ -106,7 +106,7 @@ const Button = styled(
       boxShadow: "0px 1px 2px 0px #0A0D120D, 0px -2px 0px 0px #0A0D120D inset",
     },
     [`&.${buttonClasses.outlined}.Mui-disabled`]: {
-      background: "white",
+      background: colors.white,
       borderColor: "#EAECF0",
       color: colors.gray400,
     },

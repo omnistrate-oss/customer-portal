@@ -2,14 +2,13 @@
 
 import { Box, Stack } from "@mui/material";
 
-import { ENVIRONMENT_TYPES } from "src/constants/environmentTypes";
+import { ENVIRONMENT_TYPE_LABEL, ENVIRONMENT_TYPES } from "src/constants/environmentTypes";
 import useEnvironmentType from "src/hooks/useEnvironmentType";
 import useUserData from "src/hooks/usersData";
 import { consoleColors } from "src/themeConfig";
-import EnvironmentTypeChip from "components/EnvironmentTypeChip/EnvironmentTypeChip";
+import { Text } from "components/Typography/Typography";
 
-import ProfileDropdown from "../../../components/Layout/ProfileDropdown";
-
+import ConsoleProfileMenu from "./ConsoleProfileMenu";
 import RegionSelector from "./RegionSelector";
 
 /**
@@ -38,10 +37,19 @@ const ConsoleTopBar = () => {
     >
       <Stack direction="row" alignItems="center" gap="8px">
         <RegionSelector />
-        {!!environmentType && environmentType !== ENVIRONMENT_TYPES.PROD && <EnvironmentTypeChip />}
+        {!!environmentType && environmentType !== ENVIRONMENT_TYPES.PROD && (
+          <Box
+            sx={{ padding: "2px 8px", borderRadius: "999px", backgroundColor: consoleColors.warningBg }}
+            data-testid="console-environment-badge"
+          >
+            <Text component="span" size="xsmall" weight="medium" color={consoleColors.warningText}>
+              {ENVIRONMENT_TYPE_LABEL[environmentType] || environmentType} environment
+            </Text>
+          </Box>
+        )}
       </Stack>
       <Stack direction="row" alignItems="center" gap="16px">
-        <ProfileDropdown />
+        <ConsoleProfileMenu />
       </Stack>
     </Box>
   );

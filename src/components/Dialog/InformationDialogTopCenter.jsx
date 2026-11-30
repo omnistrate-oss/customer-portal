@@ -1,5 +1,7 @@
 import { Box, Dialog, styled } from "@mui/material";
 
+import { colors } from "src/themeConfig";
+
 function InformationDialogTopCenter({ open, handleClose, children, maxWidth = "550px" }) {
   return (
     <Dialog open={open} onClose={handleClose} fullWidth maxWidth={"tablet"}>
@@ -15,7 +17,7 @@ const StyledContainer = styled(Box)(({ maxWidth }) => ({
   top: "50%",
   right: "50%",
   transform: "translateX(50%) translateY(-50%)",
-  background: "white",
+  background: colors.white,
   borderRadius: "12px",
   boxShadow: "0px 8px 8px -4px rgba(16, 24, 40, 0.03), 0px 20px 24px -4px rgba(16, 24, 40, 0.08)",
   padding: "24px",

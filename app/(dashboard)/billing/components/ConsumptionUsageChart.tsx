@@ -6,6 +6,7 @@ import { Bar, CartesianGrid, ComposedChart, Line, ResponsiveContainer, Tooltip, 
 import LoadingSpinner from "src/components/LoadingSpinner/LoadingSpinner";
 import ReChartContainer from "src/components/ReChartContainer/ReChartContainer";
 import { Text } from "src/components/Typography/Typography";
+import { colors } from "src/themeConfig";
 import { ConsumptionUsagePerDay } from "src/types/consumption";
 
 import {
@@ -74,6 +75,8 @@ export function handleYAxisShift(chartElement: HTMLElement | null, scrollLeft: n
       rect.setAttribute("width", `${Math.max(yAxisWidth + 20, 53)}px`);
       rect.setAttribute("height", `${yAxisheight + xAxisHeight}px`);
       rect.setAttribute("fill", "white");
+      // The white token follows the console dark theme; the attribute is the fallback
+      rect.style.fill = colors.white;
       rect.setAttribute("class", rectClassName);
       rect.setAttribute("pointer-events", "none");
 
@@ -217,7 +220,7 @@ const ConsumptionUsageChart: FC<ConsumptionUsageChartProps> = (props) => {
                   return (
                     <div
                       style={{
-                        background: "#fff",
+                        background: colors.white,
                         padding: "10px",
                         borderRadius: "4px",
                         boxShadow: "0px 0px 10px rgba(0,0,0,0.1)",
@@ -237,7 +240,7 @@ const ConsumptionUsageChart: FC<ConsumptionUsageChartProps> = (props) => {
                           color: "#7E8299",
                           position: "sticky",
                           top: 0,
-                          background: "#fff",
+                          background: colors.white,
                           zIndex: 1,
                         }}
                       >

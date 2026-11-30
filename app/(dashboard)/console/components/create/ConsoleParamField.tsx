@@ -95,7 +95,7 @@ export const SegmentedControl: FC<SegmentedControlProps> = ({
               height: "34px",
               borderRadius: 0,
               fontWeight: 400,
-              "&&": { color: isSelected ? "primary.main" : consoleColors.textPrimary },
+              "&&": { color: isSelected ? consoleColors.link : consoleColors.textPrimary },
               backgroundColor: isSelected ? primaryTint(theme.palette.primary.main, 0.1) : consoleColors.surface,
               borderLeft: index === 0 ? "none" : `1px solid ${consoleColors.inputBorder}`,
               boxShadow: isSelected ? `inset 0 0 0 1px ${theme.palette.primary.main}` : "none",

@@ -37,7 +37,7 @@ export const ConsoleButton: FC<ConsoleButtonProps> = ({ tone = "primary", sx, ..
         }
       : tone === "danger"
         ? {
-            "&.MuiButton-outlined": {
+            "&.MuiButton-outlined:not(.Mui-disabled)": {
               color: consoleColors.dangerText,
               borderColor: consoleColors.dangerText,
               boxShadow: "none",
@@ -57,6 +57,7 @@ export const ConsoleButton: FC<ConsoleButtonProps> = ({ tone = "primary", sx, ..
   return (
     <Button
       variant={tone === "primary" ? "contained" : "outlined"}
+      data-console-tone={tone}
       sx={[pillStyles, toneStyles, ...(Array.isArray(sx) ? sx : sx ? [sx] : [])]}
       {...props}
     />

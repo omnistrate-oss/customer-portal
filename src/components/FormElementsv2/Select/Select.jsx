@@ -45,7 +45,7 @@ const Select = styled(({ isLoading = false, children, maxWidth, ...props }) => (
   minWidth: 140,
   boxShadow: "0px 1px 2px 0px rgba(16, 24, 40, 0.05)",
   borderRadius: 8,
-  background: "white",
+  background: colors.white,
   marginTop: 6,
   [`& .MuiOutlinedInput-input`]: {
     padding: "10px 14px",

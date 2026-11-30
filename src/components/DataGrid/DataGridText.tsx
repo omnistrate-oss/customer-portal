@@ -4,7 +4,9 @@ import { IconButton, Stack, Typography } from "@mui/material";
 import clipboard from "clipboardy";
 import type * as CSS from "csstype";
 
+import { useConsoleLayout } from "src/context/ConsoleLayoutContext";
 import { colors } from "src/themeConfig";
+import { adaptColorForDarkTheme } from "src/utils/adaptColorForDarkTheme";
 
 import DataGridCopyIcon from "../Icons/CopyIcon/DataGridCopyIcon";
 import Tooltip from "../Tooltip/Tooltip";
@@ -50,11 +52,16 @@ const DataGridText: FC<DataGridTextProps> = ({
       .finally(() => setTimeout(() => setTooltipText("Click to copy"), 1500)); // Reset the tooltip text after copying
   }, [children]);
 
+  const { enabled: isConsoleLayout, resolvedTheme } = useConsoleLayout();
+  const textColor = (
+    isConsoleLayout && resolvedTheme === "dark" ? adaptColorForDarkTheme(colorMap[color]) : colorMap[color]
+  ) as string;
+
   const textStyles = {
     fontSize: "14px",
     lineHeight: "20px",
     fontWeight: 500,
-    color: colorMap[color],
+    color: textColor,
     textDecoration: isUnderlined ? `underline solid ${colorMap[color]} 1px` : "none",
   };
 

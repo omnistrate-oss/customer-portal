@@ -9,7 +9,7 @@ const RadioUncheckedIcon = styled("span")(() => ({
   border: `1px solid ${colors.gray300}`,
   height: 16,
   width: 16,
-  background: "#FFF",
+  background: colors.white,
 }));
 
 const RadioCheckedIcon = (props) => (

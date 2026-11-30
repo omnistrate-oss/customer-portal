@@ -165,8 +165,18 @@ export const getConsoleRoute = (): string => {
   return "/console";
 };
 
+export const getConsoleRegionRoute = (region: string): string => {
+  return `/console/${encodeURIComponent(region)}`;
+};
+
 export const getConsoleServiceRoute = (region: string, serviceSlug: string): string => {
-  return `/console/${encodeURIComponent(region)}/${serviceSlug}`;
+  return `${getConsoleRegionRoute(region)}/${serviceSlug}`;
+};
+
+export type ConsoleBillingTab = "overview" | "usage" | "invoices" | "payment-methods";
+
+export const getConsoleBillingRoute = (tab?: ConsoleBillingTab): string => {
+  return tab && tab !== "overview" ? `/console/billing?tab=${tab}` : "/console/billing";
 };
 
 export const getConsoleCreateRoute = (region: string, serviceSlug: string): string => {

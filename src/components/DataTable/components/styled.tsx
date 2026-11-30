@@ -6,6 +6,8 @@ import MuiTableContainer from "@mui/material/TableContainer";
 import MuiTableHead from "@mui/material/TableHead";
 import MuiTableRow from "@mui/material/TableRow";
 
+import { colors } from "src/themeConfig";
+
 export const TableHead = styled(MuiTableHead)({
   "& .MuiTableCell-head": {
     color: "#475467",
@@ -28,7 +30,7 @@ export const Table = styled(MuiTable)({});
 
 export const TableContainer = styled(MuiTableContainer)({
   borderRadius: "12px",
-  background: "white",
+  background: colors.white,
   boxShadow: "0px 1px 2px 0px #1018280D",
   border: "1px solid #E4E7EC",
 });

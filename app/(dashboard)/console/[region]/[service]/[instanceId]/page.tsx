@@ -24,6 +24,7 @@ import { TabPlaceholder } from "../../../components/detail/ConsoleDetailParts";
 import OverviewTab from "../../../components/detail/OverviewTab";
 import SettingsTab from "../../../components/detail/SettingsTab";
 import ConsoleEmptyState from "../../../components/list/ConsoleEmptyState";
+import { consoleTabSx } from "../../../components/ui/consoleTabStyles";
 import {
   ConsoleButton,
   ConsoleLinkButton,
@@ -43,23 +44,6 @@ const TAB_LABELS: Record<ConsoleDetailTabId, string> = {
   logs: "Logs",
   backups: "Backups",
   settings: "Settings",
-};
-
-// Doubled selectors outrank the shared Tab styles, which the wrapper applies after sx.
-const tabSx = {
-  "&&": {
-    padding: "0",
-    marginRight: "28px",
-    fontSize: "16px",
-    fontWeight: 500,
-    color: consoleColors.textSecondary,
-  },
-  "&& > *": { padding: "10px 0" },
-  "&&::after": { display: "none" },
-  "&&::before": { left: 0, right: 0 },
-  "&&.Mui-selected": { color: consoleColors.textPrimary },
-  "&&.Mui-selected::before": { backgroundColor: "primary.main" },
-  "&&:hover": { color: consoleColors.textPrimary },
 };
 
 const ConsoleInstancePage = ({
@@ -210,7 +194,7 @@ const ConsoleInstancePage = ({
             onClick={() => selectTab(tab)}
             disableRipple
             data-testid={`console-tab-${tab}`}
-            sx={tabSx}
+            sx={consoleTabSx}
           />
         ))}
       </Tabs>

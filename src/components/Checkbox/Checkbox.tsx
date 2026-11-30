@@ -2,12 +2,14 @@ import * as React from "react";
 import MuiCheckbox, { CheckboxProps as MuiCheckboxProps } from "@mui/material/Checkbox";
 import { styled, SxProps, Theme } from "@mui/material/styles";
 
+import { colors } from "src/themeConfig";
+
 const UnCheckedIcon = styled("span")(() => ({
   borderRadius: "6px",
   width: 20,
   height: 20,
   border: "1px solid #D0D5DD",
-  background: "#fff",
+  background: colors.white,
   ".Mui-focusVisible &": {
     outline: "2px auto rgba(19,124,189,.6)",
     outlineOffset: 2,
@@ -29,30 +31,27 @@ const CheckedIcon = styled(UnCheckedIcon)({
   backgroundRepeat: "no-repeat",
 });
 
+const Checkbox = React.forwardRef<HTMLButtonElement, MuiCheckboxProps>(function Checkbox(props, ref) {
+  const { sx, checkedIcon, icon, ...otherProps } = props;
 
-const Checkbox = React.forwardRef<HTMLButtonElement, MuiCheckboxProps>(
-  function Checkbox(props, ref) {
-    const { sx, checkedIcon, icon, ...otherProps } = props;
+  // Merge custom sx with default styles
+  const mergedSx: SxProps<Theme> = {
+    "&:hover": { bgcolor: "transparent" },
+    ...sx,
+  };
 
-    // Merge custom sx with default styles
-    const mergedSx: SxProps<Theme> = {
-      "&:hover": { bgcolor: "transparent" },
-      ...sx,
-    };
-
-    return (
-      <MuiCheckbox
-        sx={mergedSx}
-        disableRipple
-        color="default"
-        checkedIcon={checkedIcon || <CheckedIcon />}
-        icon={icon || <UnCheckedIcon />}
-        inputProps={{ "aria-label": "Checkbox demo" }}
-        ref={ref}
-        {...otherProps}
-      />
-    );
-  }
-);
+  return (
+    <MuiCheckbox
+      sx={mergedSx}
+      disableRipple
+      color="default"
+      checkedIcon={checkedIcon || <CheckedIcon />}
+      icon={icon || <UnCheckedIcon />}
+      inputProps={{ "aria-label": "Checkbox demo" }}
+      ref={ref}
+      {...otherProps}
+    />
+  );
+});
 
 export default Checkbox;

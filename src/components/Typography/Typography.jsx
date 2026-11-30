@@ -2,6 +2,9 @@
 
 import { styled, Typography } from "@mui/material";
 
+import { useConsoleLayout } from "src/context/ConsoleLayoutContext";
+import { adaptColorForDarkTheme } from "src/utils/adaptColorForDarkTheme";
+
 const variantTypes = {
   desktop: "desktop",
   mobile: "mobile",
@@ -181,7 +184,7 @@ export const Text = ({
   size = "small",
   weight = weightTypes.semibold,
   sx = {},
-  color = "#101828",
+  color = "var(--text-default)",
   mt = 0,
   ml = 0,
   ellipsis = false,
@@ -190,6 +193,8 @@ export const Text = ({
   children,
   ...otherProps
 }) => {
+  const { resolvedTheme, enabled: isConsoleLayout } = useConsoleLayout();
+  const resolvedColor = isConsoleLayout && resolvedTheme === "dark" ? adaptColorForDarkTheme(color) : color;
   let marginTop = "0px";
   if (typeof mt === "number") {
     marginTop = mt * 8;
@@ -230,11 +235,12 @@ export const Text = ({
       sx={{
         ...styles[size],
         fontWeight: weights[weight],
-        color: color,
+        color: resolvedColor,
         marginTop: marginTop,
         marginLeft: marginLeft,
         ...ellipsisObj,
         ...sx,
+        ...(resolvedColor !== color && sx?.color ? { color: adaptColorForDarkTheme(sx.color) } : {}),
       }}
       {...otherProps}
     >

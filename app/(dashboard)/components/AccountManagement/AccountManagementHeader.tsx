@@ -1,6 +1,9 @@
+"use client";
+
 import { FC } from "react";
 import { cn } from "lib/utils";
 
+import { useConsoleLayout } from "src/context/ConsoleLayoutContext";
 import { DisplayText, Text } from "components/Typography/Typography";
 
 type AccountManagementHeaderProps = {
@@ -14,6 +17,11 @@ const AccountManagementHeader: FC<AccountManagementHeaderProps> = ({
   className,
   ...otherProps
 }) => {
+  const { enabled: isConsoleLayout } = useConsoleLayout();
+
+  // The console layout shows the user in the top bar instead of a profile banner
+  if (isConsoleLayout) return null;
+
   return (
     <div>
       <div className="h-[140px] w-full bg-gradient-to-b from-[#A5C0EE] to-[#FBC5EC]" />
