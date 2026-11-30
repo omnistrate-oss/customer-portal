@@ -12,14 +12,10 @@
 
 const SNAPSHOT_PATH_PATTERN = /\/snapshot(\/|$)|\/copy-snapshot$/;
 
-const METADATA_ALLOWLIST = new Set([
-  "backupId",
-  "backupName",
-  "sizeBytes",
-  "size_bytes",
-  "backupSizeBytes",
-  "backup_size_bytes",
-]);
+// The Postgres backup workflow writes backupId, backupName, backupStatus, sourceBucketName,
+// sourceBucketRegion, sourceS3Endpoint, sourceAccessKeyId and sourceSecretAccessKey. The bucket
+// coordinates and keys serve restores only, so only the three Barman backup fields are kept.
+const METADATA_ALLOWLIST = new Set(["backupId", "backupName", "backupStatus"]);
 
 const CREDENTIAL_KEY_PATTERN =
   /pass(word|wd)?$|password|secret|access[-_]?key|private[-_]?key|token|credential|api[-_]?key/i;

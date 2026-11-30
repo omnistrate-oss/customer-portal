@@ -64,12 +64,6 @@ const isSettled = (snapshot: ConsoleSnapshot) =>
   ["COMPLETE", "COMPLETED", "AVAILABLE", "FAILED"].includes(snapshot.status.toUpperCase());
 const isRestorable = (snapshot: ConsoleSnapshot) => getStatus(snapshot).label === "Completed";
 
-const formatSize = (bytes?: number) => {
-  if (bytes === undefined) return "-";
-  if (bytes >= 1024 ** 3) return `${(bytes / 1024 ** 3).toFixed(1)} GiB`;
-  return `${Math.max(1, Math.round(bytes / 1024 ** 2))} MiB`;
-};
-
 const formatExpiry = (snapshot: ConsoleSnapshot, retentionDays: number) => {
   if (isManual(snapshot)) return "Never";
   if (!snapshot.createdTime) return "-";
@@ -293,11 +287,6 @@ const BackupsTab: FC<BackupsTabProps> = ({ service, instance, context, region })
                 </Box>
               );
             },
-          },
-          {
-            header: "Size",
-            width: "90px",
-            render: (snapshot) => <CellValue secondary>{formatSize(snapshot.sizeBytes)}</CellValue>,
           },
           {
             header: "Expires",

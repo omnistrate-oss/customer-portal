@@ -12,5 +12,4 @@ export type ConsoleSnapshot = {
   completeTime?: string;
   region?: string;
   encrypted?: boolean;
-  sizeBytes?: number;
 };

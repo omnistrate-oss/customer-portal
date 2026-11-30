@@ -8,11 +8,15 @@ const record = {
   snapshotType: "ManualSnapshot",
   status: "COMPLETE",
   snapshotMetadata: {
-    backupName: "base-1",
-    sizeBytes: 1024,
+    backupId: "20261130T065604",
+    backupName: "backup-20261130065604",
+    backupStatus: "completed",
+    sourceBucketName: "DO-NOT-SHOW",
+    sourceBucketRegion: "DO-NOT-SHOW",
+    sourceS3Endpoint: "DO-NOT-SHOW",
+    sourceAccessKeyId: "DO-NOT-SHOW",
+    sourceSecretAccessKey: "DO-NOT-SHOW",
     postgresqlPassword: "DO-NOT-SHOW",
-    s3AccessKeyId: "DO-NOT-SHOW",
-    s3SecretAccessKey: "DO-NOT-SHOW",
     nested: { anything: "DO-NOT-SHOW" },
   },
   outputParams: [{ key: "connectionString", value: "postgres://app:DO-NOT-SHOW@host/app" }],
@@ -30,7 +34,11 @@ test("matches the snapshot endpoints that return records", () => {
 test("removes output parameters, metadata secrets and credential fields from list responses", () => {
   const sanitized = sanitizeSnapshotPayload({ snapshots: [record] });
   assert.doesNotMatch(JSON.stringify(sanitized), /DO-NOT-SHOW/);
-  assert.deepEqual(sanitized.snapshots[0].snapshotMetadata, { backupName: "base-1", sizeBytes: 1024 });
+  assert.deepEqual(sanitized.snapshots[0].snapshotMetadata, {
+    backupId: "20261130T065604",
+    backupName: "backup-20261130065604",
+    backupStatus: "completed",
+  });
   assert.equal(sanitized.snapshots[0].snapshotId, "instance-ss-1");
 });
 

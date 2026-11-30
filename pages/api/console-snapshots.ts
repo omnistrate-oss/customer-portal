@@ -12,18 +12,6 @@ const customerClient = createFetchClient<paths>({ baseUrl: baseDomain });
 const ID_PATTERN = /^[\w-]+$/;
 const DEFAULT_ERROR = { message: "Something went wrong. Please retry" };
 
-// Numeric size fields that may appear in snapshot metadata. Nothing else is read from it.
-const SIZE_KEYS = ["sizeBytes", "size_bytes", "backupSizeBytes", "backup_size_bytes"];
-
-const readSize = (metadata: Record<string, unknown> | undefined): number | undefined => {
-  if (!metadata) return undefined;
-  for (const key of SIZE_KEYS) {
-    const value = metadata[key];
-    if (typeof value === "number" && Number.isFinite(value) && value >= 0) return value;
-  }
-  return undefined;
-};
-
 /**
  * GET /api/console-snapshots?instanceId=...
  *
@@ -72,7 +60,6 @@ export default async function handler(
         completeTime: snapshot.completeTime,
         region: snapshot.region,
         encrypted: snapshot.encrypted,
-        sizeBytes: readSize(snapshot.snapshotMetadata as Record<string, unknown> | undefined),
       }))
       .sort((a, b) => new Date(b.createdTime || 0).getTime() - new Date(a.createdTime || 0).getTime());
 
