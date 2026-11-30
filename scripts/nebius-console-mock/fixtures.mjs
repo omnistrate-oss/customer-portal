@@ -66,7 +66,7 @@ export const serviceOfferings = {
           productTierID: PRODUCT_TIER_ID,
           productTierName: "Postgres Karpenter",
           productTierURLKey: "postgres-karpenter",
-          productTierVersion: "1.0",
+          productTierVersion: "11.0",
           productTierType: "OMNISTRATE_DEDICATED_TENANCY",
           productTierDescription: "Dedicated PostgreSQL clusters on Nebius Managed Kubernetes",
           productTierPlanDescription: "",
@@ -371,7 +371,7 @@ export const buildInstance = ({ id, name, region, status, createdAt, params, cus
     ...(backups
       ? {
           backupStatus: {
-            backupPeriodInHours: 24,
+            backupPeriodInHours: 1,
             backupRetentionInDays: 7,
             lastBackupTime: "2026-11-29T02:00:00Z",
             earliestRestoreTime: "2026-11-28T18:50:00Z",
@@ -454,7 +454,8 @@ const initialPostgresInstances = () => [
     id: "instance-m3w8zr1ta",
     name: "staging-pg",
     region: "eu-north1",
-    status: "STOPPED",
+    status: "RUNNING",
+    backups: true,
     createdAt: "2026-11-25T12:03:09Z",
     params: { memberCount: 2, storageGiB: 20 },
   }),

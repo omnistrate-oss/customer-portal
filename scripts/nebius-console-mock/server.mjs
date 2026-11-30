@@ -36,11 +36,13 @@ import {
   subscriptionUsers,
 } from "./fixtures.mjs";
 import { buildMysqlInstance, MYSQL_RESOURCE_ID, mysqlResourceSchema } from "./mysqlFixtures.mjs";
+import { createManualSnapshot, seedSnapshots, toListItem } from "./snapshots.mjs";
 
 const PORT = Number(process.env.MOCK_PORT || 4555);
 const PREFIX = "/2022-09-01-00";
 
 let instances = initialInstances();
+let snapshots = seedSnapshots(instances);
 
 // Rebuilds an instance with the builder of its service, keeping its tags and backup policy
 const rebuild = (instance, overrides) =>
@@ -201,8 +203,14 @@ const tokenSubject = (req) => {
 };
 
 const send = (res, status, body) => {
+  // Responses without a body carry no content type, as the real API's 202 and 204 responses do
+  if (body === undefined) {
+    res.writeHead(status, { "Content-Length": "0" });
+    res.end();
+    return;
+  }
   res.writeHead(status, { "Content-Type": "application/json" });
-  res.end(body === undefined ? "" : JSON.stringify(body));
+  res.end(JSON.stringify(body));
 };
 
 const readBody = (req) =>
@@ -272,6 +280,62 @@ const server = http.createServer(async (req, res) => {
 
   if (method === "GET" && new RegExp(`^${PREFIX}/service-offering/[^/]+/resource/[^/]+/instance/[^/]+$`).test(path)) {
     return send(res, 200, path.includes(`/resource/${MYSQL_RESOURCE_ID}/`) ? mysqlResourceSchema : resourceSchema);
+  }
+
+  // Customer snapshot API: list, describe, create, delete and restore
+  if (path === `${PREFIX}/resource-instance/snapshot` && method === "GET") {
+    return send(res, 200, { snapshots: snapshots.map(toListItem) });
+  }
+  if (path === `${PREFIX}/resource-instance/snapshot` && method === "POST") {
+    const body = await readBody(req);
+    const source = instances.find((i) => i.id === body.instanceId);
+    if (!source) return send(res, 404, { message: "Instance not found" });
+    const snapshot = createManualSnapshot(source, `instance-ss-${randomId()}`);
+    snapshots = [snapshot, ...snapshots];
+    const timer = setInterval(() => {
+      snapshot.progress = Math.min(100, snapshot.progress + 25);
+      if (snapshot.progress >= 100) {
+        snapshot.status = "COMPLETE";
+        snapshot.completeTime = new Date().toISOString();
+        clearInterval(timer);
+      }
+    }, 5000);
+    return send(res, 202, { id: snapshot.snapshotId });
+  }
+  const snapshotRestoreMatch = path.match(new RegExp(`^${PREFIX}/resource-instance/snapshot/([^/]+)/restore$`));
+  if (snapshotRestoreMatch && method === "POST") {
+    const snapshot = snapshots.find((item) => item.snapshotId === snapshotRestoreMatch[1]);
+    if (!snapshot) return send(res, 404, { message: "Snapshot not found" });
+    const source = instances.find((i) => i.id === snapshot.sourceInstanceId);
+    if (!source) {
+      return send(res, 400, { message: "The source instance of this snapshot no longer exists" });
+    }
+    if (source.region === "eu-north1") {
+      return send(res, 400, { message: `Quota exceeded: no free disk quota left in ${source.region}` });
+    }
+    const newId = `instance-${randomId()}`;
+    instances = [
+      rebuild(source, { id: newId, status: "DEPLOYING", createdAt: new Date().toISOString(), customTags: [] }),
+      ...instances,
+    ];
+    return send(res, 202, { instanceId: newId });
+  }
+  const snapshotIdMatch = path.match(new RegExp(`^${PREFIX}/resource-instance/snapshot/([^/]+)$`));
+  if (snapshotIdMatch && method === "GET") {
+    const snapshot = snapshots.find((item) => item.snapshotId === snapshotIdMatch[1]);
+    return snapshot ? send(res, 200, snapshot) : send(res, 404, { message: "Snapshot not found" });
+  }
+  if (snapshotIdMatch && method === "DELETE") {
+    const snapshot = snapshots.find((item) => item.snapshotId === snapshotIdMatch[1]);
+    if (!snapshot) return send(res, 404, { message: "Snapshot not found" });
+    if (snapshot.snapshotType !== "ManualSnapshot") {
+      return send(res, 400, { message: "only manual snapshots can be deleted" });
+    }
+    snapshot.status = "DELETING";
+    setTimeout(() => {
+      snapshots = snapshots.filter((item) => item !== snapshot);
+    }, 10000);
+    return send(res, 202);
   }
 
   const snapshotMatch = path.match(new RegExp(`^${PREFIX}/resource-instance(?:/[^/]+){7}/([^/]+)/snapshot$`));
@@ -363,11 +427,15 @@ const server = http.createServer(async (req, res) => {
       instance.status = "DELETING";
       setTimeout(() => {
         instances = instances.filter((i) => i.id !== id);
+        // Deleting an instance deletes its bucket and every backup in it
+        snapshots = snapshots.filter((item) => item.sourceInstanceId !== id);
       }, 15000);
       return send(res, 200, {});
     }
     if (method === "PATCH") {
       const body = await readBody(req);
+      if (Array.isArray(body.customTags)) instance.customTags = body.customTags;
+      if (!body.requestParams || !Object.keys(body.requestParams).length) return send(res, 200, {});
       Object.assign(instance.result_params, body.requestParams || {});
       instance.status = "UPDATING";
       instance.last_modified_at = new Date().toISOString();

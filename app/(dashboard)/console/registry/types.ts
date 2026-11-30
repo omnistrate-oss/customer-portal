@@ -159,6 +159,12 @@ export type ConsoleServiceDefinition = {
     connection?: ConsoleConnectionConfig;
     /** Conditional tabs, shown after Connection when their condition holds */
     extraTabs?: ConsoleExtraTab[];
+    /**
+     * Backups through the instance snapshot API. With this set, the Backups tab lists, creates,
+     * deletes and restores snapshots, and the delete dialog warns that backups are deleted.
+     * Values from the instance's backup status take precedence over these defaults.
+     */
+    backups?: { periodHours: number; retentionDays: number; storageDescription?: string };
     /** Custom workflow verbs that tabs run, by purpose */
     workflows?: Record<string, string>;
   };

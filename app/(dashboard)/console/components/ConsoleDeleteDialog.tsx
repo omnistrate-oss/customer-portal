@@ -43,7 +43,11 @@ const ConsoleDeleteDialog: FC<ConsoleDeleteDialogProps> = ({ service, instance, 
       open={open}
       handleClose={onClose}
       title={`Delete ${service.entity.singular}`}
-      subtitle={`This permanently deletes ${name} and its data.`}
+      subtitle={
+        service.detail.backups
+          ? `This permanently deletes ${name}, its data and every backup of it, including manual backups. You cannot restore it afterwards.`
+          : `This permanently deletes ${name} and its data.`
+      }
       confirmationText={name}
       buttonLabel={`Delete ${service.entity.singular}`}
       buttonColor={consoleColors.dangerSolid}

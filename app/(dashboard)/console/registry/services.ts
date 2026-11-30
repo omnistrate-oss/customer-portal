@@ -280,6 +280,12 @@ const postgresql: ConsoleServiceDefinition = {
         component: CryptoTab,
       },
     ],
+    // Plan version 11.0: hourly automated snapshots kept 7 days, WAL archived to the instance's bucket
+    backups: {
+      periodHours: 1,
+      retentionDays: 7,
+      storageDescription: "Write-ahead logs are archived continuously to this cluster's own object storage bucket.",
+    },
     // Verified on plan version 8.0; the workflow IDs are resolved from the instance by verb
     workflows: {
       listVectorIndexes: CONSOLE_WORKFLOW_VERBS.listVectorIndexes,

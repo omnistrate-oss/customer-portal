@@ -19,6 +19,7 @@ import { Text } from "components/Typography/Typography";
 
 import ConsoleDeleteDialog from "../../../components/ConsoleDeleteDialog";
 import ConsoleRouteState from "../../../components/ConsoleRouteState";
+import BackupsTab from "../../../components/detail/BackupsTab";
 import ConnectionTab, { getEndpointRows } from "../../../components/detail/ConnectionTab";
 import { TabPlaceholder } from "../../../components/detail/ConsoleDetailParts";
 import InstanceLifecycleActions from "../../../components/detail/InstanceLifecycleActions";
@@ -283,7 +284,12 @@ const ConsoleInstancePage = ({
           />
         ))}
 
+      {currentTab === "backups" && !!service.detail.backups && (
+        <BackupsTab service={service} instance={instance} context={context} region={region} />
+      )}
+
       {currentTab === "backups" &&
+        !service.detail.backups &&
         (backupPeriod && details && offering ? (
           <Backup
             // @ts-ignore The shared component's props are not typed
