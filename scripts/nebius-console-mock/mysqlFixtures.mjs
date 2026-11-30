@@ -28,7 +28,7 @@ export const buildMysqlService = (regions, customerUser) => ({
       {
         AutoApproveSubscription: true,
         productTierID: PRODUCT_TIER_ID,
-        productTierName: "MySQL Karpenter",
+        productTierName: "MySQL Hosted",
         productTierURLKey: "mysql-karpenter",
         productTierVersion: "6.0",
         productTierType: "OMNISTRATE_DEDICATED_TENANCY",
@@ -75,7 +75,7 @@ export const buildMysqlService = (regions, customerUser) => ({
     id: SUBSCRIPTION_ID,
     serviceId: SERVICE_ID,
     productTierId: PRODUCT_TIER_ID,
-    productTierName: "MySQL Karpenter",
+    productTierName: "MySQL Hosted",
     serviceName: "MySQL",
     serviceLogoURL: "",
     serviceOrgId: "org-t4jxdhqmcq",

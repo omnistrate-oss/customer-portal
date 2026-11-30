@@ -28,7 +28,7 @@ const record = ({ instance, snapshotId, snapshotType, createdTime, status = "COM
   serviceId: "s-ZPCyCzVQ2b",
   serviceName: "Postgres",
   productTierId: "pt-FIQLLlu67N",
-  productTierName: "Postgres Karpenter",
+  productTierName: "Postgres Hosted",
   productTierVersion: "11.0",
   snapshotMetadata: { ...SECRET_METADATA, backupName: `${snapshotId}-base`, sizeBytes },
   outputParams: [
