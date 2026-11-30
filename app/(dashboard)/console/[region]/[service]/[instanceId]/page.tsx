@@ -25,6 +25,7 @@ import { TabPlaceholder } from "../../../components/detail/ConsoleDetailParts";
 import InstanceLifecycleActions from "../../../components/detail/InstanceLifecycleActions";
 import OverviewTab from "../../../components/detail/OverviewTab";
 import SettingsTab from "../../../components/detail/SettingsTab";
+import SwitchoverAction from "../../../components/detail/SwitchoverAction";
 import ConsoleEmptyState from "../../../components/list/ConsoleEmptyState";
 import { consoleTabSx } from "../../../components/ui/consoleTabStyles";
 import {
@@ -186,6 +187,7 @@ const ConsoleInstancePage = ({
         }
         actions={
           <>
+            <SwitchoverAction service={service} instance={instance} />
             <InstanceLifecycleActions
               service={service}
               instance={instance}

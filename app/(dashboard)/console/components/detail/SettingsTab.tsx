@@ -17,7 +17,7 @@ import { Text } from "components/Typography/Typography";
 
 import { InstanceContext } from "../../hooks/useConsoleService";
 import { ConsoleCheckboxGroup, ConsoleServiceDefinition } from "../../registry/types";
-import { getInstanceName, getResultParams } from "../../utils";
+import { getDeploymentMode, getInstanceName, getResultParams } from "../../utils";
 import ConsoleCheckboxGroupField from "../create/ConsoleCheckboxGroupField";
 import ConsoleParamField from "../create/ConsoleParamField";
 import {
@@ -65,6 +65,15 @@ const SettingsTab: FC<SettingsTabProps> = ({
   const fields = useMemo(
     () =>
       getFieldDescriptors(updateParameters, service).map((field) => {
+        const current = String(resultParams[field.key] ?? "");
+        if (field.transitions && field.options.length) {
+          // Only the values the current one may change to; the current value is always listed
+          const fallback =
+            field.key === service.detail.deploymentModes?.param ? getDeploymentMode(service, resultParams) : "";
+          const from = current || fallback || "";
+          const allowed = field.transitions[from] || [from];
+          return { ...field, confirm: false, options: field.options.filter((option) => allowed.includes(option)) };
+        }
         const onlyIncrease = !!service.create.fields[field.key]?.onlyIncrease;
         if (onlyIncrease && field.widget === "select") {
           // Options are ordered from oldest to newest, so earlier options would be downgrades
@@ -75,12 +84,12 @@ const SettingsTab: FC<SettingsTabProps> = ({
             options: currentIndex > 0 ? field.options.slice(currentIndex) : field.options,
           };
         }
-        const current = Number(resultParams[field.key]);
-        const keepsCurrentAsMinimum = onlyIncrease && !Number.isNaN(current);
+        const currentNumber = Number(resultParams[field.key]);
+        const keepsCurrentAsMinimum = onlyIncrease && !Number.isNaN(currentNumber);
         return {
           ...field,
           confirm: false,
-          min: keepsCurrentAsMinimum ? Math.max(field.min ?? current, current) : field.min,
+          min: keepsCurrentAsMinimum ? Math.max(field.min ?? currentNumber, currentNumber) : field.min,
         };
       }),
     [updateParameters, service, resultParams]
@@ -110,7 +119,10 @@ const SettingsTab: FC<SettingsTabProps> = ({
     () => ({
       requestParams: Object.fromEntries([
         ...fields.map((field): [string, string] => {
-          const current = resultParams[field.key];
+          const current =
+            field.key === service.detail.deploymentModes?.param
+              ? getDeploymentMode(service, resultParams)
+              : resultParams[field.key];
           return [field.key, current === undefined || current === null ? getInitialParamValue(field) : String(current)];
         }),
         ...checkboxGroups.flatMap(({ items }) =>
@@ -118,7 +130,7 @@ const SettingsTab: FC<SettingsTabProps> = ({
         ),
       ]),
     }),
-    [fields, resultParams, checkboxGroups]
+    [fields, resultParams, checkboxGroups, service]
   );
 
   const validationSchema = useMemo(() => yup.object({ requestParams: getParamsValidationSchema(fields) }), [fields]);
@@ -186,17 +198,19 @@ const SettingsTab: FC<SettingsTabProps> = ({
           Parameters
         </Text>
         {orderedFields.length ? (
-          orderedFields.map((field) => (
-            <ConsoleParamField
-              key={field.key}
-              field={field}
-              value={formik.values.requestParams[field.key] ?? ""}
-              error={errors[field.key]}
-              disabled={!!formDisabledReason || updateMutation.isPending}
-              onChange={(value) => formik.setFieldValue(`requestParams.${field.key}`, value)}
-              onBlur={() => formik.setFieldTouched(`requestParams.${field.key}`, true)}
-            />
-          ))
+          orderedFields
+            .filter((field) => !field.visibleWhen || field.visibleWhen(formik.values.requestParams))
+            .map((field) => (
+              <ConsoleParamField
+                key={field.key}
+                field={field}
+                value={formik.values.requestParams[field.key] ?? ""}
+                error={errors[field.key]}
+                disabled={!!formDisabledReason || updateMutation.isPending}
+                onChange={(value) => formik.setFieldValue(`requestParams.${field.key}`, value)}
+                onBlur={() => formik.setFieldTouched(`requestParams.${field.key}`, true)}
+              />
+            ))
         ) : (
           <Text size="small" weight="regular" color={consoleColors.textSecondary} sx={{ mb: "24px" }}>
             This plan has no parameters that can be changed after creation.

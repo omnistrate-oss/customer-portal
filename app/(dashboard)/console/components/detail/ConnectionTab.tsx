@@ -9,7 +9,7 @@ import CopyButton from "components/Button/CopyButton";
 import { Text } from "components/Typography/Typography";
 
 import { ConsoleServiceDefinition } from "../../registry/types";
-import { getResultParams } from "../../utils";
+import { getDeploymentMode, getResultParams } from "../../utils";
 
 import { CellValue, CodeBlock, SimpleTable } from "./ConsoleDetailParts";
 
@@ -64,7 +64,12 @@ type ConnectionTabProps = {
 const ConnectionTab: FC<ConnectionTabProps> = ({ service, instance }) => {
   const connection = service.detail.connection;
   const defaultPort = connection?.defaultPort || 0;
-  const endpoints = getEndpointRows(instance, defaultPort);
+  const mode = getDeploymentMode(service, getResultParams(instance));
+  // The reader endpoint serves reads from standbys only in modes such as ha-readable; in the other
+  // modes it points at the primary, so only the writer is shown
+  const showsReader =
+    !service.detail.deploymentModes || (!!mode && service.detail.deploymentModes.readerEndpointModes.includes(mode));
+  const endpoints = getEndpointRows(instance, defaultPort).filter((row) => showsReader || row.name !== "Reader");
   const resultParams = getResultParams(instance);
   const username = connection?.usernameParam ? String(resultParams[connection.usernameParam] ?? "") : "";
   const database = connection?.databaseParam ? String(resultParams[connection.databaseParam] ?? "") : "";

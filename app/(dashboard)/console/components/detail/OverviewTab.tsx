@@ -10,11 +10,13 @@ import Tooltip from "components/Tooltip/Tooltip";
 import { Text } from "components/Typography/Typography";
 
 import { ConsoleServiceDefinition } from "../../registry/types";
-import { formatDateTime, getInstanceName, getResultParams, REGION_METADATA } from "../../utils";
+import { formatDateTime, getDeploymentMode, getInstanceName, getResultParams, REGION_METADATA } from "../../utils";
 import { getCheckboxGroupItems } from "../create/formModel";
+import { getWorkflowOperation } from "../extensions/workflowRuns";
 import { ConsoleStatusBadge } from "../ui/ConsoleUI";
 
 import { CellValue, PropertyList, PropertyRow, SimpleTable } from "./ConsoleDetailParts";
+import DbInstancesSection from "./DbInstancesSection";
 
 type NodeRow = ResourceInstanceNode;
 
@@ -38,6 +40,8 @@ type OverviewTabProps = {
 
 const OverviewTab: FC<OverviewTabProps> = ({ service, instance, planName, outputParameters, createParameters }) => {
   const resultParams = getResultParams(instance);
+  const modes = service.detail.deploymentModes;
+  const mode = getDeploymentMode(service, resultParams);
   const passwordKeys = new Set(
     createParameters.filter((param) => param.type.toLowerCase() === "password").map((param) => param.key)
   );
@@ -72,6 +76,13 @@ const OverviewTab: FC<OverviewTabProps> = ({ service, instance, planName, output
   ]
     .filter((key) => !HIDDEN_RESULT_KEYS.includes(key) && !passwordKeys.has(key) && !/password|secret|token/i.test(key))
     .filter((key) => !checkboxGroups.some(({ group }) => group.match(key)))
+    // Shown in General, or superseded by the deployment mode
+    .filter(
+      (key) =>
+        key !== modes?.param &&
+        key !== modes?.durabilityParam &&
+        !(modes && service.create.fields[key]?.hiddenWhenParamPresent)
+    )
     // Values the plan failed to render, such as "$tasks.applycluster.resource.status.image"
     .filter((key) => !(typeof resultParams[key] === "string" && (resultParams[key] as string).startsWith("$tasks.")));
 
@@ -81,14 +92,38 @@ const OverviewTab: FC<OverviewTabProps> = ({ service, instance, planName, output
   }));
 
   const region = instance.region || "";
+  // The main resource's named endpoints (writer, reader) are what clients connect to. Its own
+  // networkingType and the platform's helper resources report PUBLIC even when every client
+  // endpoint is private, so they decide only when there are no named endpoints.
+  const hasPublicEndpoint = Object.values(instance.detailedNetworkTopology || {})
+    .filter((topology) => topology.main)
+    .some((topology) => {
+      const named = Object.values(topology.additionalEndpoints || {});
+      return named.length
+        ? named.some((endpoint) => endpoint.networkingType === "PUBLIC")
+        : topology.networkingType === "PUBLIC";
+    });
   const generalRows: PropertyRow[] = [
     { label: "Name", value: getInstanceName(instance, service) },
     { label: "ID", value: instance.id || "-", copyText: instance.id },
     { label: "Status", value: <ConsoleStatusBadge status={instance.status} /> },
     { label: "Region", value: `${REGION_METADATA[region]?.flag || ""} ${region}`.trim() || "-" },
     { label: "Plan", value: planName || "-" },
-    { label: "Network access", value: instance.network_type === "PUBLIC" ? "Public and private" : "Private only" },
-    { label: "High availability", value: instance.highAvailability ? "Yes" : "No" },
+    // Every endpoint is private today; the row follows the endpoints rather than network_type
+    { label: "Network access", value: hasPublicEndpoint ? "Public and private" : "Private" },
+    ...(modes
+      ? [
+          { label: "Deployment mode", value: mode ? modes.labels[mode] || mode : "Not reported" },
+          ...(modes.durabilityParam && mode && modes.haModes.includes(mode)
+            ? [
+                {
+                  label: "Synchronous durability",
+                  value: formatValue(modes.durabilityParam, resultParams[modes.durabilityParam] ?? "required"),
+                },
+              ]
+            : []),
+        ]
+      : [{ label: "High availability", value: instance.highAvailability ? "Yes" : "No" }]),
     { label: "Created", value: formatDateTime(instance.created_at) },
     { label: "Last modified", value: formatDateTime(instance.last_modified_at) },
   ];
@@ -131,37 +166,41 @@ const OverviewTab: FC<OverviewTabProps> = ({ service, instance, planName, output
           )}
         </Box>
       ))}
-      <Box>
-        <Text size="large" weight="semibold" color={consoleColors.textPrimary} sx={{ mb: "4px" }}>
-          Hosts
-        </Text>
-        <SimpleTable<NodeRow>
-          ariaLabel="Hosts"
-          rows={nodes}
-          getRowKey={(node) => node.id || ""}
-          emptyText="Hosts appear here once the cluster is provisioned."
-          columns={[
-            { header: "Host", width: "minmax(0, 2fr)", render: (node) => <CellValue>{node.id}</CellValue> },
-            {
-              header: "Availability zone",
-              render: (node) => <CellValue secondary>{node.availabilityZone || "-"}</CellValue>,
-            },
-            { header: "Status", render: (node) => <ConsoleStatusBadge status={node.status} /> },
-            {
-              header: "Health",
-              render: (node) => (
-                <CellValue secondary>
-                  {node.healthStatus ? node.healthStatus.charAt(0) + node.healthStatus.slice(1).toLowerCase() : "-"}
-                </CellValue>
-              ),
-            },
-            {
-              header: "Disk size",
-              render: (node) => <CellValue secondary>{node.storageSize ? `${node.storageSize} GiB` : "-"}</CellValue>,
-            },
-          ]}
-        />
-      </Box>
+      {getWorkflowOperation(instance, service.detail.workflows?.describeMembers) ? (
+        <DbInstancesSection service={service} instance={instance} />
+      ) : (
+        <Box>
+          <Text size="large" weight="semibold" color={consoleColors.textPrimary} sx={{ mb: "4px" }}>
+            Hosts
+          </Text>
+          <SimpleTable<NodeRow>
+            ariaLabel="Hosts"
+            rows={nodes}
+            getRowKey={(node) => node.id || ""}
+            emptyText="Hosts appear here once the cluster is provisioned."
+            columns={[
+              { header: "Host", width: "minmax(0, 2fr)", render: (node) => <CellValue>{node.id}</CellValue> },
+              {
+                header: "Availability zone",
+                render: (node) => <CellValue secondary>{node.availabilityZone || "-"}</CellValue>,
+              },
+              { header: "Status", render: (node) => <ConsoleStatusBadge status={node.status} /> },
+              {
+                header: "Health",
+                render: (node) => (
+                  <CellValue secondary>
+                    {node.healthStatus ? node.healthStatus.charAt(0) + node.healthStatus.slice(1).toLowerCase() : "-"}
+                  </CellValue>
+                ),
+              },
+              {
+                header: "Disk size",
+                render: (node) => <CellValue secondary>{node.storageSize ? `${node.storageSize} GiB` : "-"}</CellValue>,
+              },
+            ]}
+          />
+        </Box>
+      )}
     </Box>
   );
 };

@@ -8,6 +8,7 @@ import {
   ConsoleCheckboxGroup,
   ConsoleFieldWidget,
   ConsoleFormSection,
+  ConsoleOptionCard,
   ConsoleServiceDefinition,
 } from "../../registry/types";
 import { CONSOLE_CLOUD_PROVIDER } from "../../utils";
@@ -29,6 +30,9 @@ export type ConsoleFieldDescriptor = {
   regex?: string;
   confirm: boolean;
   defaultValue?: string;
+  optionCards?: Record<string, ConsoleOptionCard>;
+  visibleWhen?: (values: Record<string, string>) => boolean;
+  transitions?: Record<string, string[]>;
 };
 
 const NUMERIC_TYPES = ["number", "float64", "int", "int64", "integer"];
@@ -73,6 +77,11 @@ export const getFieldDescriptors = (
     .filter((param) => !REQUEST_PARAMS_FIELDS_TO_FILTER.includes(param.key))
     .filter((param) => !["cloud_provider_account_config_id", "network_type"].includes(param.key))
     .filter((param) => !belongsToCheckboxGroup(param.key, service))
+    .filter((param) => {
+      // A parameter superseded by another one that the offering has, such as memberCount by deploymentMode
+      const supersededBy = service.create.fields[param.key]?.hiddenWhenParamPresent;
+      return !supersededBy || !params.some((other) => other.key === supersededBy);
+    })
     .map((param) => {
       const override = service.create.fields[param.key] || {};
       const apiOptions = getOptions(param);
@@ -102,6 +111,9 @@ export const getFieldDescriptors = (
         regex: param.regex,
         confirm: !!override.confirm,
         defaultValue: param.defaultValue,
+        optionCards: override.optionCards,
+        visibleWhen: override.visibleWhen,
+        transitions: override.transitions,
       };
     });
 
@@ -137,7 +149,7 @@ export const groupFields = (fields: ConsoleFieldDescriptor[], sections: ConsoleF
 
 export const getInitialParamValue = (field: ConsoleFieldDescriptor): string => {
   if (field.defaultValue !== undefined && field.defaultValue !== null) return String(field.defaultValue);
-  if (field.widget === "select" && field.options.length) return field.options[0];
+  if ((field.widget === "select" || field.widget === "cards") && field.options.length) return field.options[0];
   if (field.widget === "segmented" && field.segmentOptions.length) return String(field.segmentOptions[0]);
   return "";
 };

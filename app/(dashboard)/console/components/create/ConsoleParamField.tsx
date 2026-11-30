@@ -114,6 +114,70 @@ export const SegmentedControl: FC<SegmentedControlProps> = ({
   );
 };
 
+type OptionCardsProps = {
+  name: string;
+  labelledBy: string;
+  field: ConsoleFieldDescriptor;
+  value: string;
+  disabled?: boolean;
+  onChange: (value: string) => void;
+};
+
+/** Selectable cards, one per option, each with a title and detail lines. */
+export const OptionCards: FC<OptionCardsProps> = ({ name, labelledBy, field, value, disabled, onChange }) => (
+  <Box
+    role="radiogroup"
+    aria-labelledby={labelledBy}
+    sx={{
+      display: "grid",
+      gridTemplateColumns: `repeat(${Math.min(field.options.length, 3)}, minmax(0, 1fr))`,
+      gap: "8px",
+    }}
+    data-testid={`cards-${name}`}
+  >
+    {field.options.map((option) => {
+      const card = field.optionCards?.[option];
+      const isSelected = option === value;
+      return (
+        <Box
+          key={option}
+          component="label"
+          sx={{
+            display: "block",
+            padding: "10px 12px",
+            borderRadius: "8px",
+            cursor: disabled ? "default" : "pointer",
+            border: `1px solid ${consoleColors.inputBorder}`,
+            backgroundColor: isSelected ? "var(--console-primary-tint)" : consoleColors.surface,
+            boxShadow: isSelected ? "inset 0 0 0 1px var(--console-primary)" : "none",
+            opacity: disabled && !isSelected ? 0.6 : 1,
+          }}
+          data-testid={`card-${name}-${option}`}
+        >
+          <Box
+            component="input"
+            type="radio"
+            name={name}
+            value={option}
+            checked={isSelected}
+            disabled={disabled}
+            onChange={() => onChange(option)}
+            sx={{ position: "absolute", opacity: 0, pointerEvents: "none" }}
+          />
+          <Text size="small" weight="semibold" color={isSelected ? consoleColors.link : consoleColors.textPrimary}>
+            {card?.title || field.optionLabels[option] || option}
+          </Text>
+          {(card?.lines || []).map((line) => (
+            <Text key={line} size="xsmall" weight="regular" color={consoleColors.textSecondary} sx={{ mt: "2px" }}>
+              {line}
+            </Text>
+          ))}
+        </Box>
+      );
+    })}
+  </Box>
+);
+
 type ConsoleParamFieldProps = {
   field: ConsoleFieldDescriptor;
   value: string;
@@ -143,7 +207,18 @@ const ConsoleParamField: FC<ConsoleParamFieldProps> = ({
   const helpText = field.description;
 
   let control: ReactNode;
-  if (field.widget === "segmented" && field.segmentOptions.length) {
+  if (field.widget === "cards" && field.options.length) {
+    control = (
+      <OptionCards
+        name={field.key}
+        labelledBy={labelId}
+        field={field}
+        value={value}
+        disabled={disabled}
+        onChange={onChange}
+      />
+    );
+  } else if (field.widget === "segmented" && field.segmentOptions.length) {
     control = (
       <SegmentedControl
         name={field.key}
@@ -234,7 +309,7 @@ const ConsoleParamField: FC<ConsoleParamFieldProps> = ({
   return (
     <Box sx={{ mb: "24px" }} data-testid={`console-field-${field.key}`}>
       <ConsoleFieldLabel
-        htmlFor={field.widget === "segmented" ? undefined : inputId}
+        htmlFor={field.widget === "segmented" || field.widget === "cards" ? undefined : inputId}
         id={labelId}
         required={field.required}
       >

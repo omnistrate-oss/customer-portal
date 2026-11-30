@@ -101,7 +101,8 @@ const ConsoleResourceTable: FC<ConsoleResourceTableProps> = ({
           </Tooltip>
         );
       case "param": {
-        const value = getResultParams(instance)[column.paramKey];
+        const params = getResultParams(instance);
+        const value = column.getValue ? column.getValue(params) : params[column.paramKey];
         const display = column.format
           ? column.format(value)
           : value === undefined || value === null || value === ""

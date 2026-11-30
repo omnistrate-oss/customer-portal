@@ -133,3 +133,14 @@ export const generateInstanceName = (prefix: string): string => {
   const pick = (list: string[]) => list[Math.floor(Math.random() * list.length)];
   return `${prefix}-${pick(ADJECTIVES)}-${pick(NOUNS)}-${Math.floor(Math.random() * 9) + 1}`;
 };
+
+/**
+ * The deployment mode of an instance: the deploymentMode result parameter, or for instances
+ * created before the plan had it, the service's legacy mapping. Undefined when unknown.
+ */
+export const getDeploymentMode = (service: ConsoleServiceDefinition, params: Record<string, unknown>) => {
+  const config = service.detail.deploymentModes;
+  if (!config) return undefined;
+  const value = params[config.param];
+  return typeof value === "string" && value ? value : config.legacyMode(params);
+};

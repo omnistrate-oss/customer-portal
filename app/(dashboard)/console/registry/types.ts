@@ -33,9 +33,14 @@ export type ConsoleListColumn =
       paramKey: string;
       /** Formats the raw value; the default renders it as text */
       format?: (value: unknown) => string;
+      /** Derives the value from all result parameters instead of reading paramKey */
+      getValue?: (params: Record<string, unknown>) => unknown;
     };
 
-export type ConsoleFieldWidget = "text" | "number" | "select" | "segmented" | "password";
+export type ConsoleFieldWidget = "text" | "number" | "select" | "segmented" | "password" | "cards";
+
+/** Content of one option in a "cards" widget */
+export type ConsoleOptionCard = { title: string; lines: string[] };
 
 export type ConsoleFieldOverride = {
   label?: string;
@@ -55,6 +60,17 @@ export type ConsoleFieldOverride = {
   options?: string[];
   /** Asks for the value twice and checks that both entries match */
   confirm?: boolean;
+  /** Title and detail lines per option value, for the "cards" widget */
+  optionCards?: Record<string, ConsoleOptionCard>;
+  /** Shows the field only when this holds for the current form values */
+  visibleWhen?: (values: Record<string, string>) => boolean;
+  /** Hides the field when the offering also has this parameter, which supersedes it */
+  hiddenWhenParamPresent?: string;
+  /**
+   * In settings, the values each current value may change to (the current value included).
+   * A value with no other target is shown but cannot be changed.
+   */
+  transitions?: Record<string, string[]>;
   /**
    * In settings, the value cannot go below the current value, for example disk size. For a
    * select, options listed before the current one are hidden, which suits version upgrades.
@@ -165,6 +181,20 @@ export type ConsoleServiceDefinition = {
      * Values from the instance's backup status take precedence over these defaults.
      */
     backups?: { periodHours: number; retentionDays: number; storageDescription?: string };
+    /**
+     * Deployment modes, such as single, HA with a standby, and HA with readable standbys. The
+     * overview shows the mode, the connection tab shows the reader endpoint only in modes that
+     * serve reads from it, and switchover is offered only in HA modes. Instances created before
+     * the plan had the parameter get their mode from `legacyMode`.
+     */
+    deploymentModes?: {
+      param: string;
+      labels: Record<string, string>;
+      haModes: string[];
+      readerEndpointModes: string[];
+      legacyMode: (params: Record<string, unknown>) => string | undefined;
+      durabilityParam?: string;
+    };
     /** Custom workflow verbs that tabs run, by purpose */
     workflows?: Record<string, string>;
   };

@@ -208,11 +208,15 @@ const ConsoleCreatePage = ({ params }: { params: Promise<{ region: string; servi
     </Box>
   ));
 
+  const isVisible = (field: (typeof fields)[number]) =>
+    !field.visibleWhen || field.visibleWhen(formik.values.requestParams);
+
   const summaryRows: { label: string; value: string }[] = [
     { label: "Region", value: `${REGION_METADATA[region]?.flag || ""} ${region}`.trim() },
     { label: "Plan", value: offering?.productTierName || "-" },
     ...fields
-      .filter((field) => field.widget === "select" || field.widget === "segmented" || field.unit)
+      .filter(isVisible)
+      .filter((field) => ["select", "segmented", "cards"].includes(field.widget) || field.unit)
       .map((field) => {
         const raw = formik.values.requestParams[field.key] || "";
         const display = field.optionLabels[raw] || raw;
@@ -301,19 +305,21 @@ const ConsoleCreatePage = ({ params }: { params: Promise<{ region: string; servi
             <LoadingSpinner />
           ) : (
             groups.map((group, index) => {
-              const content = group.fields.map((field) => (
-                <ConsoleParamField
-                  key={field.key}
-                  field={field}
-                  value={formik.values.requestParams[field.key] ?? ""}
-                  confirmValue={formik.values.requestParams[confirmKey(field.key)] ?? ""}
-                  error={showError(field.key)}
-                  confirmError={showError(confirmKey(field.key))}
-                  onChange={(value) => formik.setFieldValue(`requestParams.${field.key}`, value)}
-                  onConfirmChange={(value) => formik.setFieldValue(`requestParams.${confirmKey(field.key)}`, value)}
-                  onBlur={() => formik.setFieldTouched(`requestParams.${field.key}`, true)}
-                />
-              ));
+              const content = group.fields
+                .filter(isVisible)
+                .map((field) => (
+                  <ConsoleParamField
+                    key={field.key}
+                    field={field}
+                    value={formik.values.requestParams[field.key] ?? ""}
+                    confirmValue={formik.values.requestParams[confirmKey(field.key)] ?? ""}
+                    error={showError(field.key)}
+                    confirmError={showError(confirmKey(field.key))}
+                    onChange={(value) => formik.setFieldValue(`requestParams.${field.key}`, value)}
+                    onConfirmChange={(value) => formik.setFieldValue(`requestParams.${confirmKey(field.key)}`, value)}
+                    onBlur={() => formik.setFieldTouched(`requestParams.${field.key}`, true)}
+                  />
+                ));
 
               if (group.collapsible) {
                 return (

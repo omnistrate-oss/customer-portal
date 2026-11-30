@@ -5,6 +5,9 @@
 export const CONSOLE_WORKFLOW_VERBS = {
   listVectorIndexes: "VECTORLISTINDEXES",
   createVectorIndex: "VECTORCREATEINDEX",
+  // Deployment modes contract (omnistrate/nebius-poc#10): workflow keys describeMembers and switchover
+  describeMembers: "DESCRIBEMEMBERS",
+  switchover: "SWITCHOVER",
 } as const;
 
 export const CONSOLE_WORKFLOW_VERB_LIST: string[] = Object.values(CONSOLE_WORKFLOW_VERBS);

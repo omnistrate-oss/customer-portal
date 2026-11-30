@@ -42,6 +42,8 @@ export type WorkflowRun = {
   rows?: VectorIndexRow[];
   createdIndex?: CreatedVectorIndex;
   error?: string;
+  /** The parsed result JSON of a successful run, for consumers with their own result shape */
+  result?: Record<string, unknown>;
 };
 
 export type WorkflowOperation = {
@@ -94,6 +96,7 @@ export const toWorkflowRun = (run: ConsoleWorkflowRunResponse): WorkflowRun => {
 
   // The SQL can fail inside a run that the platform reports as successful
   if (text(result?.error)) return { ...base, status: "FAILED", error: text(result?.error) };
+  if (!Array.isArray(result?.rows) && !text(result?.index)) return { ...base, status: "SUCCEEDED", result };
 
   if (Array.isArray(result?.rows)) {
     const rows = (result.rows as Record<string, unknown>[]).map((row) => ({
