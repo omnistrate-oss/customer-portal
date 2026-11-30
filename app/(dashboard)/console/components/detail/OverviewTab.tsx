@@ -71,7 +71,9 @@ const OverviewTab: FC<OverviewTabProps> = ({ service, instance, planName, output
       .sort(),
   ]
     .filter((key) => !HIDDEN_RESULT_KEYS.includes(key) && !passwordKeys.has(key) && !/password|secret|token/i.test(key))
-    .filter((key) => !checkboxGroups.some(({ group }) => group.match(key)));
+    .filter((key) => !checkboxGroups.some(({ group }) => group.match(key)))
+    // Values the plan failed to render, such as "$tasks.applycluster.resource.status.image"
+    .filter((key) => !(typeof resultParams[key] === "string" && (resultParams[key] as string).startsWith("$tasks.")));
 
   const configurationRows: PropertyRow[] = orderedKeys.map((key) => ({
     label: labelFor(key),

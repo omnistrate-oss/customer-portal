@@ -1,12 +1,14 @@
+import { useQuery } from "@tanstack/react-query";
+
+import { getConsoleWorkflowRuns } from "src/api/consoleWorkflowRuns";
+import type { ConsoleWorkflowRunResponse } from "src/constants/consoleWorkflows";
 import { ResourceInstance } from "src/types/resourceInstance";
 import { InputParameter } from "src/types/serviceOffering";
 
 /**
- * Custom workflow runs as the console reads them.
- *
- * PROVISIONAL: the live workflows and their output format are still being verified. Until
- * then the console reads runs from a `workflowExecutions` array on the described instance,
- * which the local mock provides. When the live contract is known, change only this file.
+ * Custom workflow runs as the console shows them. Runs and their outputs come from the
+ * portal's /api/console-workflow-runs route, which reads the provider fleet API after an
+ * ownership check. Workflow outputs are { phase, result }, where result is a JSON string.
  */
 export type WorkflowRunStatus = "PENDING" | "RUNNING" | "SUCCEEDED" | "FAILED";
 
@@ -14,21 +16,32 @@ export type VectorIndexRow = {
   schema: string;
   table: string;
   column: string;
-  dimensions: number;
+  type: string;
   indexName: string | null;
   indexMethod: string | null;
   indexSize: string | null;
 };
 
+export type CreatedVectorIndex = {
+  indexName: string;
+  schema?: string;
+  table?: string;
+  column?: string;
+  method?: string;
+  distance?: string;
+  indexSize?: string;
+  durationMs?: number;
+};
+
 export type WorkflowRun = {
-  workflowExecutionId: string;
-  workflowId: string;
+  executionId: string;
   verb: string;
   status: WorkflowRunStatus;
-  requestParams: Record<string, unknown>;
-  startedAt: string;
+  startedAt?: string;
   finishedAt?: string;
-  output?: { rows?: VectorIndexRow[]; indexName?: string; buildTime?: string; error?: string };
+  rows?: VectorIndexRow[];
+  createdIndex?: CreatedVectorIndex;
+  error?: string;
 };
 
 export type WorkflowOperation = {
@@ -47,15 +60,90 @@ export const getWorkflowOperation = (instance: ResourceInstance | undefined, ver
       )
     : undefined;
 
-export const getWorkflowRuns = (instance: ResourceInstance | undefined, workflowIds: string[]): WorkflowRun[] => {
-  const runs = ((instance as { workflowExecutions?: WorkflowRun[] } | undefined)?.workflowExecutions || []).filter(
-    (run) => workflowIds.includes(run.workflowId)
-  );
-  return [...runs].sort((a, b) => new Date(b.startedAt).getTime() - new Date(a.startedAt).getTime());
+const FAILED_STATUSES = ["FAILED", "FAILURE", "ERROR", "CANCELLED", "CANCELED", "TIMEOUT", "TIMED_OUT", "ABORTED"];
+const PENDING_STATUSES = ["PENDING", "QUEUED", "SCHEDULED", "CREATED"];
+
+const parseResult = (outputs: ConsoleWorkflowRunResponse["outputs"]): Record<string, unknown> | undefined => {
+  if (!outputs?.result) return undefined;
+  try {
+    const parsed: unknown = JSON.parse(outputs.result);
+    return parsed && typeof parsed === "object" ? (parsed as Record<string, unknown>) : undefined;
+  } catch {
+    return undefined;
+  }
+};
+
+const text = (value: unknown) => (typeof value === "string" && value ? value : undefined);
+
+/** Turns a run from the portal route into the console's shape, reading the JSON result. */
+export const toWorkflowRun = (run: ConsoleWorkflowRunResponse): WorkflowRun => {
+  const status = run.status.toUpperCase();
+  const result = parseResult(run.outputs);
+  const base = {
+    executionId: run.executionId,
+    verb: run.verb,
+    startedAt: run.startTime,
+    finishedAt: run.endTime,
+  };
+
+  if (PENDING_STATUSES.includes(status)) return { ...base, status: "PENDING" };
+  if (FAILED_STATUSES.includes(status)) {
+    return { ...base, status: "FAILED", error: text(result?.error) || "The workflow failed." };
+  }
+  if (status !== "SUCCESS" && status !== "SUCCEEDED" && status !== "COMPLETED") return { ...base, status: "RUNNING" };
+
+  // The SQL can fail inside a run that the platform reports as successful
+  if (text(result?.error)) return { ...base, status: "FAILED", error: text(result?.error) };
+
+  if (Array.isArray(result?.rows)) {
+    const rows = (result.rows as Record<string, unknown>[]).map((row) => ({
+      schema: text(row.schema) || "",
+      table: text(row.table) || "",
+      column: text(row.column) || "",
+      type: text(row.type) || "",
+      indexName: text(row.index) || null,
+      indexMethod: text(row.method) || null,
+      indexSize: text(row.index_size) || null,
+    }));
+    return { ...base, status: "SUCCEEDED", rows };
+  }
+
+  if (text(result?.index)) {
+    return {
+      ...base,
+      status: "SUCCEEDED",
+      createdIndex: {
+        indexName: text(result?.index) as string,
+        schema: text(result?.schema),
+        table: text(result?.table),
+        column: text(result?.column),
+        method: text(result?.method),
+        distance: text(result?.distance),
+        indexSize: text(result?.index_size),
+        durationMs: typeof result?.duration_ms === "number" ? result.duration_ms : undefined,
+      },
+    };
+  }
+
+  return { ...base, status: "SUCCEEDED" };
 };
 
 export const isRunActive = (run: WorkflowRun) => run.status === "PENDING" || run.status === "RUNNING";
 
-/** Whether the backend reports runs on the instance. The live API does not do this yet. */
-export const supportsRunTracking = (instance: ResourceInstance | undefined) =>
-  Array.isArray((instance as { workflowExecutions?: unknown } | undefined)?.workflowExecutions);
+const POLL_INTERVAL_MS = 4000;
+
+/**
+ * Loads the console's workflow runs for an instance, newest first. It polls while a run is
+ * active, or while `awaitingExecutionId` names a run that has not appeared yet.
+ */
+export const useWorkflowRuns = (instanceId: string | undefined, enabled: boolean, awaitingExecutionId?: string) =>
+  useQuery({
+    queryKey: ["console-workflow-runs", instanceId],
+    queryFn: async () => (await getConsoleWorkflowRuns(instanceId as string)).map(toWorkflowRun),
+    enabled: enabled && !!instanceId,
+    refetchInterval: (query) => {
+      const runs = query.state.data || [];
+      const waiting = !!awaitingExecutionId && !runs.some((run) => run.executionId === awaitingExecutionId);
+      return waiting || runs.some(isRunActive) ? POLL_INTERVAL_MS : false;
+    },
+  });

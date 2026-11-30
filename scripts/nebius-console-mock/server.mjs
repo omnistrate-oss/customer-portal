@@ -67,9 +67,8 @@ const rebuild = (instance, overrides) =>
 
 const randomId = () => Math.random().toString(36).slice(2, 11);
 
-// Custom workflow runs and the vector columns they report, per instance. Runs are attached to
-// the instance in describe and list responses as `workflowExecutions`, which is the provisional
-// shape the console reads until the live workflow contract is confirmed.
+// Custom workflow runs and the vector columns they report, per instance. Runs are served by
+// the fleet workflow-executions endpoints in the shape the provider API returns.
 const workflowRuns = new Map();
 const vectorColumns = new Map([
   [
@@ -79,78 +78,106 @@ const vectorColumns = new Map([
         schema: "public",
         table: "documents",
         column: "embedding",
-        dimensions: 1536,
-        indexes: [{ indexName: "documents_embedding_hnsw_idx", indexMethod: "hnsw", indexSize: "48 MB" }],
+        type: "vector(1536)",
+        indexes: [{ index: "documents_embedding_hnsw_idx", method: "hnsw", index_size: "48 MB" }],
       },
-      { schema: "public", table: "products", column: "image_embedding", dimensions: 512, indexes: [] },
+      { schema: "public", table: "products", column: "image_embedding", type: "vector(512)", indexes: [] },
+      { schema: "public", table: "products", column: "sku", type: "bigint", indexes: [], notVector: true },
     ],
   ],
 ]);
 
-const decorate = (instance) => ({ ...instance, workflowExecutions: workflowRuns.get(instance.id) || [] });
-
 const vectorRows = (instanceId) =>
-  (vectorColumns.get(instanceId) || []).flatMap((column) =>
-    column.indexes.length
-      ? column.indexes.map((index) => ({
-          schema: column.schema,
-          table: column.table,
-          column: column.column,
-          dimensions: column.dimensions,
-          ...index,
-        }))
-      : [
-          {
+  (vectorColumns.get(instanceId) || [])
+    .filter((column) => !column.notVector)
+    .flatMap((column) =>
+      column.indexes.length
+        ? column.indexes.map((index) => ({
             schema: column.schema,
             table: column.table,
             column: column.column,
-            dimensions: column.dimensions,
-            indexName: null,
-            indexMethod: null,
-            indexSize: null,
-          },
-        ]
-  );
+            type: column.type,
+            ...index,
+          }))
+        : [
+            {
+              schema: column.schema,
+              table: column.table,
+              column: column.column,
+              type: column.type,
+              index: null,
+              method: null,
+              index_size: null,
+            },
+          ]
+    )
+    .slice(0, 25);
+
+const succeed = (run, result) => {
+  run.status = "SUCCESS";
+  run.outputs = { phase: "Succeeded", result: JSON.stringify(result) };
+};
 
 const runWorkflow = (instance, workflow, requestParams) => {
   const run = {
-    workflowExecutionId: `wfe-${randomId()}`,
+    executionId: `custom-workflow-${workflow.verb.toLowerCase()}-${instance.id}-${Date.now()}${randomId().slice(0, 4)}`,
     workflowId: workflow.id,
+    instanceId: instance.id,
     verb: workflow.verb,
     status: "PENDING",
-    requestParams,
-    startedAt: new Date().toISOString(),
+    outputs: null,
+    startTime: new Date().toISOString(),
   };
   workflowRuns.set(instance.id, [run, ...(workflowRuns.get(instance.id) || [])]);
-  const durationMs = workflow.verb === "LISTVECTORINDEXES" ? 20000 : 30000 + Math.floor(Math.random() * 15000);
+  const missing = (workflow.apiParameters || []).filter((p) => requestParams[p.key] === undefined).map((p) => p.key);
   setTimeout(() => {
     run.status = "RUNNING";
-  }, 3000);
+  }, 2000);
   setTimeout(() => {
-    run.finishedAt = new Date().toISOString();
-    if (workflow.verb === "LISTVECTORINDEXES") {
-      run.status = "SUCCEEDED";
-      run.output = { rows: vectorRows(instance.id) };
+    run.endTime = new Date().toISOString();
+    if (missing.length) {
+      // The platform fails runs whose inputs were omitted instead of applying defaults
+      run.status = "FAILED";
+      run.outputs = null;
+      return;
+    }
+    if (workflow.verb === "VECTORLISTINDEXES") {
+      succeed(run, { rows: vectorRows(instance.id) });
       return;
     }
     const columns = vectorColumns.get(instance.id) || [];
     const target = columns.find(
-      (column) => column.table === requestParams.table && column.column === requestParams.column
+      (column) =>
+        column.schema === requestParams.schemaName &&
+        column.table === requestParams.tableName &&
+        column.column === requestParams.columnName
     );
+    const opsClass = { l2: "vector_l2_ops", cosine: "vector_cosine_ops", inner_product: "vector_ip_ops" }[
+      requestParams.distance
+    ];
     if (!target) {
-      run.status = "FAILED";
-      run.output = {
-        error: `column "${requestParams.column}" of relation "${requestParams.table}" is not a vector column`,
-      };
+      succeed(run, { error: `ERROR:  column "${requestParams.columnName}" does not exist` });
+      return;
+    }
+    if (target.notVector) {
+      succeed(run, { error: `SET ERROR:  operator class "${opsClass}" does not accept data type ${target.type}` });
       return;
     }
     const method = requestParams.method === "ivfflat" ? "ivfflat" : "hnsw";
-    const indexName = `${target.table}_${target.column}_${method}_${requestParams.distance || "l2"}_idx`;
-    const buildSeconds = Math.round((durationMs / 1000 - 4) * 10) / 10;
-    target.indexes.push({ indexName, indexMethod: method, indexSize: method === "hnsw" ? "21 MB" : "9 MB" });
-    run.status = "SUCCEEDED";
-    run.output = { indexName, buildTime: `${buildSeconds} s` };
-  }, durationMs);
+    const index = `${target.table}_${target.column}_${method}_${requestParams.distance}_idx`;
+    const indexSize = method === "hnsw" ? "21 MB" : "9 MB";
+    target.indexes.push({ index, method, index_size: indexSize });
+    succeed(run, {
+      index,
+      schema: target.schema,
+      table: target.table,
+      column: target.column,
+      method,
+      distance: requestParams.distance,
+      index_size: indexSize,
+      duration_ms: 4180 + Math.floor(Math.random() * 2000),
+    });
+  }, 11500);
   return run;
 };
 
@@ -202,12 +229,16 @@ const routes = [
   [
     "GET",
     `${PREFIX}/auth/session`,
-    () => ({ organizationID: providerUser.orgId, serviceProviderID: providerUser.orgId }),
+    // validateUserToken compares the session organization with the signed-in user's org
+    (req) => {
+      const orgId = tokenSubject(req) === "provider" ? providerUser.orgId : customerUser.orgId;
+      return { organizationID: orgId, serviceProviderID: orgId };
+    },
   ],
   ["GET", `${PREFIX}/service-offering`, () => serviceOfferings],
   ["GET", `${PREFIX}/subscription`, () => subscriptions],
   ["GET", `${PREFIX}/subscription/request`, () => ({ subscriptionRequests: [] })],
-  ["GET", `${PREFIX}/resource-instance`, () => ({ resourceInstances: instances.map(decorate) })],
+  ["GET", `${PREFIX}/resource-instance`, () => ({ resourceInstances: instances })],
   ["GET", `${PREFIX}/resource-instance/billing-status`, () => billingStatus],
   ["GET", `${PREFIX}/resource-instance/billing-details`, () => billingDetails],
   ["GET", `${PREFIX}/resource-instance/usage`, () => buildCurrentUsage()],
@@ -247,6 +278,32 @@ const server = http.createServer(async (req, res) => {
   if (snapshotMatch && method === "GET") {
     const instance = instances.find((i) => i.id === snapshotMatch[1]);
     return send(res, 200, { snapshots: instance ? buildSnapshots(instance) : [] });
+  }
+
+  // Provider fleet API: workflow executions of an instance, newest first, or one execution
+  const fleetListMatch = path.match(
+    new RegExp(`^${PREFIX}/fleet/service/[^/]+/environment/[^/]+/resource-instance/([^/]+)/workflow-executions$`)
+  );
+  if (fleetListMatch && method === "GET") {
+    return send(res, 200, { executions: workflowRuns.get(fleetListMatch[1]) || [] });
+  }
+  const fleetOneMatch = path.match(
+    new RegExp(`^${PREFIX}/fleet/service/[^/]+/environment/[^/]+/workflow-executions/([^/]+)$`)
+  );
+  if (fleetOneMatch && method === "GET") {
+    const execution = [...workflowRuns.values()].flat().find((run) => run.executionId === fleetOneMatch[1]);
+    return execution ? send(res, 200, { execution }) : send(res, 404, { message: "Execution not found" });
+  }
+
+  const subscriptionMatch = path.match(new RegExp(`^${PREFIX}/subscription/([^/]+)$`));
+  if (subscriptionMatch && method === "GET" && subscriptionMatch[1] !== "request") {
+    const subscription = subscriptions.subscriptions.find((item) => item.id === subscriptionMatch[1]);
+    return subscription ? send(res, 200, subscription) : send(res, 404, { message: "Subscription not found" });
+  }
+  const serviceMatch = path.match(new RegExp(`^${PREFIX}/service-offering/([^/]+)$`));
+  if (serviceMatch && method === "GET") {
+    const service = serviceOfferings.services.find((item) => item.serviceId === serviceMatch[1]);
+    return service ? send(res, 200, service) : send(res, 404, { message: "Service not found" });
   }
 
   const workflowMatch = path.match(
@@ -301,7 +358,7 @@ const server = http.createServer(async (req, res) => {
     }
     const instance = instances.find((i) => i.id === id);
     if (!instance) return send(res, 404, { message: "Instance not found" });
-    if (method === "GET") return send(res, 200, decorate(instance));
+    if (method === "GET") return send(res, 200, instance);
     if (method === "DELETE") {
       instance.status = "DELETING";
       setTimeout(() => {

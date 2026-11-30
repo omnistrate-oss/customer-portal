@@ -1,4 +1,5 @@
 import DatabaseIcon from "src/components/Icons/Database/DatabaseIcon";
+import { CONSOLE_WORKFLOW_VERBS } from "src/constants/consoleWorkflows";
 
 import { describeFromDescription } from "../components/create/formModel";
 import CryptoTab from "../components/extensions/CryptoTab";
@@ -279,8 +280,11 @@ const postgresql: ConsoleServiceDefinition = {
         component: CryptoTab,
       },
     ],
-    // Provisional verbs; the live workflow contract is pending
-    workflows: { listVectorIndexes: "LISTVECTORINDEXES", createVectorIndex: "CREATEVECTORINDEX" },
+    // Verified on plan version 8.0; the workflow IDs are resolved from the instance by verb
+    workflows: {
+      listVectorIndexes: CONSOLE_WORKFLOW_VERBS.listVectorIndexes,
+      createVectorIndex: CONSOLE_WORKFLOW_VERBS.createVectorIndex,
+    },
     connection: {
       scheme: "postgresql",
       defaultPort: 5432,

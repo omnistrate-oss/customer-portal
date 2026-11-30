@@ -1,0 +1,20 @@
+/**
+ * Custom workflow verbs that the console layout runs and reads. The portal server returns
+ * workflow runs only for these verbs, and the console registry refers to them by purpose.
+ */
+export const CONSOLE_WORKFLOW_VERBS = {
+  listVectorIndexes: "VECTORLISTINDEXES",
+  createVectorIndex: "VECTORCREATEINDEX",
+} as const;
+
+export const CONSOLE_WORKFLOW_VERB_LIST: string[] = Object.values(CONSOLE_WORKFLOW_VERBS);
+
+/** A workflow run as the portal server returns it to the console */
+export type ConsoleWorkflowRunResponse = {
+  executionId: string;
+  verb: string;
+  status: string;
+  outputs: { phase?: string; result?: string } | null;
+  startTime?: string;
+  endTime?: string;
+};

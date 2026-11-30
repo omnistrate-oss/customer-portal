@@ -1,7 +1,6 @@
 "use client";
 
-import { FC, useEffect, useState } from "react";
-import Link from "next/link";
+import { FC, useState } from "react";
 import { Box, Stack } from "@mui/material";
 import { useFormik } from "formik";
 import * as yup from "yup";
@@ -9,7 +8,6 @@ import * as yup from "yup";
 import { $api } from "src/api/query";
 import useSnackbar from "src/hooks/useSnackbar";
 import { consoleColors } from "src/themeConfig";
-import { getEventsRoute } from "src/utils/routes";
 import MenuItem from "components/FormElementsv2/MenuItem/MenuItem";
 import Select from "components/FormElementsv2/Select/Select";
 import TextField from "components/FormElementsv2/TextField/TextField";
@@ -25,15 +23,12 @@ import { ConsoleButton, ConsoleCard } from "../ui/ConsoleUI";
 
 import {
   getWorkflowOperation,
-  getWorkflowRuns,
   isRunActive,
-  supportsRunTracking,
+  useWorkflowRuns,
   VectorIndexRow,
   WorkflowRun,
   WorkflowRunStatus,
 } from "./workflowRuns";
-
-const POLL_INTERVAL_MS = 5000;
 
 const DISTANCE_LABELS: Record<string, string> = {
   l2: "L2 distance (<->)",
@@ -86,7 +81,7 @@ const VectorIndexTable: FC<{ rows: VectorIndexRow[]; onIndex?: (row: VectorIndex
         width: "minmax(0, 1.6fr)",
         render: (row) => <CellValue mono>{`${row.schema}.${row.table}.${row.column}`}</CellValue>,
       },
-      { header: "Dimensions", width: "100px", render: (row) => <CellValue>{row.dimensions}</CellValue> },
+      { header: "Type", width: "120px", render: (row) => <CellValue mono>{row.type || "-"}</CellValue> },
       {
         header: "Index",
         width: "minmax(0, 1.6fr)",
@@ -119,93 +114,84 @@ const VectorIndexTable: FC<{ rows: VectorIndexRow[]; onIndex?: (row: VectorIndex
 );
 
 type CreateIndexValues = {
-  table: string;
-  column: string;
+  schemaName: string;
+  tableName: string;
+  columnName: string;
   method: string;
   distance: string;
-  m: string;
-  efConstruction: string;
-  lists: string;
+  hnswM: string;
+  hnswEfConstruction: string;
+  ivfflatLists: string;
 };
 
-const positiveInteger = (label: string) =>
+// The platform does not apply workflow defaults for omitted inputs, so every input is always sent
+const CREATE_INDEX_DEFAULTS: CreateIndexValues = {
+  schemaName: "public",
+  tableName: "",
+  columnName: "",
+  method: "hnsw",
+  distance: "cosine",
+  hnswM: "16",
+  hnswEfConstruction: "64",
+  ivfflatLists: "100",
+};
+
+const IDENTIFIER = /^[A-Za-z_][A-Za-z0-9_$]*$/;
+
+const positiveInteger = (label: string, max: number) =>
   yup
-    .number()
-    .typeError(`${label} must be a number`)
-    .integer(`${label} must be a whole number`)
-    .min(1, `${label} must be at least 1`);
+    .string()
+    .required(`${label} is required`)
+    .matches(/^\d+$/, `${label} must be a whole number`)
+    .test("range", `${label} must be between 1 and ${max}`, (value) => Number(value) >= 1 && Number(value) <= max);
 
 const createIndexSchema = yup.object({
-  table: yup.string().trim().required("Table is required"),
-  column: yup.string().trim().required("Column is required"),
+  schemaName: yup.string().trim().required("Schema is required").matches(IDENTIFIER, "Use a plain identifier"),
+  tableName: yup.string().trim().required("Table is required").matches(IDENTIFIER, "Use a plain identifier"),
+  columnName: yup.string().trim().required("Column is required").matches(IDENTIFIER, "Use a plain identifier"),
   method: yup.string().oneOf(["hnsw", "ivfflat"]).required(),
-  distance: yup.string().required(),
-  m: yup.string().when("method", {
-    is: "hnsw",
-    then: () => positiveInteger("m").max(100, "m must be at most 100").required("m is required"),
-  }),
-  efConstruction: yup.string().when("method", {
-    is: "hnsw",
-    then: () =>
-      positiveInteger("ef_construction")
-        .max(1000, "ef_construction must be at most 1000")
-        .required("ef_construction is required"),
-  }),
-  lists: yup.string().when("method", {
-    is: "ivfflat",
-    then: () => positiveInteger("lists").max(32768, "lists must be at most 32768").required("lists is required"),
-  }),
+  distance: yup.string().oneOf(["l2", "cosine", "inner_product"]).required(),
+  hnswM: positiveInteger("m", 100),
+  hnswEfConstruction: positiveInteger("ef_construction", 1000),
+  ivfflatLists: positiveInteger("lists", 32768),
 });
 
 const formatDuration = (run: WorkflowRun) => {
-  if (!run.finishedAt) return "";
+  if (!run.startedAt || !run.finishedAt) return "";
   const seconds = Math.round((new Date(run.finishedAt).getTime() - new Date(run.startedAt).getTime()) / 1000);
-  return `${seconds} s`;
+  return Number.isFinite(seconds) ? `${seconds} s` : "";
 };
 
 /**
  * Live actions of the Vector search tab. Each action runs a custom workflow on the instance;
- * runs take tens of seconds, so the tab shows them as pending until they finish.
+ * the portal server reads run status and outputs, and the tab polls while a run is active.
  */
-const VectorIndexActions: FC<ConsoleExtraTabProps> = ({ service, instance, refetchInstance }) => {
+const VectorIndexActions: FC<ConsoleExtraTabProps> = ({ service, instance }) => {
   const snackbar = useSnackbar();
   const { offering, subscription, resourceKey } = useInstanceContext(instance);
   const permission = useInstancePermission(subscription, "Update");
   const listOperation = getWorkflowOperation(instance, service.detail.workflows?.listVectorIndexes);
   const createOperation = getWorkflowOperation(instance, service.detail.workflows?.createVectorIndex);
-  const workflowIds = [listOperation?.id, createOperation?.id].filter((id): id is string => !!id);
-  const runs = getWorkflowRuns(instance, workflowIds);
-  const hasActiveRun = runs.some(isRunActive);
-  const [startedExecution, setStartedExecution] = useState<{ id: string; label: string } | null>(null);
-  const tracksRuns = supportsRunTracking(instance);
+  const [awaitingExecutionId, setAwaitingExecutionId] = useState<string>();
+  const runsQuery = useWorkflowRuns(instance.id, !!(listOperation || createOperation), awaitingExecutionId);
+  const runs = runsQuery.data || [];
   const latestListRun = runs.find((run) => run.verb === listOperation?.verb && run.status === "SUCCEEDED");
-  const latestRows = latestListRun?.output?.rows;
-
-  useEffect(() => {
-    if (!hasActiveRun) return undefined;
-    const timer = setInterval(refetchInstance, POLL_INTERVAL_MS);
-    return () => clearInterval(timer);
-  }, [hasActiveRun, refetchInstance]);
+  const latestRows = latestListRun?.rows;
+  const isAwaiting = !!awaitingExecutionId && !runs.some((run) => run.executionId === awaitingExecutionId);
 
   const executeMutation = $api.useMutation(
     "post",
     "/2022-09-01-00/resource-instance/{serviceProviderId}/{serviceKey}/{serviceAPIVersion}/{serviceEnvironmentKey}/{serviceModelKey}/{productTierKey}/{resourceKey}/{id}/custom-workflow/{workflowId}/execute",
     {
-      onSuccess: (response, variables) => {
-        setStartedExecution({
-          id: response?.workflowExecutionId || "",
-          label:
-            variables.params.path.workflowId === listOperation?.id
-              ? "List vector columns and indexes"
-              : "Create vector index",
-        });
+      onSuccess: (response) => {
+        setAwaitingExecutionId(response?.workflowExecutionId);
         snackbar.showSuccess("Workflow started. It usually takes under a minute.");
-        refetchInstance();
+        runsQuery.refetch();
       },
     }
   );
 
-  const execute = (workflowId: string | undefined, requestParams: Record<string, unknown>) => {
+  const execute = (workflowId: string | undefined, requestParams: Record<string, string>) => {
     if (!workflowId || !offering || !subscription || !resourceKey || !instance.id) {
       snackbar.showError("This action is not available right now. Please try again later.");
       return;
@@ -229,34 +215,21 @@ const VectorIndexActions: FC<ConsoleExtraTabProps> = ({ service, instance, refet
     });
   };
 
-  const distanceOptions =
-    createOperation?.apiParameters?.find((param) => param.key === "distance")?.options || Object.keys(DISTANCE_LABELS);
-
   const formik = useFormik<CreateIndexValues>({
-    initialValues: {
-      table: "",
-      column: "",
-      method: "hnsw",
-      distance: "cosine",
-      m: "16",
-      efConstruction: "64",
-      lists: "100",
-    },
+    initialValues: CREATE_INDEX_DEFAULTS,
     validationSchema: createIndexSchema,
     onSubmit: (values) => {
-      const requestParams: Record<string, unknown> = {
-        table: values.table.trim(),
-        column: values.column.trim(),
+      // Every input is a string, and all of them are sent
+      execute(createOperation?.id, {
+        schemaName: values.schemaName.trim(),
+        tableName: values.tableName.trim(),
+        columnName: values.columnName.trim(),
         method: values.method,
         distance: values.distance,
-      };
-      if (values.method === "hnsw") {
-        requestParams.m = Number(values.m);
-        requestParams.ef_construction = Number(values.efConstruction);
-      } else {
-        requestParams.lists = Number(values.lists);
-      }
-      execute(createOperation?.id, requestParams);
+        hnswM: values.hnswM,
+        hnswEfConstruction: values.hnswEfConstruction,
+        ivfflatLists: values.ivfflatLists,
+      });
     },
   });
 
@@ -280,6 +253,26 @@ const VectorIndexActions: FC<ConsoleExtraTabProps> = ({ service, instance, refet
     );
   }
 
+  const textField = (key: keyof CreateIndexValues, label: string, type: "text" | "number" = "text") => (
+    <Box key={key} sx={{ mb: "12px" }}>
+      <ConsoleFieldLabel htmlFor={`vector-index-${key}`} required>
+        {label}
+      </ConsoleFieldLabel>
+      <TextField
+        id={`vector-index-${key}`}
+        name={key}
+        type={type}
+        fullWidth
+        value={formik.values[key]}
+        onChange={formik.handleChange}
+        onBlur={formik.handleBlur}
+        error={!!showError(key)}
+        sx={consoleInputSx}
+      />
+      <ConsoleFieldHelp error={showError(key)} />
+    </Box>
+  );
+
   return (
     <Box sx={{ mt: "28px" }} data-testid="console-vector-actions">
       <Text size="medium" weight="semibold" color={consoleColors.textPrimary}>
@@ -287,7 +280,7 @@ const VectorIndexActions: FC<ConsoleExtraTabProps> = ({ service, instance, refet
       </Text>
       <Text size="small" weight="regular" color={consoleColors.textSecondary} sx={{ mt: "4px" }}>
         These actions run inside the {service.entity.singular} through a managed workflow, so they work without network
-        access to the database. Each run takes 20 to 60 seconds.
+        access to the database. A run takes about 15 seconds.
       </Text>
 
       <Box sx={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr) minmax(0, 1fr)", gap: "16px", mt: "12px" }}>
@@ -296,7 +289,7 @@ const VectorIndexActions: FC<ConsoleExtraTabProps> = ({ service, instance, refet
             List vector columns and indexes
           </Text>
           <Text size="small" weight="regular" color={consoleColors.textSecondary} sx={{ mt: "4px", mb: "16px" }}>
-            Finds every vector column in the application database with its dimensions and indexes.
+            Finds vector columns in the application database with their types and indexes, up to 25 rows.
           </Text>
           <ConsoleButton
             tone="secondary"
@@ -314,30 +307,12 @@ const VectorIndexActions: FC<ConsoleExtraTabProps> = ({ service, instance, refet
             <Text size="small" weight="semibold" color={consoleColors.textPrimary}>
               Create vector index
             </Text>
-            <Box sx={{ display: "grid", gridTemplateColumns: "1fr 1fr", columnGap: "12px", mt: "12px" }}>
-              {(
-                [
-                  ["table", "Table"],
-                  ["column", "Column"],
-                ] as const
-              ).map(([key, label]) => (
-                <Box key={key} sx={{ mb: "12px" }}>
-                  <ConsoleFieldLabel htmlFor={`vector-index-${key}`} required>
-                    {label}
-                  </ConsoleFieldLabel>
-                  <TextField
-                    id={`vector-index-${key}`}
-                    name={key}
-                    fullWidth
-                    value={formik.values[key]}
-                    onChange={formik.handleChange}
-                    onBlur={formik.handleBlur}
-                    error={!!showError(key)}
-                    sx={consoleInputSx}
-                  />
-                  <ConsoleFieldHelp error={showError(key)} />
-                </Box>
-              ))}
+            <Box sx={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", columnGap: "12px", mt: "12px" }}>
+              {textField("schemaName", "Schema")}
+              {textField("tableName", "Table")}
+              {textField("columnName", "Column")}
+            </Box>
+            <Box sx={{ display: "grid", gridTemplateColumns: "1fr 1fr", columnGap: "12px" }}>
               <Box sx={{ mb: "12px" }}>
                 <ConsoleFieldLabel id="vector-index-method-label">Method</ConsoleFieldLabel>
                 <Select
@@ -363,38 +338,21 @@ const VectorIndexActions: FC<ConsoleExtraTabProps> = ({ service, instance, refet
                   inputProps={{ "aria-labelledby": "vector-index-distance-label" }}
                   sx={consoleSelectSx}
                 >
-                  {distanceOptions.map((value) => (
+                  {Object.entries(DISTANCE_LABELS).map(([value, label]) => (
                     <MenuItem key={value} value={value}>
-                      {DISTANCE_LABELS[value] || value}
+                      {label}
                     </MenuItem>
                   ))}
                 </Select>
               </Box>
-              {(formik.values.method === "hnsw"
-                ? ([
-                    ["m", "m"],
-                    ["efConstruction", "ef_construction"],
-                  ] as const)
-                : ([["lists", "lists"]] as const)
-              ).map(([key, label]) => (
-                <Box key={key} sx={{ mb: "12px" }}>
-                  <ConsoleFieldLabel htmlFor={`vector-index-${key}`} required>
-                    {label}
-                  </ConsoleFieldLabel>
-                  <TextField
-                    id={`vector-index-${key}`}
-                    name={key}
-                    type="number"
-                    fullWidth
-                    value={formik.values[key]}
-                    onChange={formik.handleChange}
-                    onBlur={formik.handleBlur}
-                    error={!!showError(key)}
-                    sx={consoleInputSx}
-                  />
-                  <ConsoleFieldHelp error={showError(key)} />
-                </Box>
-              ))}
+              {formik.values.method === "hnsw" ? (
+                <>
+                  {textField("hnswM", "m", "number")}
+                  {textField("hnswEfConstruction", "ef_construction", "number")}
+                </>
+              ) : (
+                textField("ivfflatLists", "lists", "number")
+              )}
             </Box>
             <ConsoleButton
               type="submit"
@@ -414,26 +372,20 @@ const VectorIndexActions: FC<ConsoleExtraTabProps> = ({ service, instance, refet
             Vector columns and indexes
           </Text>
           <Text size="xsmall" weight="regular" color={consoleColors.textSecondary} sx={{ mb: "4px" }}>
-            From the list run {formatRelativeTime(latestListRun?.finishedAt)}. Run it again to see indexes created
-            since.
+            From the list run {formatRelativeTime(latestListRun?.finishedAt || latestListRun?.startedAt)}. Run it again
+            to see indexes created since.
           </Text>
           <VectorIndexTable
             rows={latestRows}
-            onIndex={(row) => formik.setValues({ ...formik.values, table: row.table, column: row.column })}
+            onIndex={(row) =>
+              formik.setValues({
+                ...formik.values,
+                schemaName: row.schema || "public",
+                tableName: row.table,
+                columnName: row.column,
+              })
+            }
           />
-        </Box>
-      )}
-
-      {!tracksRuns && !!startedExecution && (
-        <Box sx={{ mt: "20px", padding: "12px 16px", borderRadius: "8px", backgroundColor: consoleColors.infoBg }}>
-          <Text size="small" weight="regular" color={consoleColors.infoText}>
-            {startedExecution.label} started{startedExecution.id ? ` (execution ${startedExecution.id})` : ""}. This
-            page cannot show workflow progress for this {service.entity.singular} yet. The result appears in the{" "}
-            <Link href={getEventsRoute()} style={{ textDecoration: "underline" }}>
-              audit logs
-            </Link>
-            .
-          </Text>
         </Box>
       )}
 
@@ -441,63 +393,84 @@ const VectorIndexActions: FC<ConsoleExtraTabProps> = ({ service, instance, refet
         Runs
       </Text>
       <ConsoleCard data-testid="console-vector-runs">
-        {runs.length ? (
-          runs.map((run, index) => {
-            const isList = run.verb === listOperation?.verb;
-            return (
-              <Box
-                key={run.workflowExecutionId}
-                sx={{ padding: "12px 16px", borderTop: index === 0 ? "none" : `1px solid ${consoleColors.line}` }}
-              >
-                <Stack direction="row" alignItems="center" gap="12px">
-                  <RunStatusBadge status={run.status} />
-                  <Text size="small" weight="semibold" color={consoleColors.textPrimary}>
-                    {isList
-                      ? "List vector columns and indexes"
-                      : `Create ${METHOD_LABELS[String(run.requestParams.method)] || ""} index on ${run.requestParams.table}.${run.requestParams.column}`}
-                  </Text>
-                  <Text size="small" weight="regular" color={consoleColors.textSecondary} sx={{ ml: "auto" }}>
-                    {formatRelativeTime(run.startedAt)}
-                    {run.finishedAt ? ` · took ${formatDuration(run)}` : ""}
-                  </Text>
-                </Stack>
-                {isRunActive(run) && (
-                  <Text size="small" weight="regular" color={consoleColors.textSecondary} sx={{ mt: "6px" }}>
-                    Waiting for the workflow to finish. This page refreshes on its own.
-                  </Text>
-                )}
-                {run.status === "FAILED" && (
-                  <Text
-                    size="small"
-                    weight="regular"
-                    color={consoleColors.dangerText}
-                    sx={{ mt: "6px", fontFamily: "monospace" }}
-                  >
-                    {run.output?.error || "The workflow failed without an error message."}
-                  </Text>
-                )}
-                {run.status === "SUCCEEDED" && !isList && (
-                  <Text size="small" weight="regular" color={consoleColors.textSecondary} sx={{ mt: "6px" }}>
-                    Created index{" "}
-                    <Box component="span" sx={{ fontFamily: "monospace", color: consoleColors.textPrimary }}>
-                      {run.output?.indexName}
-                    </Box>{" "}
-                    in {run.output?.buildTime}.
-                  </Text>
-                )}
-                {run.status === "SUCCEEDED" && !!isList && (
-                  <Text size="small" weight="regular" color={consoleColors.textSecondary} sx={{ mt: "6px" }}>
-                    Found {run.output?.rows?.length ?? 0} vector{" "}
-                    {(run.output?.rows?.length ?? 0) === 1 ? "column" : "column entries"}.
-                  </Text>
-                )}
-              </Box>
-            );
-          })
-        ) : (
+        {!!isAwaiting && (
+          <Stack direction="row" alignItems="center" gap="12px" sx={{ padding: "12px 16px" }}>
+            <RunStatusBadge status="PENDING" />
+            <Text size="small" weight="regular" color={consoleColors.textSecondary}>
+              Starting the workflow. It appears here in a few seconds.
+            </Text>
+          </Stack>
+        )}
+        {!!runsQuery.isError && (
+          <Box sx={{ padding: "12px 16px" }}>
+            <Text size="small" weight="regular" color={consoleColors.textSecondary}>
+              Workflow runs could not be loaded. They will appear when the page refreshes.
+            </Text>
+          </Box>
+        )}
+        {runs.map((run, index) => {
+          const isList = run.verb === listOperation?.verb;
+          const created = run.createdIndex;
+          return (
+            <Box
+              key={run.executionId}
+              sx={{
+                padding: "12px 16px",
+                borderTop: index === 0 && !isAwaiting ? "none" : `1px solid ${consoleColors.line}`,
+              }}
+            >
+              <Stack direction="row" alignItems="center" gap="12px">
+                <RunStatusBadge status={run.status} />
+                <Text size="small" weight="semibold" color={consoleColors.textPrimary}>
+                  {isList
+                    ? "List vector columns and indexes"
+                    : created?.table
+                      ? `Create ${METHOD_LABELS[created.method || ""] || ""} index on ${created.table}.${created.column}`
+                      : "Create vector index"}
+                </Text>
+                <Text size="small" weight="regular" color={consoleColors.textSecondary} sx={{ ml: "auto" }}>
+                  {run.startedAt ? formatRelativeTime(run.startedAt) : ""}
+                  {formatDuration(run) ? ` · took ${formatDuration(run)}` : ""}
+                </Text>
+              </Stack>
+              {isRunActive(run) && (
+                <Text size="small" weight="regular" color={consoleColors.textSecondary} sx={{ mt: "6px" }}>
+                  Waiting for the workflow to finish. This page refreshes on its own.
+                </Text>
+              )}
+              {run.status === "FAILED" && (
+                <Text
+                  size="small"
+                  weight="regular"
+                  color={consoleColors.dangerText}
+                  sx={{ mt: "6px", fontFamily: "monospace", whiteSpace: "pre-wrap" }}
+                >
+                  {run.error}
+                </Text>
+              )}
+              {run.status === "SUCCEEDED" && !!created && (
+                <Text size="small" weight="regular" color={consoleColors.textSecondary} sx={{ mt: "6px" }}>
+                  Created index{" "}
+                  <Box component="span" sx={{ fontFamily: "monospace", color: consoleColors.textPrimary }}>
+                    {created.indexName}
+                  </Box>
+                  {created.distance ? ` with ${DISTANCE_LABELS[created.distance] || created.distance}` : ""}
+                  {created.indexSize ? `, ${created.indexSize}` : ""}
+                  {created.durationMs !== undefined ? `, built in ${(created.durationMs / 1000).toFixed(1)} s` : ""}.
+                </Text>
+              )}
+              {run.status === "SUCCEEDED" && !!run.rows && (
+                <Text size="small" weight="regular" color={consoleColors.textSecondary} sx={{ mt: "6px" }}>
+                  Found {run.rows.length} {run.rows.length === 1 ? "row" : "rows"}.
+                </Text>
+              )}
+            </Box>
+          );
+        })}
+        {!runs.length && !isAwaiting && !runsQuery.isError && (
           <Box sx={{ padding: "14px 16px" }}>
             <Text size="small" weight="regular" color={consoleColors.textSecondary}>
-              {tracksRuns ? "No runs yet" : "Run history is not available here yet. Results appear in the audit logs."}
+              {runsQuery.isPending ? "Loading runs" : "No runs yet"}
             </Text>
           </Box>
         )}

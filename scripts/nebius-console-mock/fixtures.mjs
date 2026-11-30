@@ -271,8 +271,7 @@ export const resourceSchema = {
   ],
 };
 
-// Custom workflows of the Postgres plan. The verbs and outputs are provisional until the live
-// workflows are verified; see app/(dashboard)/console/registry/services.ts for the UI side.
+// Custom workflows of the Postgres plan, as verified on plan version 8.0
 const workflowParam = (key, displayName, type, extra = {}) => ({
   key,
   displayName,
@@ -288,35 +287,32 @@ const workflowParam = (key, displayName, type, extra = {}) => ({
 
 export const CUSTOM_WORKFLOWS = [
   {
-    id: "wf-list-vector-indexes",
-    verb: "LISTVECTORINDEXES",
-    name: "list-vector-indexes",
+    id: "cwf-mock-vectorlistindexes",
+    verb: "VECTORLISTINDEXES",
+    name: "List vector columns and indexes",
     description: "List vector columns and their indexes",
     source: "CUSTOM_WORKFLOW",
     apiParameters: [],
   },
   {
-    id: "wf-create-vector-index",
-    verb: "CREATEVECTORINDEX",
-    name: "create-vector-index",
+    id: "cwf-mock-vectorcreateindex",
+    verb: "VECTORCREATEINDEX",
+    name: "Create vector index",
     description: "Create an HNSW or IVFFlat index on a vector column",
     source: "CUSTOM_WORKFLOW",
+    // Verified contract: every input is a string, and the platform applies no defaults
     apiParameters: [
-      workflowParam("table", "Table", "String", { required: true }),
-      workflowParam("column", "Column", "String", { required: true }),
-      workflowParam("method", "Method", "String", {
-        required: true,
-        options: ["hnsw", "ivfflat"],
-        defaultValue: "hnsw",
-      }),
+      workflowParam("schemaName", "Schema", "String", { defaultValue: "public" }),
+      workflowParam("tableName", "Table", "String", { required: true }),
+      workflowParam("columnName", "Column", "String", { required: true }),
+      workflowParam("method", "Method", "String", { options: ["hnsw", "ivfflat"], defaultValue: "hnsw" }),
       workflowParam("distance", "Distance", "String", {
-        required: true,
         options: ["l2", "cosine", "inner_product"],
         defaultValue: "cosine",
       }),
-      workflowParam("m", "m", "Float64", { defaultValue: "16" }),
-      workflowParam("ef_construction", "ef_construction", "Float64", { defaultValue: "64" }),
-      workflowParam("lists", "lists", "Float64", { defaultValue: "100" }),
+      workflowParam("hnswM", "m", "String", { defaultValue: "16" }),
+      workflowParam("hnswEfConstruction", "ef_construction", "String", { defaultValue: "64" }),
+      workflowParam("ivfflatLists", "lists", "String", { defaultValue: "100" }),
     ],
   },
 ];
@@ -331,6 +327,10 @@ export const buildInstance = ({ id, name, region, status, createdAt, params, cus
     storageGiB: 10,
     karpenterNodePool: "nebius-cpu-d3-2vcpu-8gb",
     postgresImage: POSTGRES_IMAGES["PostgreSQL 18"],
+    // The live plan currently returns these create outputs unrendered; the console hides them
+    postgresContainerImage: "$tasks.applycluster.resource.status.image",
+    status: "$tasks.applycluster.resource.status.phase",
+    topology: "$tasks.applycluster.resource.status.topology",
     ...Object.fromEntries(EXTENSIONS.map(([key]) => [key, "absent"])),
     ...params,
   };
@@ -368,7 +368,6 @@ export const buildInstance = ({ id, name, region, status, createdAt, params, cus
       })),
       ...CUSTOM_WORKFLOWS,
     ],
-    workflowExecutions: [],
     ...(backups
       ? {
           backupStatus: {
