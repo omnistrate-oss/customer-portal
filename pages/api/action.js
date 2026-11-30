@@ -5,6 +5,7 @@ import { isAllowedRoute, normalizeEndpoint } from "src/server/utils/allowedRoute
 import { getAuthToken } from "src/server/utils/authCookie";
 import { httpRequestMethods } from "src/server/utils/constants/httpsRequestMethods";
 import { errorSummary } from "src/server/utils/errorSummary";
+import { isInstanceEndpoint, sanitizeInstancePayload } from "src/server/utils/sanitizeInstanceResponse";
 import { isSnapshotEndpoint, sanitizeSnapshotPayload } from "src/server/utils/sanitizeSnapshotResponse";
 import { checkIsNonProtectedEndpoint } from "src/utils/authUtils";
 import {
@@ -186,11 +187,15 @@ export default async function handleAction(nextRequest, nextResponse) {
             return nextResponse.setHeader("content-type", contentType).send(responseData);
           }
 
-          // Send response data. Snapshot responses lose their credentials first: their records
-          // carry the database password and object storage keys of the source instance.
+          // Send response data. Snapshot and instance responses lose their credentials first:
+          // their records carry database passwords and object storage keys.
           if (responseData) {
             nextResponse.send(
-              isSnapshotEndpoint(normalizedEndpoint) ? sanitizeSnapshotPayload(responseData) : responseData
+              isSnapshotEndpoint(normalizedEndpoint)
+                ? sanitizeSnapshotPayload(responseData)
+                : isInstanceEndpoint(normalizedEndpoint)
+                  ? sanitizeInstancePayload(responseData)
+                  : responseData
             );
           } else {
             nextResponse.send();
