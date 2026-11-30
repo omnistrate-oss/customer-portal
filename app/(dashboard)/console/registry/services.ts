@@ -122,7 +122,7 @@ const mysql: ConsoleServiceDefinition = {
     },
   },
   detail: {
-    tabs: ["overview", "connection", "monitoring", "logs", "settings"],
+    tabs: ["overview", "connection", "monitoring", "logs", "backups", "settings"],
     overviewParams: [
       "mysqlImage",
       "karpenterNodePool",
@@ -137,6 +137,12 @@ const mysql: ConsoleServiceDefinition = {
       "longQueryTime",
       "transactionIsolation",
     ],
+    // Plan version 17.0: hourly automated snapshots kept 7 days, full XtraBackup copies in the instance's bucket
+    backups: {
+      periodHours: 1,
+      retentionDays: 7,
+      storageDescription: "Each backup is a full Percona XtraBackup copy stored in this cluster's own object storage bucket.",
+    },
     connection: {
       scheme: "mysql",
       defaultPort: 3306,
