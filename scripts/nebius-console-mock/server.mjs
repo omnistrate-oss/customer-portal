@@ -18,13 +18,22 @@ import http from "node:http";
 import net from "node:net";
 
 import {
+  billingDetails,
+  billingStatus,
+  buildAuditEvents,
+  buildCurrentUsage,
   buildInstance,
+  buildSnapshots,
+  buildUsagePerDay,
   customerUser,
   initialInstances,
+  invoices,
+  paymentMethods,
   providerUser,
   resourceSchema,
   serviceOfferings,
   subscriptions,
+  subscriptionUsers,
 } from "./fixtures.mjs";
 
 const PORT = Number(process.env.MOCK_PORT || 4555);
@@ -88,6 +97,24 @@ const routes = [
   ["GET", `${PREFIX}/subscription`, () => subscriptions],
   ["GET", `${PREFIX}/subscription/request`, () => ({ subscriptionRequests: [] })],
   ["GET", `${PREFIX}/resource-instance`, () => ({ resourceInstances: instances })],
+  ["GET", `${PREFIX}/resource-instance/billing-status`, () => billingStatus],
+  ["GET", `${PREFIX}/resource-instance/billing-details`, () => billingDetails],
+  ["GET", `${PREFIX}/resource-instance/usage`, () => buildCurrentUsage()],
+  ["GET", `${PREFIX}/resource-instance/usage-per-day`, () => buildUsagePerDay(30)],
+  ["GET", `${PREFIX}/resource-instance/invoice`, () => invoices],
+  ["GET", `${PREFIX}/resource-instance/billing/stripe/payment-methods`, () => paymentMethods],
+  ["GET", `${PREFIX}/resource-instance/billing/stripe/config`, () => ({ publishableKey: "" })],
+  ["GET", `${PREFIX}/resource-instance/subscription-users`, () => subscriptionUsers],
+  [
+    "GET",
+    `${PREFIX}/resource-instance/audit-events`,
+    (req) => {
+      const url = new URL(req.url, "http://mock");
+      const pageSize = Number(url.searchParams.get("pageSize") || 10);
+      const events = buildAuditEvents(instances).slice(0, pageSize);
+      return { events, ids: events.map((event) => event.id) };
+    },
+  ],
 ];
 
 const server = http.createServer(async (req, res) => {
@@ -103,6 +130,12 @@ const server = http.createServer(async (req, res) => {
 
   if (method === "GET" && new RegExp(`^${PREFIX}/service-offering/[^/]+/resource/[^/]+/instance/[^/]+$`).test(path)) {
     return send(res, 200, resourceSchema);
+  }
+
+  const snapshotMatch = path.match(new RegExp(`^${PREFIX}/resource-instance(?:/[^/]+){7}/([^/]+)/snapshot$`));
+  if (snapshotMatch && method === "GET") {
+    const instance = instances.find((i) => i.id === snapshotMatch[1]);
+    return send(res, 200, { snapshots: instance ? buildSnapshots(instance) : [] });
   }
 
   const instanceMatch = path.match(INSTANCE_PATH);
@@ -147,6 +180,7 @@ const server = http.createServer(async (req, res) => {
           createdAt: instance.created_at,
           params: instance.result_params,
           customTags: instance.customTags,
+          backups: !!instance.backupStatus,
         });
         instances = instances.map((i) => (i.id === id ? updated : i));
       }, 15000);

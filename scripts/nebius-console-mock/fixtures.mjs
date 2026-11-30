@@ -211,7 +211,7 @@ export const resourceSchema = {
   ],
 };
 
-export const buildInstance = ({ id, name, region, status, createdAt, params, customTags }) => {
+export const buildInstance = ({ id, name, region, status, createdAt, params, customTags, backups }) => {
   const resultParams = {
     cloud_provider: "nebius",
     region,
@@ -246,6 +246,16 @@ export const buildInstance = ({ id, name, region, status, createdAt, params, cus
     result_params: resultParams,
     customTags: customTags || (name ? [{ key: "name", value: name }] : []),
     productTierFeatures: {},
+    ...(backups
+      ? {
+          backupStatus: {
+            backupPeriodInHours: 24,
+            backupRetentionInDays: 7,
+            lastBackupTime: "2026-11-29T02:00:00Z",
+            earliestRestoreTime: "2026-11-28T18:50:00Z",
+          },
+        }
+      : {}),
     tierVersion: "1.0",
     detailedNetworkTopology: {
       [RESOURCE_ID]: {
@@ -298,6 +308,7 @@ export const initialInstances = () => [
     region: "us-north1",
     status: "RUNNING",
     createdAt: "2026-11-28T18:42:11Z",
+    backups: true,
     params: { memberCount: 1, storageGiB: 10 },
   }),
   buildInstance({
@@ -317,3 +328,201 @@ export const initialInstances = () => [
     params: { memberCount: 2, storageGiB: 20 },
   }),
 ];
+
+// ---------------------------------------------------------------------------
+// Billing, usage, invoices, payment methods, users and audit events
+// ---------------------------------------------------------------------------
+
+export const billingStatus = { enabled: true };
+
+export const billingDetails = {
+  paymentConfigured: true,
+  customPaymentPortalEnabled: false,
+  billingProviders: [{ type: "STRIPE", name: "Credit card", paymentConfigured: true, paymentConfigurable: true }],
+};
+
+const DAY = 24 * 60 * 60 * 1000;
+const startOfMonth = () => {
+  const now = new Date();
+  return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1));
+};
+
+// Daily usage per built-in dimension, deterministic so screenshots stay stable.
+export const buildUsagePerDay = (days = 30) => {
+  const today = new Date();
+  const end = Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), today.getUTCDate());
+  const usage = [];
+  for (let i = days - 1; i >= 0; i -= 1) {
+    const start = new Date(end - i * DAY);
+    const stop = new Date(start.getTime() + DAY);
+    const wave = 1 + 0.25 * Math.sin(i / 3);
+    const growth = i < 10 ? 1.6 : 1;
+    [
+      ["CPU core hours", 48 * wave * growth],
+      ["Memory GiB hours", 192 * wave * growth],
+      ["Storage GiB hours", 1440 * growth],
+      ["Replica hours", 72 * growth],
+    ].forEach(([dimension, total]) => {
+      usage.push({
+        dimension,
+        startTime: start.toISOString(),
+        endTime: stop.toISOString(),
+        total: Math.round(total * 100) / 100,
+      });
+    });
+  }
+  return {
+    startTime: new Date(end - (days - 1) * DAY).toISOString(),
+    endTime: new Date(end + DAY).toISOString(),
+    usage,
+  };
+};
+
+export const buildCurrentUsage = () => {
+  const perDay = buildUsagePerDay(30);
+  const monthStart = startOfMonth().getTime();
+  const totals = {};
+  perDay.usage
+    .filter((entry) => new Date(entry.startTime).getTime() >= monthStart)
+    .forEach((entry) => {
+      totals[entry.dimension] = (totals[entry.dimension] || 0) + entry.total;
+    });
+  return {
+    startTime: startOfMonth().toISOString(),
+    endTime: new Date().toISOString(),
+    usage: Object.entries(totals).map(([dimension, total]) => ({
+      dimension,
+      startTime: startOfMonth().toISOString(),
+      endTime: new Date().toISOString(),
+      total: Math.round(total * 100) / 100,
+    })),
+  };
+};
+
+export const invoices = {
+  invoices: [
+    {
+      invoiceId: "in_mock_2026_11",
+      invoiceNumber: "NDS-2026-0011",
+      invoiceDate: "2026-11-01T00:00:00Z",
+      dueDate: "2026-12-01T00:00:00Z",
+      invoiceStatus: "open",
+      currency: "usd",
+      totalAmount: 412.37,
+      totalAmountWithoutTax: 381.82,
+      taxAmount: 30.55,
+      paymentTerms: "Net 30",
+    },
+    {
+      invoiceId: "in_mock_2026_10",
+      invoiceNumber: "NDS-2026-0010",
+      invoiceDate: "2026-10-01T00:00:00Z",
+      dueDate: "2026-10-31T00:00:00Z",
+      invoiceStatus: "paid",
+      currency: "usd",
+      totalAmount: 356.1,
+      totalAmountWithoutTax: 329.72,
+      taxAmount: 26.38,
+      paymentTerms: "Net 30",
+    },
+    {
+      invoiceId: "in_mock_2026_09",
+      invoiceNumber: "NDS-2026-0009",
+      invoiceDate: "2026-09-01T00:00:00Z",
+      dueDate: "2026-10-01T00:00:00Z",
+      invoiceStatus: "paid",
+      currency: "usd",
+      totalAmount: 298.44,
+      totalAmountWithoutTax: 276.33,
+      taxAmount: 22.11,
+      paymentTerms: "Net 30",
+    },
+  ],
+};
+
+export const paymentMethods = {
+  paymentMethods: [
+    {
+      id: "pm_mock_visa",
+      type: "card",
+      brand: "visa",
+      last4: "4242",
+      expMonth: 8,
+      expYear: 2028,
+      isDefault: true,
+      displayName: "Visa ending in 4242",
+    },
+    {
+      id: "pm_mock_mc",
+      type: "card",
+      brand: "mastercard",
+      last4: "4444",
+      expMonth: 3,
+      expYear: 2027,
+      isDefault: false,
+      displayName: "Mastercard ending in 4444",
+    },
+  ],
+};
+
+export const subscriptionUsers = {
+  subscriptionUsers: [
+    {
+      userId: customerUser.id,
+      name: customerUser.name,
+      email: customerUser.email,
+      roleType: "root",
+      subscriptionId: "sub-nebiusMock1",
+    },
+    {
+      userId: "user-mock-reader",
+      name: "Sam Lee",
+      email: "sam.lee@example.com",
+      roleType: "reader",
+      subscriptionId: "sub-nebiusMock1",
+    },
+  ],
+};
+
+const EVENT_TEMPLATES = [
+  ["Customer", 0, "Create request received"],
+  ["Infra", 3, "Deployment started"],
+  ["Infra", 14, "Instance is running"],
+];
+
+export const buildAuditEvents = (instances) =>
+  instances
+    .flatMap((instance) =>
+      EVENT_TEMPLATES.map(([eventSource, minutes, message], index) => ({
+        id: `${instance.id}-event-${index}`,
+        eventSource,
+        message: `${message}: ${instance.customTags?.[0]?.value || instance.id}`,
+        resourceInstanceId: instance.id,
+        resourceName: "Postgres",
+        subscriptionId: instance.subscriptionId,
+        serviceId: "s-ZPCyCzVQ2b",
+        serviceName: "Postgres",
+        servicePlanName: "Postgres Karpenter",
+        productTierId: "pt-FIQLLlu67N",
+        region: instance.region,
+        cloudProvider: "nebius",
+        userName: eventSource === "Customer" ? customerUser.name : undefined,
+        time: new Date(new Date(instance.created_at).getTime() + minutes * 60000).toISOString(),
+      }))
+    )
+    .filter((event) => new Date(event.time).getTime() <= Date.now())
+    .sort((a, b) => new Date(b.time).getTime() - new Date(a.time).getTime());
+
+export const buildSnapshots = (instance) =>
+  instance.backupStatus
+    ? [0, 1].map((daysAgo) => ({
+        snapshotId: `snapshot-${instance.id}-${daysAgo}`,
+        createdTime: new Date(Date.UTC(2026, 10, 29 - daysAgo, 2)).toISOString(),
+        completeTime: new Date(Date.UTC(2026, 10, 29 - daysAgo, 2, 6)).toISOString(),
+        encrypted: true,
+        progress: 100,
+        status: "COMPLETE",
+        snapshotType: "AutomatedSnapshot",
+        region: instance.region,
+      }))
+    : [];
