@@ -33,7 +33,8 @@ const sentence = (value: string) => {
 const formatInterval = (days?: number) =>
   days === undefined ? "-" : days === 7 ? "Weekly" : `Every ${days} ${days === 1 ? "day" : "days"}`;
 
-const formatIntensity = (intensity?: number) => (intensity === undefined ? "-" : String(intensity));
+// Reaper stores the intensity as a float, so 0.9 arrives as 0.8999999761581421.
+const formatIntensity = (intensity?: number) => (intensity === undefined ? "-" : String(Math.round(intensity * 100) / 100));
 
 const InfoBox: FC<{ text: string; testId: string }> = ({ text, testId }) => (
   <Box
