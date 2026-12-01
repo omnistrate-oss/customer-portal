@@ -192,8 +192,8 @@ const ClickHouseQueryTab: FC<ConsoleExtraTabProps> = ({ service, instance }) => 
         Query
       </Text>
       <Text size="small" weight="regular" color={consoleColors.textSecondary} sx={{ mb: "12px" }}>
-        Queries run as the admin user with readonly set, so they can read data but cannot insert, change or drop
-        anything. The result stops at the row limit, and it holds about 4 KB, so the console shows the first rows of a
+        Queries run as a read-only console user inside the server. They can read every table, and they cannot insert,
+        change or drop anything. The result stops at the row limit, and it holds about 4 KB, so the console shows the first rows of a
         larger result. Each query takes about 15 seconds to start.
       </Text>
 
