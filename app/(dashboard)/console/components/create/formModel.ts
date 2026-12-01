@@ -153,8 +153,12 @@ export const groupFields = (fields: ConsoleFieldDescriptor[], sections: ConsoleF
 };
 
 export const getInitialParamValue = (field: ConsoleFieldDescriptor): string => {
-  if (field.defaultValue !== undefined && field.defaultValue !== null) return String(field.defaultValue);
-  if ((field.widget === "select" || field.widget === "cards") && field.options.length) return field.options[0];
+  const hasOptions = (field.widget === "select" || field.widget === "cards") && field.options.length > 0;
+  // An empty default that is not one of the options means "no default", as on the MySQL deploymentMode
+  const emptyDefault = field.defaultValue === "" && hasOptions && !field.options.includes("");
+  if (field.defaultValue !== undefined && field.defaultValue !== null && !emptyDefault)
+    return String(field.defaultValue);
+  if (hasOptions) return field.options[0];
   if (field.widget === "segmented" && field.segmentOptions.length) return String(field.segmentOptions[0]);
   return "";
 };
