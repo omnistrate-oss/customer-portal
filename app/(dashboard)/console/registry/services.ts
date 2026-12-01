@@ -73,13 +73,15 @@ const legacyMemberCount = (field: ConsoleFieldOverride): ConsoleFieldOverride =>
 });
 
 const modeOf = (params: Record<string, unknown>, legacy: (params: Record<string, unknown>) => string | undefined) =>
-  typeof params.deploymentMode === "string" && params.deploymentMode ? params.deploymentMode : legacy(params);
+  typeof params.deploymentMode === "string" && params.deploymentMode && !params.deploymentMode.startsWith("$")
+    ? params.deploymentMode
+    : legacy(params);
 
 // Instances created before the plan had deploymentMode
 // Contract clarification 2: 1 member is single, 2 is ha-standby, 3 or more is ha-readable
 const postgresLegacyMode = (params: Record<string, unknown>) => {
   const count = params.memberCount === undefined ? 1 : Number(params.memberCount);
-  if (Number.isNaN(count)) return undefined;
+  if (Number.isNaN(count)) return "single";
   return count >= 3 ? "ha-readable" : count === 2 ? "ha-standby" : "single";
 };
 const mysqlLegacyMode = (params: Record<string, unknown>) =>
@@ -213,6 +215,8 @@ const mysql: ConsoleServiceDefinition = {
       "longQueryTime",
       "transactionIsolation",
     ],
+    // Plan outputs that repeat the status and member count or expose the pod address
+    hiddenOverviewParams: ["host", "readyMembers", "status"],
     // Plan version 17.0: hourly automated snapshots kept 7 days, full XtraBackup copies in the instance's bucket
     backups: {
       periodHours: 1,
@@ -378,6 +382,8 @@ const postgresql: ConsoleServiceDefinition = {
       "postgresqlDatabase",
       "postgresqlUsername",
     ],
+    // Plan outputs that repeat the version and status or hold raw topology JSON
+    hiddenOverviewParams: ["postgresContainerImage", "status", "topology"],
     extraTabs: [
       {
         id: "vector",
@@ -635,7 +641,7 @@ const kafka: ConsoleServiceDefinition = {
     networkAccessParam: "networkAccess",
     notice: {
       title: "Durability",
-      text: "Kafka has no backups. Durability comes from replication across 3 nodes (ha), local NETWORK_SSD_IO_M3 disks, and tiered storage of closed log segments in this cluster's own object storage bucket. Deleted topics cannot be recovered.",
+      text: "Kafka has no backups. Durability comes from replication across the 3 nodes of an HA cluster, the local NETWORK_SSD_IO_M3 disks, and tiered storage of closed log segments in this cluster's own object storage bucket. A single-node cluster has no replica and loses data if its disk is lost. Deleted topics cannot be recovered.",
     },
     extraTabs: [
       { id: "topics", label: "Topics", when: () => true, component: KafkaTopicsTab },

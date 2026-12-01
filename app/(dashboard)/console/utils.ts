@@ -54,8 +54,24 @@ export const offeringMatchesService = (offering: ServiceOffering, service: Conso
  * Result parameters of an instance. The backend can return empty result parameters while an
  * instance deploys; the launch input parameters stand in for them then, as elsewhere in the portal.
  */
-export const getResultParams = (instance?: ResourceInstance): Record<string, unknown> =>
-  getInstanceResultParams(instance);
+// An output that was never resolved reads as its literal reference, for example "$tasks.x.y"
+const isUnresolved = (value: unknown) => typeof value === "string" && value.startsWith("$");
+
+/**
+ * The instance outputs, with unresolved outputs replaced by the input parameter of the same key
+ * or left out when there is none. A restored instance reports unresolved outputs until its next
+ * modify (deployment modes contract clarification 7).
+ */
+export const getResultParams = (instance?: ResourceInstance): Record<string, unknown> => {
+  const params = getInstanceResultParams(instance);
+  const inputs = (instance?.launch_input_params || {}) as Record<string, unknown>;
+  Object.keys(params).forEach((key) => {
+    if (!isUnresolved(params[key])) return;
+    if (inputs[key] !== undefined && inputs[key] !== null && !isUnresolved(inputs[key])) params[key] = inputs[key];
+    else delete params[key];
+  });
+  return params;
+};
 
 export const getInstanceName = (instance: ResourceInstance | undefined, service: ConsoleServiceDefinition): string =>
   instance?.customTags?.find((tag) => tag.key === service.nameTagKey)?.value || instance?.id || "";
@@ -142,5 +158,6 @@ export const getDeploymentMode = (service: ConsoleServiceDefinition, params: Rec
   const config = service.detail.deploymentModes;
   if (!config) return undefined;
   const value = params[config.param];
-  return typeof value === "string" && value ? value : config.legacyMode(params);
+  if (typeof value === "string" && value && !isUnresolved(value)) return value;
+  return config.legacyMode(params);
 };
