@@ -454,6 +454,7 @@ const postgresql: ConsoleServiceDefinition = {
       createVectorIndex: CONSOLE_WORKFLOW_VERBS.createVectorIndex,
       describeMembers: CONSOLE_WORKFLOW_VERBS.describeMembers,
       switchover: CONSOLE_WORKFLOW_VERBS.switchover,
+      recoveryWindow: CONSOLE_WORKFLOW_VERBS.recoveryWindow,
     },
     connection: {
       scheme: "postgresql",

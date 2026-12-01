@@ -2,7 +2,7 @@
 
 import { use, useMemo, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { Box, Collapse, Stack } from "@mui/material";
 import { useTheme } from "@mui/material/styles";
 import { useQueryClient } from "@tanstack/react-query";
@@ -57,7 +57,11 @@ const ConsoleCreatePage = ({ params }: { params: Promise<{ region: string; servi
   const { subscriptions } = useGlobalData();
 
   const [selectedPlanId, setSelectedPlanId] = useState("");
-  const [isAdditionalOpen, setIsAdditionalOpen] = useState(false);
+  // Query parameters named after create parameters prefill the form, for example a point-in-time
+  // recovery started from another instance's Backups tab (omnistrate/nebius-poc#15)
+  const searchParams = useSearchParams();
+  const prefill = useMemo(() => Object.fromEntries(searchParams?.entries() || []), [searchParams]);
+  const [isAdditionalOpen, setIsAdditionalOpen] = useState(Object.keys(prefill).length > 0);
   const [defaultName] = useState(() => generateInstanceName(service?.namePrefix || "instance"));
 
   const offering = regionOfferings.find((item) => item.productTierID === selectedPlanId) || regionOfferings[0];
@@ -98,16 +102,18 @@ const ConsoleCreatePage = ({ params }: { params: Promise<{ region: string; servi
       requestParams: Object.fromEntries(
         fields
           .flatMap((field) => {
-            const entries: [string, string][] = [[field.key, getInitialParamValue(field)]];
+            const entries: [string, string][] = [[field.key, prefill[field.key] ?? getInitialParamValue(field)]];
             if (field.confirm) entries.push([confirmKey(field.key), ""]);
             return entries;
           })
           .concat(
-            checkboxGroups.flatMap(({ items }) => items.map((item): [string, string] => [item.key, item.defaultValue]))
+            checkboxGroups.flatMap(({ items }) =>
+              items.map((item): [string, string] => [item.key, prefill[item.key] ?? item.defaultValue])
+            )
           )
       ),
     }),
-    [fields, defaultName, checkboxGroups]
+    [fields, defaultName, checkboxGroups, prefill]
   );
 
   const validationSchema = useMemo(

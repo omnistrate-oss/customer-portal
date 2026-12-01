@@ -8,6 +8,8 @@ export const CONSOLE_WORKFLOW_VERBS = {
   // Deployment modes contract (omnistrate/nebius-poc#10): workflow keys describeMembers and switchover
   describeMembers: "DESCRIBEMEMBERS",
   switchover: "SWITCHOVER",
+  // Point-in-time recovery (omnistrate/nebius-poc#15)
+  recoveryWindow: "RECOVERYWINDOW",
   // Kafka plan (omnistrate/nebius-poc#27): topics and users
   listTopics: "LISTTOPICS",
   createTopic: "CREATETOPIC",

@@ -38,6 +38,7 @@ import { consoleInputSx } from "../ui/consoleInputStyles";
 import { ConsoleButton } from "../ui/ConsoleUI";
 
 import { CellValue, PropertyList, SimpleTable } from "./ConsoleDetailParts";
+import PointInTimeRecovery from "./PointInTimeRecovery";
 
 const PAGE_SIZE = 20;
 const POLL_INTERVAL_MS = 5000;
@@ -215,6 +216,10 @@ const BackupsTab: FC<BackupsTabProps> = ({ service, instance, context, region })
           including manual ones.
         </Text>
       </Box>
+
+      {!!service.detail.workflows?.recoveryWindow && (
+        <PointInTimeRecovery service={service} instance={instance} region={region} />
+      )}
 
       <Stack direction="row" alignItems="center" justifyContent="space-between" sx={{ mb: "4px" }}>
         <Text size="large" weight="semibold" color={consoleColors.textPrimary}>
