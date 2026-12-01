@@ -125,17 +125,18 @@ const OverviewTab: FC<OverviewTabProps> = ({
         ? named.some((endpoint) => endpoint.networkingType === "PUBLIC")
         : topology.networkingType === "PUBLIC";
     });
-  // A plan that states its network access in a result parameter is followed, because its
-  // endpoints can report PRIVATE while public load balancers serve them
+  // A plan with network access states the mode in a result parameter, and the overview follows it.
+  // The resource's networkingType and publiclyAccessible say PUBLIC for every instance, and the
+  // endpoints' networking type is a static label, so neither decides for such a plan. Instances
+  // created before the plan had the parameter were private.
   const networkAccess = service.detail.networkAccessParam ? resultParams[service.detail.networkAccessParam] : undefined;
-  const networkAccessLabel =
-    typeof networkAccess === "string" && networkAccess
-      ? networkAccess === "public"
-        ? "Public"
-        : "Private"
-      : endpointsArePublic
-        ? "Public and private"
-        : "Private";
+  const networkAccessLabel = service.detail.networkAccessParam
+    ? networkAccess === "public"
+      ? "Public"
+      : "Private"
+    : endpointsArePublic
+      ? "Public and private"
+      : "Private";
   const generalRows: PropertyRow[] = [
     { label: "Name", value: getInstanceName(instance, service) },
     { label: "ID", value: instance.id || "-", copyText: instance.id },

@@ -4,6 +4,7 @@ import * as yup from "yup";
 
 import { InputParameter } from "src/types/serviceOffering";
 
+import { includesOpenToAll } from "../../registry/networkAccess";
 import {
   ConsoleCheckboxGroup,
   ConsoleFieldWidget,
@@ -33,6 +34,7 @@ export type ConsoleFieldDescriptor = {
   optionCards?: Record<string, ConsoleOptionCard>;
   visibleWhen?: (values: Record<string, string>) => boolean;
   requiredWhen?: (values: Record<string, string>) => boolean;
+  validate?: (value: string, values: Record<string, string>) => string | undefined;
   sendEmpty: boolean;
   transitions?: Record<string, string[]>;
 };
@@ -117,6 +119,7 @@ export const getFieldDescriptors = (
         optionCards: override.optionCards,
         visibleWhen: override.visibleWhen,
         requiredWhen: override.requiredWhen,
+        validate: override.validate,
         sendEmpty: !!override.sendEmpty,
         transitions: override.transitions,
       };
@@ -163,7 +166,10 @@ export const getInitialParamValue = (field: ConsoleFieldDescriptor): string => {
   return "";
 };
 
-/** Form key that holds the repeated entry of a field with `confirm` set. It is never sent to the API. */
+/**
+ * Form key that holds the repeated entry of a field with `confirm` set, or "true" when the viewer
+ * confirmed that a "sourceRanges" field may admit every address. It is never sent to the API.
+ */
 export const confirmKey = (key: string) => `${key}__confirm`;
 
 /** Builds the Yup schema for the request parameters and their confirmation entries. */
@@ -188,6 +194,25 @@ export const getParamsValidationSchema = (fields: ConsoleFieldDescriptor[]) => {
     const isHidden = (parent: unknown) => !!visibleWhen && !visibleWhen(parent as Record<string, string>);
 
     let schema = yup.string();
+    const { validate } = field;
+    if (validate) {
+      // A custom check with a specific message runs before the API's generic regex
+      schema = schema.test("valid", function (value) {
+        if (!value || isHidden(this.parent)) return true;
+        const message = validate(value, this.parent as Record<string, string>);
+        return message ? this.createError({ message }) : true;
+      });
+    }
+    if (field.widget === "sourceRanges") {
+      schema = schema.test(
+        "open-to-all",
+        "Confirm that every IPv4 address may connect, or remove 0.0.0.0/0",
+        function (value) {
+          const parent = this.parent as Record<string, string>;
+          return isHidden(parent) || !includesOpenToAll(value) || parent[confirmKey(field.key)] === "true";
+        }
+      );
+    }
     if (field.regex) {
       try {
         const pattern = new RegExp(field.regex);

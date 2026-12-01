@@ -16,6 +16,7 @@ import { consoleInputSx, consoleSelectSx } from "../ui/consoleInputStyles";
 import { primaryTint } from "../ui/ConsoleUI";
 
 import { ConsoleFieldDescriptor } from "./formModel";
+import SourceRangesField from "./SourceRangesField";
 
 export const ConsoleFieldLabel: FC<{ htmlFor?: string; id?: string; required?: boolean; children: ReactNode }> = ({
   htmlFor,
@@ -207,7 +208,23 @@ const ConsoleParamField: FC<ConsoleParamFieldProps> = ({
   const helpText = field.description;
 
   let control: ReactNode;
-  if (field.widget === "cards" && field.options.length) {
+  if (field.widget === "sourceRanges") {
+    // confirmValue holds "true" once the viewer confirmed that 0.0.0.0/0 may connect
+    control = (
+      <SourceRangesField
+        name={field.key}
+        inputId={inputId}
+        labelId={labelId}
+        value={value}
+        openToAllConfirmed={confirmValue === "true"}
+        error={error || confirmError}
+        disabled={disabled}
+        onChange={onChange}
+        onOpenToAllConfirmedChange={(confirmed) => onConfirmChange?.(confirmed ? "true" : "")}
+        onBlur={onBlur}
+      />
+    );
+  } else if (field.widget === "cards" && field.options.length) {
     control = (
       <OptionCards
         name={field.key}

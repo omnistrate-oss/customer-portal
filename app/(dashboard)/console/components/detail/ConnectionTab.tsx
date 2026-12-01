@@ -29,6 +29,10 @@ type EndpointRow = {
 
 const endpointLabel = (name: string) => name.charAt(0).toUpperCase() + name.slice(1);
 
+/** The statement for a private deployment, as the networking design (omnistrate/nebius-poc#46) words it */
+export const PRIVATE_ENDPOINTS_TEXT =
+  "This deployment has private endpoints. Their addresses are inside the Omnistrate-managed network of the deployment, and only workloads that run there can connect. Nebius does not offer network peering or private endpoints between accounts, so applications in your own Nebius project or elsewhere cannot reach a private endpoint. To connect from your applications, create a deployment with public access and list the source addresses of those applications. All connections use TLS.";
+
 /** Collects the endpoints of the main resource: its cluster endpoint and named endpoints such as writer and reader. */
 export const getEndpointRows = (
   instance: ResourceInstance,
@@ -87,12 +91,14 @@ const ConnectionTab: FC<ConnectionTabProps> = ({ service, instance }) => {
     !service.detail.deploymentModes || (!!mode && service.detail.deploymentModes.readerEndpointModes.includes(mode));
   const resultParams = getResultParams(instance);
   // A plan that states its network access in a result parameter is followed, because its
-  // endpoints can report PRIVATE while public load balancers serve them
+  // endpoints carry a static networking type. Instances created before the plan had the
+  // parameter were private.
   const networkAccessParam = service.detail.networkAccessParam;
-  const networkAccess =
-    networkAccessParam && typeof resultParams[networkAccessParam] === "string"
-      ? (resultParams[networkAccessParam] as string)
-      : "";
+  const networkAccess = networkAccessParam
+    ? resultParams[networkAccessParam] === "public"
+      ? "public"
+      : "private"
+    : "";
   const readerEndpoints = connection?.readerEndpoints || ["reader"];
   const endpoints = getEndpointRows(instance, defaultPort, connection?.endpointLabels)
     .filter((row) => showsReader || !readerEndpoints.includes(row.key))
@@ -102,7 +108,9 @@ const ConnectionTab: FC<ConnectionTabProps> = ({ service, instance }) => {
   const username = connection?.usernameParam ? String(resultParams[connection.usernameParam] ?? "") : "";
   const database = connection?.databaseParam ? String(resultParams[connection.databaseParam] ?? "") : "";
   const primary = endpoints[0];
-  const isPrivateOnly = endpoints.length > 0 && endpoints.every((row) => row.networkingType === "PRIVATE");
+  const isPrivateOnly = networkAccess
+    ? networkAccess === "private"
+    : endpoints.length > 0 && endpoints.every((row) => row.networkingType === "PRIVATE");
 
   const addressParam = connection?.address ? resultParams[connection.address.param] : undefined;
   const address =
@@ -215,8 +223,25 @@ const ConnectionTab: FC<ConnectionTabProps> = ({ service, instance }) => {
         </Text>
       )}
 
+      {!!networkAccess && (
+        <Text
+          size="small"
+          weight="regular"
+          color={consoleColors.textSecondary}
+          sx={{ mt: "8px" }}
+          data-testid="console-connection-tls"
+        >
+          TLS is required on every endpoint. The server presents a publicly trusted certificate for these host names, so
+          clients verify the certificate against the host name with the system trust store and need no CA file
+          {connection?.tlsVerification ? `, for example ${connection.tlsVerification}` : ""}.
+        </Text>
+      )}
+
       {networkAccess === "public" && (
-        <Box sx={{ mt: "16px", padding: "12px 16px", borderRadius: "8px", backgroundColor: consoleColors.infoBg }}>
+        <Box
+          sx={{ mt: "16px", padding: "12px 16px", borderRadius: "8px", backgroundColor: consoleColors.infoBg }}
+          data-testid="console-connection-public"
+        >
           <Text size="small" weight="regular" color={consoleColors.infoText}>
             The endpoints have public addresses and accept connections only from the allowed source ranges
             {allowedSourceRanges ? `: ${allowedSourceRanges.split(",").join(", ")}` : ""}. Change the ranges in the
@@ -226,10 +251,12 @@ const ConnectionTab: FC<ConnectionTabProps> = ({ service, instance }) => {
       )}
 
       {!!isPrivateOnly && (
-        <Box sx={{ mt: "16px", padding: "12px 16px", borderRadius: "8px", backgroundColor: consoleColors.infoBg }}>
+        <Box
+          sx={{ mt: "16px", padding: "12px 16px", borderRadius: "8px", backgroundColor: consoleColors.infoBg }}
+          data-testid="console-connection-private"
+        >
           <Text size="small" weight="regular" color={consoleColors.infoText}>
-            The endpoints are reachable only from the private network of this region. Connect from a workload that runs
-            in the same network.
+            {PRIVATE_ENDPOINTS_TEXT}
           </Text>
         </Box>
       )}

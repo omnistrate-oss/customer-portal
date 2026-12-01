@@ -14,6 +14,7 @@ import KeyValueTab from "../components/extensions/KeyValueTab";
 import TextSearchTab from "../components/extensions/TextSearchTab";
 import VectorSearchTab from "../components/extensions/VectorSearchTab";
 
+import { withNetworkAccess } from "./networkAccess";
 import {
   ConsoleCheckboxGroup,
   ConsoleFieldOverride,
@@ -132,6 +133,8 @@ const mysql: ConsoleServiceDefinition = {
   resourceKey: "pxc",
   nameTagKey: "name",
   namePrefix: "mysql",
+  // Private or public access with allowed source ranges (omnistrate/nebius-poc#46, #52)
+  networkAccess: true,
   list: {
     columns: [
       { kind: "name", header: "Name and ID" },
@@ -256,7 +259,8 @@ const mysql: ConsoleServiceDefinition = {
       defaultPort: 3306,
       usernameParam: "appUsername",
       databaseParam: "appDatabase",
-      cliTemplate: "mysql -h {host} -P {port} -u {username} -p {database} --ssl-mode=REQUIRED",
+      cliTemplate: "mysql -h {host} -P {port} -u {username} -p {database} --ssl-mode=VERIFY_IDENTITY",
+      tlsVerification: "the mysql client with --ssl-mode=VERIFY_IDENTITY",
     },
   },
 };
@@ -313,6 +317,8 @@ const postgresql: ConsoleServiceDefinition = {
   match: { serviceNamePattern: /postgres/i },
   nameTagKey: "name",
   namePrefix: "postgresql",
+  // Private or public access with allowed source ranges (omnistrate/nebius-poc#46, #52)
+  networkAccess: true,
   list: {
     columns: [
       { kind: "name", header: "Name and ID" },
@@ -454,7 +460,9 @@ const postgresql: ConsoleServiceDefinition = {
       defaultPort: 5432,
       usernameParam: "postgresqlUsername",
       databaseParam: "postgresqlDatabase",
-      cliTemplate: 'psql "host={host} port={port} dbname={database} user={username} sslmode=require"',
+      cliTemplate:
+        'psql "host={host} port={port} dbname={database} user={username} sslmode=verify-full sslrootcert=system"',
+      tlsVerification: "psql with sslmode=verify-full and sslrootcert=system (libpq 16 or later)",
       // PgBouncer endpoints (omnistrate/nebius-poc#12)
       endpointLabels: {
         writer: "Writer",
@@ -493,39 +501,6 @@ const compareVersions = (a: string, b: string) => {
 };
 
 const isKafkaHa = (values: Record<string, string>) => values.deploymentMode === "ha";
-const isPublic = (values: Record<string, string>) => values.networkAccess === "public";
-
-// Shared networking design (omnistrate/nebius-poc#46): the mode is fixed at creation, and the
-// allowed source ranges of a public deployment can change later
-const NETWORK_ACCESS_FIELD: ConsoleFieldOverride = {
-  label: "Network access",
-  widget: "cards",
-  options: ["private", "public"],
-  optionLabels: { private: "Private", public: "Public" },
-  optionCards: {
-    private: {
-      title: "Private",
-      lines: ["Private addresses inside the deployment's network", "Only workloads in that network can connect"],
-    },
-    public: {
-      title: "Public",
-      lines: ["Public IPv4 load balancers", "Only the allowed source ranges can connect"],
-    },
-  },
-  transitions: { private: ["private"], public: ["public"] },
-  description: "Network access is fixed at creation. Clients use TLS in both modes.",
-};
-
-const ALLOWED_SOURCE_RANGES_FIELD: ConsoleFieldOverride = {
-  label: "Allowed source ranges",
-  visibleWhen: isPublic,
-  requiredWhen: isPublic,
-  // The plan reads an empty value as no ranges, and Omnistrate does not fill in omitted inputs
-  sendEmpty: true,
-  description:
-    "Comma-separated IPv4 CIDR ranges that may connect, for example 203.0.113.0/24,198.51.100.7/32. Public access needs at least one range. Clients behind a NAT pool or VPN need the whole egress range. Enter 0.0.0.0/0 only if every address may connect.",
-};
-
 const kafka: ConsoleServiceDefinition = {
   slug: "kafka",
   navLabel: "Kafka",
@@ -540,6 +515,8 @@ const kafka: ConsoleServiceDefinition = {
   resourceKey: "kafka",
   nameTagKey: "name",
   namePrefix: "kafka",
+  // Private or public access with allowed source ranges (omnistrate/nebius-poc#46, #52)
+  networkAccess: true,
   list: {
     columns: [
       { kind: "name", header: "Name and ID" },
@@ -564,7 +541,6 @@ const kafka: ConsoleServiceDefinition = {
         title: "Durability and retention",
         params: ["minInsyncReplicas", "flushEveryMessage", "retentionHours", "localRetentionMs"],
       },
-      { title: "Network", params: ["networkAccess", "allowedSourceRanges"] },
       { title: "Admin user", params: ["adminPassword"] },
     ],
     // Ranges come from the plan specification, because the customer API does not return limits
@@ -642,8 +618,6 @@ const kafka: ConsoleServiceDefinition = {
         optionLabels: KAFKA_LOCAL_RETENTION_LABELS,
         description: "How long closed log segments stay on the broker disks after they are copied to object storage.",
       },
-      networkAccess: NETWORK_ACCESS_FIELD,
-      allowedSourceRanges: ALLOWED_SOURCE_RANGES_FIELD,
       adminPassword: {
         label: "Admin password",
         widget: "password",
@@ -671,10 +645,8 @@ const kafka: ConsoleServiceDefinition = {
       "flushEveryMessage",
       "retentionHours",
       "localRetentionMs",
-      "allowedSourceRanges",
     ],
     hiddenOverviewParams: ["clusterCaCert"],
-    networkAccessParam: "networkAccess",
     notice: {
       title: "Durability",
       text: "Kafka has no backups. Durability comes from replication across the 3 nodes of an HA cluster, the local NETWORK_SSD_IO_M3 disks, and tiered storage of closed log segments in this cluster's own object storage bucket. A single-node cluster has no replica and loses data if its disk is lost. Deleted topics cannot be recovered.",
@@ -709,6 +681,8 @@ const kafka: ConsoleServiceDefinition = {
     },
     connection: {
       defaultPort: 9094,
+      tlsVerification:
+        "Kafka clients with SASL_SSL, whose default ssl.endpoint.identification.algorithm=https checks the host name",
       usernameParam: "adminUsername",
       address: {
         param: "bootstrapServers",
@@ -755,6 +729,8 @@ const clickhouse: ConsoleServiceDefinition = {
   resourceKey: "clickhouse",
   nameTagKey: "name",
   namePrefix: "clickhouse",
+  // Private or public access with allowed source ranges (omnistrate/nebius-poc#46, #52)
+  networkAccess: true,
   list: {
     columns: [
       { kind: "name", header: "Name and ID" },
@@ -775,7 +751,6 @@ const clickhouse: ConsoleServiceDefinition = {
     sections: [
       { params: ["clickhouseVersion"] },
       { title: "Resources", params: ["deploymentMode", "insertQuorum", "karpenterNodePool", "storageGiB"] },
-      { title: "Network", params: ["networkAccess", "allowedSourceRanges"] },
       { title: "Admin user", params: ["adminPassword"] },
     ],
     // Ranges come from the plan specification, because the customer API does not return limits
@@ -831,8 +806,6 @@ const clickhouse: ConsoleServiceDefinition = {
         onlyIncrease: true,
         description: "Disk size per server, from 10 to 4096 GiB. It can grow but not shrink.",
       },
-      networkAccess: NETWORK_ACCESS_FIELD,
-      allowedSourceRanges: ALLOWED_SOURCE_RANGES_FIELD,
       adminPassword: {
         label: "Admin password",
         widget: "password",
@@ -856,11 +829,9 @@ const clickhouse: ConsoleServiceDefinition = {
       "karpenterNodePool",
       "storageGiB",
       "insertQuorum",
-      "allowedSourceRanges",
     ],
     // The plan output repeats the instance status
     hiddenOverviewParams: ["status"],
-    networkAccessParam: "networkAccess",
     // Hourly automated snapshots kept 7 days (omnistrate/nebius-poc#42)
     backups: {
       periodHours: 1,
@@ -894,6 +865,7 @@ const clickhouse: ConsoleServiceDefinition = {
     },
     connection: {
       defaultPort: 8443,
+      tlsVerification: "clickhouse-client with --secure and HTTPS clients such as curl",
       usernameParam: "adminUsername",
       portLabels: { 8443: "HTTPS", 9440: "native protocol" },
       endpointsDescription:
@@ -921,10 +893,13 @@ const clickhouse: ConsoleServiceDefinition = {
  *
  * To add a service, append a definition with its slug, navigation label, offering match,
  * list columns, form sections and detail tabs. Leave "backups" out of the tabs when the
- * offering has none. The routes, navigation, list, create form and detail page pick it up
- * without new pages.
+ * offering has none. Set `networkAccess: true` when the plan offers private and public access
+ * through the networkAccess and allowedSourceRanges parameters. The routes, navigation, list,
+ * create form and detail page pick it up without new pages.
  */
-export const CONSOLE_SERVICES: ConsoleServiceDefinition[] = [postgresql, mysql, kafka, clickhouse];
+export const CONSOLE_SERVICES: ConsoleServiceDefinition[] = [postgresql, mysql, kafka, clickhouse].map(
+  withNetworkAccess
+);
 
 export const getConsoleService = (slug: string): ConsoleServiceDefinition | undefined =>
   CONSOLE_SERVICES.find((service) => service.slug === slug);

@@ -37,7 +37,11 @@ export type ConsoleListColumn =
       getValue?: (params: Record<string, unknown>) => unknown;
     };
 
-export type ConsoleFieldWidget = "text" | "number" | "select" | "segmented" | "password" | "cards";
+/**
+ * "sourceRanges" is a text field for comma-separated IPv4 CIDR ranges. It suggests the viewer's
+ * current address and asks for a confirmation before it accepts 0.0.0.0/0.
+ */
+export type ConsoleFieldWidget = "text" | "number" | "select" | "segmented" | "password" | "cards" | "sourceRanges";
 
 /** Content of one option in a "cards" widget */
 export type ConsoleOptionCard = { title: string; lines: string[] };
@@ -69,6 +73,11 @@ export type ConsoleFieldOverride = {
   visibleWhen?: (values: Record<string, string>) => boolean;
   /** Requires a value when this holds for the current form values, for example only for public access */
   requiredWhen?: (values: Record<string, string>) => boolean;
+  /**
+   * Checks a non-empty value of a visible field and returns an error message, or undefined when the
+   * value is valid. It runs before the API's regex, so that its message is the one shown.
+   */
+  validate?: (value: string, values: Record<string, string>) => string | undefined;
   /**
    * Sends an empty string when the field is empty. Omnistrate does not fill in defaults for
    * omitted inputs, so a plan that reads an empty string as "none" needs the key to be present.
@@ -172,6 +181,12 @@ export type ConsoleConnectionConfig = {
   /** Text shown under the endpoints table, for example how clients verify the TLS certificate */
   endpointsDescription?: string;
   /**
+   * How this service's clients verify the server certificate against the host name with the
+   * system trust store, for example "psql with sslmode=verify-full". Services with network access
+   * show it in the TLS statement of the Connection tab.
+   */
+  tlsVerification?: string;
+  /**
    * Labels of the plan's named endpoints by key, such as "Writer (pooled)" for pooledWriter. The
    * endpoints table lists the labelled endpoints in this order after the primary endpoint.
    */
@@ -212,6 +227,14 @@ export type ConsoleServiceDefinition = {
   nameTagKey: string;
   /** Prefix for generated default names */
   namePrefix: string;
+  /**
+   * The plan offers private or public network access (omnistrate/nebius-poc#46) through the
+   * networkAccess and allowedSourceRanges parameters and reports networkAccess as a result
+   * parameter. With this set, the registry adds the Network section to the create form, the
+   * allowed source ranges to the overview and settings, and the mode to the overview and the
+   * Connection tab. See withNetworkAccess in networkAccess.ts.
+   */
+  networkAccess?: boolean;
   list: { columns: ConsoleListColumn[] };
   create: {
     sections: ConsoleFormSection[];

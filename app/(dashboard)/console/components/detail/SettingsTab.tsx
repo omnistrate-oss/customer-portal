@@ -16,11 +16,13 @@ import DeleteCircleIcon from "components/Icons/DeleteCircle/DeleteCircleIcon";
 import { Text } from "components/Typography/Typography";
 
 import { InstanceContext } from "../../hooks/useConsoleService";
+import { includesOpenToAll } from "../../registry/networkAccess";
 import { ConsoleCheckboxGroup, ConsoleServiceDefinition } from "../../registry/types";
 import { getDeploymentMode, getInstanceName, getResultParams } from "../../utils";
 import ConsoleCheckboxGroupField from "../create/ConsoleCheckboxGroupField";
 import ConsoleParamField from "../create/ConsoleParamField";
 import {
+  confirmKey,
   ConsoleCheckboxItem,
   getCheckboxGroupItems,
   getFieldDescriptors,
@@ -61,38 +63,43 @@ const SettingsTab: FC<SettingsTabProps> = ({
   const queryClient = useQueryClient();
   const { offering, subscription, resourceKey } = context;
   const resultParams = getResultParams(instance);
+  // Network access is fixed at creation, so settings show it but never offer a change
+  const networkAccessParam = service.detail.networkAccessParam;
+  const networkAccess = networkAccessParam ? String(resultParams[networkAccessParam] ?? "") : "";
 
   const fields = useMemo(
     () =>
-      getFieldDescriptors(updateParameters, service).map((field) => {
-        const current = String(resultParams[field.key] ?? "");
-        if (field.transitions && field.options.length) {
-          // Only the values the current one may change to; the current value is always listed
-          const fallback =
-            field.key === service.detail.deploymentModes?.param ? getDeploymentMode(service, resultParams) : "";
-          const from = current || fallback || "";
-          const allowed = field.transitions[from] || [from];
-          return { ...field, confirm: false, options: field.options.filter((option) => allowed.includes(option)) };
-        }
-        const onlyIncrease = !!service.create.fields[field.key]?.onlyIncrease;
-        if (onlyIncrease && field.widget === "select") {
-          // Options are ordered from oldest to newest, so earlier options would be downgrades
-          const currentIndex = field.options.indexOf(String(resultParams[field.key] ?? ""));
+      getFieldDescriptors(updateParameters, service)
+        .filter((field) => field.key !== networkAccessParam)
+        .map((field) => {
+          const current = String(resultParams[field.key] ?? "");
+          if (field.transitions && field.options.length) {
+            // Only the values the current one may change to; the current value is always listed
+            const fallback =
+              field.key === service.detail.deploymentModes?.param ? getDeploymentMode(service, resultParams) : "";
+            const from = current || fallback || "";
+            const allowed = field.transitions[from] || [from];
+            return { ...field, confirm: false, options: field.options.filter((option) => allowed.includes(option)) };
+          }
+          const onlyIncrease = !!service.create.fields[field.key]?.onlyIncrease;
+          if (onlyIncrease && field.widget === "select") {
+            // Options are ordered from oldest to newest, so earlier options would be downgrades
+            const currentIndex = field.options.indexOf(String(resultParams[field.key] ?? ""));
+            return {
+              ...field,
+              confirm: false,
+              options: currentIndex > 0 ? field.options.slice(currentIndex) : field.options,
+            };
+          }
+          const currentNumber = Number(resultParams[field.key]);
+          const keepsCurrentAsMinimum = onlyIncrease && !Number.isNaN(currentNumber);
           return {
             ...field,
             confirm: false,
-            options: currentIndex > 0 ? field.options.slice(currentIndex) : field.options,
+            min: keepsCurrentAsMinimum ? Math.max(field.min ?? currentNumber, currentNumber) : field.min,
           };
-        }
-        const currentNumber = Number(resultParams[field.key]);
-        const keepsCurrentAsMinimum = onlyIncrease && !Number.isNaN(currentNumber);
-        return {
-          ...field,
-          confirm: false,
-          min: keepsCurrentAsMinimum ? Math.max(field.min ?? currentNumber, currentNumber) : field.min,
-        };
-      }),
-    [updateParameters, service, resultParams]
+        }),
+    [updateParameters, service, resultParams, networkAccessParam]
   );
   // Same order as the create form sections; parameters in no section keep the API order
   const sectionOrder = service.create.sections.flatMap((section) => section.params);
@@ -133,6 +140,13 @@ const SettingsTab: FC<SettingsTabProps> = ({
         ...checkboxGroups.flatMap(({ items }) =>
           items.map((item): [string, string] => [item.key, String(resultParams[item.key] ?? item.defaultValue)])
         ),
+        // Saved ranges that already admit every address were confirmed when they were entered
+        ...fields
+          .filter((field) => field.widget === "sourceRanges")
+          .map((field): [string, string] => [
+            confirmKey(field.key),
+            includesOpenToAll(String(resultParams[field.key] ?? "")) ? "true" : "",
+          ]),
       ]),
     }),
     [fields, resultParams, checkboxGroups, service]
@@ -213,6 +227,18 @@ const SettingsTab: FC<SettingsTabProps> = ({
         <Text size="large" weight="semibold" color={consoleColors.textPrimary} sx={{ mb: "16px" }}>
           Parameters
         </Text>
+        {!!networkAccessParam && (
+          <Box sx={{ mb: "24px" }} data-testid="console-settings-network-access">
+            <Text size="small" weight="regular" color={consoleColors.textPrimary} sx={{ mb: "4px" }}>
+              Network access: {networkAccess === "public" ? "Public" : "Private"}
+            </Text>
+            <Text size="small" weight="regular" color={consoleColors.textSecondary}>
+              {networkAccess === "public"
+                ? "Network access is fixed at creation. You can change the allowed source ranges below; a change takes effect within about two minutes, and the endpoints keep their addresses."
+                : "Network access is fixed at creation. The endpoints of this deployment stay private. To connect from outside the deployment's network, create a deployment with public access."}
+            </Text>
+          </Box>
+        )}
         {orderedFields.length ? (
           orderedFields
             .filter((field) => !field.visibleWhen || field.visibleWhen(formik.values.requestParams))
@@ -221,9 +247,11 @@ const SettingsTab: FC<SettingsTabProps> = ({
                 key={field.key}
                 field={field}
                 value={formik.values.requestParams[field.key] ?? ""}
+                confirmValue={formik.values.requestParams[confirmKey(field.key)] ?? ""}
                 error={errors[field.key]}
                 disabled={!!formDisabledReason || updateMutation.isPending}
                 onChange={(value) => formik.setFieldValue(`requestParams.${field.key}`, value)}
+                onConfirmChange={(value) => formik.setFieldValue(`requestParams.${confirmKey(field.key)}`, value)}
                 onBlur={() => formik.setFieldTouched(`requestParams.${field.key}`, true)}
               />
             ))
