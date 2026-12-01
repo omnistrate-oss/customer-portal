@@ -172,6 +172,16 @@ export type ConsoleConnectionConfig = {
   /** Text shown under the endpoints table, for example how clients verify the TLS certificate */
   endpointsDescription?: string;
   /**
+   * Labels of the plan's named endpoints by key, such as "Writer (pooled)" for pooledWriter. The
+   * endpoints table lists the labelled endpoints in this order after the primary endpoint.
+   */
+  endpointLabels?: Record<string, string>;
+  /**
+   * Keys of the endpoints that serve reads from standbys. They are shown only in the deployment
+   * modes listed in readerEndpointModes. The default is ["reader"].
+   */
+  readerEndpoints?: string[];
+  /**
    * A result parameter whose value names the host that clients connect to, as a URL or as
    * host:port. It replaces {host} in `clientExamples`. The primary endpoint's host stands in for
    * it while the parameter is missing.

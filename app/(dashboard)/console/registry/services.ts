@@ -455,6 +455,16 @@ const postgresql: ConsoleServiceDefinition = {
       usernameParam: "postgresqlUsername",
       databaseParam: "postgresqlDatabase",
       cliTemplate: 'psql "host={host} port={port} dbname={database} user={username} sslmode=require"',
+      // PgBouncer endpoints (omnistrate/nebius-poc#12)
+      endpointLabels: {
+        writer: "Writer",
+        reader: "Reader",
+        pooledWriter: "Writer (pooled)",
+        pooledReader: "Reader (pooled)",
+      },
+      readerEndpoints: ["reader", "pooledReader"],
+      endpointsDescription:
+        "The pooled endpoints go through PgBouncer in session mode: each client connection keeps one server connection until it disconnects, so SET, prepared statements, advisory locks, LISTEN and temporary tables behave as on a direct connection. PgBouncer queues clients beyond its pool of 40 server connections per database. The writer and reader endpoints connect to PostgreSQL directly. Every endpoint requires TLS, and the server presents a publicly trusted certificate for its host name.",
     },
   },
 };

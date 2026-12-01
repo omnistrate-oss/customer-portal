@@ -16,6 +16,8 @@ import { ConsoleButton } from "../ui/ConsoleUI";
 import { CellValue, CodeBlock, SimpleTable } from "./ConsoleDetailParts";
 
 type EndpointRow = {
+  /** Key of the endpoint in the plan, such as "writer" or "pooledWriter"; "cluster" for the cluster endpoint */
+  key: string;
   name: string;
   endpoint: string;
   port: number;
@@ -28,7 +30,11 @@ type EndpointRow = {
 const endpointLabel = (name: string) => name.charAt(0).toUpperCase() + name.slice(1);
 
 /** Collects the endpoints of the main resource: its cluster endpoint and named endpoints such as writer and reader. */
-export const getEndpointRows = (instance: ResourceInstance, defaultPort: number): EndpointRow[] => {
+export const getEndpointRows = (
+  instance: ResourceInstance,
+  defaultPort: number,
+  labels: Record<string, string> = {}
+): EndpointRow[] => {
   const rows: EndpointRow[] = [];
   Object.values(instance.detailedNetworkTopology || {})
     .filter((topology) => topology.main)
@@ -36,6 +42,7 @@ export const getEndpointRows = (instance: ResourceInstance, defaultPort: number)
       const port = topology.clusterPorts?.[0] || defaultPort;
       if (topology.clusterEndpoint) {
         rows.push({
+          key: "cluster",
           name: "Cluster",
           endpoint: topology.clusterEndpoint,
           port,
@@ -48,7 +55,8 @@ export const getEndpointRows = (instance: ResourceInstance, defaultPort: number)
         ([name, endpoint]: [string, ResourceNetworkTopologyAdditionalEndpoint]) => {
           if (!endpoint.endpoint) return;
           rows.push({
-            name: endpointLabel(name),
+            key: name,
+            name: labels[name] || endpointLabel(name),
             endpoint: endpoint.endpoint,
             port: endpoint.openPorts?.[0] || port,
             ports: endpoint.openPorts?.length ? endpoint.openPorts : [endpoint.openPorts?.[0] || port],
@@ -58,8 +66,10 @@ export const getEndpointRows = (instance: ResourceInstance, defaultPort: number)
         }
       );
     });
-  // The primary endpoint (the writer) comes first
-  return rows.sort((a, b) => Number(b.primary) - Number(a.primary));
+  // The primary endpoint (the writer) comes first, then the labelled endpoints in their order
+  const order = Object.keys(labels);
+  const rank = (row: EndpointRow) => (order.includes(row.key) ? order.indexOf(row.key) : order.length);
+  return rows.sort((a, b) => Number(b.primary) - Number(a.primary) || rank(a) - rank(b));
 };
 
 type ConnectionTabProps = {
@@ -83,8 +93,9 @@ const ConnectionTab: FC<ConnectionTabProps> = ({ service, instance }) => {
     networkAccessParam && typeof resultParams[networkAccessParam] === "string"
       ? (resultParams[networkAccessParam] as string)
       : "";
-  const endpoints = getEndpointRows(instance, defaultPort)
-    .filter((row) => showsReader || row.name !== "Reader")
+  const readerEndpoints = connection?.readerEndpoints || ["reader"];
+  const endpoints = getEndpointRows(instance, defaultPort, connection?.endpointLabels)
+    .filter((row) => showsReader || !readerEndpoints.includes(row.key))
     .map((row) =>
       networkAccess ? { ...row, networkingType: networkAccess === "public" ? "PUBLIC" : "PRIVATE" } : row
     );
@@ -151,10 +162,10 @@ const ConnectionTab: FC<ConnectionTabProps> = ({ service, instance }) => {
       <SimpleTable<EndpointRow>
         ariaLabel="Endpoints"
         rows={endpoints}
-        getRowKey={(row) => `${row.name}-${row.endpoint}`}
+        getRowKey={(row) => `${row.key}-${row.endpoint}`}
         emptyText={`Endpoints appear here once the ${service.entity.singular} is running.`}
         columns={[
-          { header: "Role", width: "120px", render: (row) => <CellValue>{row.name}</CellValue> },
+          { header: "Role", width: "150px", render: (row) => <CellValue>{row.name}</CellValue> },
           {
             header: "Host",
             width: "minmax(0, 3fr)",
