@@ -175,8 +175,12 @@ export const getConsoleServiceRoute = (region: string, serviceSlug: string): str
 
 export type ConsoleBillingTab = "overview" | "usage" | "invoices" | "payment-methods";
 
-export const getConsoleBillingRoute = (tab?: ConsoleBillingTab): string => {
-  return tab && tab !== "overview" ? `/console/billing?tab=${tab}` : "/console/billing";
+export const getConsoleBillingRoute = (tab?: ConsoleBillingTab, subscriptionId?: string): string => {
+  const params = new URLSearchParams();
+  if (tab && tab !== "overview") params.set("tab", tab);
+  if (subscriptionId) params.set("subscription", subscriptionId);
+  const query = params.toString();
+  return query ? `/console/billing?${query}` : "/console/billing";
 };
 
 export const getConsoleCreateRoute = (region: string, serviceSlug: string): string => {

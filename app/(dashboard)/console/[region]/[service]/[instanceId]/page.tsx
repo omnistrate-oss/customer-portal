@@ -243,6 +243,7 @@ const ConsoleInstancePage = ({
           service={service}
           instance={instance}
           planName={subscription?.productTierName}
+          subscriptionId={subscription?.id}
           outputParameters={schemaQuery.data?.DESCRIBE?.outputParameters || []}
           createParameters={schemaQuery.data?.CREATE?.inputParameters || []}
         />

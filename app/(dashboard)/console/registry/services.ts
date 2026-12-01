@@ -108,6 +108,16 @@ const MYSQL_IMAGE_LABELS: Record<string, string> = {
   "percona/percona-xtradb-cluster:8.4.8-8.1": "MySQL 8.4",
 };
 
+// The database VMs of an instance: one per member. HA modes run 3 members. Instances created
+// before deploymentMode existed report their member count instead.
+const membersOf = (mode: string | undefined, params: Record<string, unknown>) => {
+  if (mode === "single") return 1;
+  if (mode) return 3;
+  const count = Number(params.memberCount);
+  return Number.isFinite(count) && count > 0 ? count : 1;
+};
+const dbBilling = { nodePoolParam: "karpenterNodePool", storageParam: "storageGiB", vmCount: membersOf };
+
 const mysql: ConsoleServiceDefinition = {
   slug: "mysql",
   navLabel: "MySQL",
@@ -236,6 +246,7 @@ const mysql: ConsoleServiceDefinition = {
       readerEndpointModes: ["ha-readable"],
       legacyMode: mysqlLegacyMode,
     },
+    billing: dbBilling,
     workflows: {
       describeMembers: CONSOLE_WORKFLOW_VERBS.describeMembers,
       switchover: CONSOLE_WORKFLOW_VERBS.switchover,
@@ -430,6 +441,7 @@ const postgresql: ConsoleServiceDefinition = {
       legacyMode: postgresLegacyMode,
       durabilityParam: "synchronousDurability",
     },
+    billing: dbBilling,
     workflows: {
       // Verified on plan version 8.0; the workflow IDs are resolved from the instance by verb
       listVectorIndexes: CONSOLE_WORKFLOW_VERBS.listVectorIndexes,
@@ -675,6 +687,7 @@ const kafka: ConsoleServiceDefinition = {
         showReplicationLag: false,
       },
     },
+    billing: dbBilling,
     workflows: {
       describeMembers: CONSOLE_WORKFLOW_VERBS.describeMembers,
       listTopics: CONSOLE_WORKFLOW_VERBS.listTopics,

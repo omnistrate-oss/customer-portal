@@ -259,6 +259,16 @@ export type ConsoleServiceDefinition = {
      */
     networkAccessParam?: string;
     /**
+     * The resources that Omnistrate meters for an instance: the database VMs and their volumes.
+     * The overview shows them without prices, because Omnistrate reports usage per service plan
+     * only. vmCount gives the number of database VMs, one per member, for a deployment mode.
+     */
+    billing?: {
+      nodePoolParam: string;
+      storageParam: string;
+      vmCount: (mode: string | undefined, params: Record<string, unknown>) => number;
+    };
+    /**
      * A statement shown in the overview, for example how a service without backups keeps its
      * data durable.
      */

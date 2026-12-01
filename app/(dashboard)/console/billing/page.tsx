@@ -1,30 +1,24 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Box, Stack } from "@mui/material";
-import ConsumptionUsageChart from "app/(dashboard)/billing/components/ConsumptionUsageChart";
+import { useQuery } from "@tanstack/react-query";
 import useBillingDetails from "app/(dashboard)/billing/hooks/useBillingDetails";
 import useBillingStatus from "app/(dashboard)/billing/hooks/useBillingStatus";
 import useConsumptionInvoices from "app/(dashboard)/billing/hooks/useConsumptionInvoices";
-import useConsumptionUsage from "app/(dashboard)/billing/hooks/useConsumptionUsage";
-import useConsumptionUsagePerDay from "app/(dashboard)/billing/hooks/useConsumptionUsagePerDay";
-import { billingUsageDimensionFields } from "app/(dashboard)/billing/utils/usageDimensions";
 import usePaymentMethods from "app/(dashboard)/payment-methods/hooks/usePaymentMethods";
 import dayjs from "dayjs";
 import utc from "dayjs/plugin/utc";
 
+import { getConsoleBillingUsage } from "src/api/consoleBillingUsage";
 import CreditCardIcon from "src/components/Icons/CreditCard/CreditCardIcon";
 import { Tab, Tabs } from "src/components/Tab/Tab";
 import { consoleColors } from "src/themeConfig";
+import type { ConsoleBillingSubscriptionUsage } from "src/types/consoleBillingUsage";
 import getSafeExternalURL from "src/utils/getSafeExternalURL";
-import {
-  ConsoleBillingTab,
-  getConsoleBillingRoute,
-  getPaymentSettingsRoute,
-  getSubscriptionsRoute,
-} from "src/utils/routes";
+import { ConsoleBillingTab, getConsoleBillingRoute, getPaymentSettingsRoute } from "src/utils/routes";
 import MenuItem from "components/FormElementsv2/MenuItem/MenuItem";
 import Select from "components/FormElementsv2/Select/Select";
 import LoadingSpinner from "components/LoadingSpinner/LoadingSpinner";
@@ -35,6 +29,17 @@ import ConsoleEmptyState from "../components/list/ConsoleEmptyState";
 import { consoleSelectSx } from "../components/ui/consoleInputStyles";
 import { consoleTabSx } from "../components/ui/consoleTabStyles";
 import { ConsoleCard, ConsoleLinkButton, ConsolePage, ConsolePageHeader } from "../components/ui/ConsoleUI";
+
+import {
+  BillingLine,
+  formatMoney,
+  formatQuantity,
+  formatRate,
+  getDailySeries,
+  summarizeSubscriptionMonth,
+  summarizeUsage,
+} from "./billingModel";
+import DailyUsageCharts from "./DailyUsageCharts";
 
 type Invoice = {
   invoiceId?: string;
@@ -63,17 +68,14 @@ const RANGES = [
   { days: 90, label: "Last 90 days" },
 ];
 
-const formatAmount = (amount?: number, currency = "usd") =>
-  amount === undefined || amount === null
-    ? "-"
-    : new Intl.NumberFormat(undefined, { style: "currency", currency: currency.toUpperCase() }).format(amount);
+const ALL_SERVICES = "all";
 
-const formatQuantity = (value?: number) =>
-  value === undefined || value === null
-    ? "-"
-    : new Intl.NumberFormat(undefined, { maximumFractionDigits: 2 }).format(value);
+const formatAmount = (amount?: number, currency = "usd") =>
+  amount === undefined || amount === null ? "-" : formatMoney(amount, currency);
 
 const formatDate = (value?: string) => (value ? dayjs.utc(value).format("MMM D, YYYY") : "-");
+
+const formatDateTime = (value?: string) => (value ? dayjs.utc(value).format("MMM D, YYYY HH:mm [UTC]") : "-");
 
 const INVOICE_STATUS: Record<string, { label: string; bg: string; text: string }> = {
   paid: { label: "Paid", bg: consoleColors.positiveBg, text: consoleColors.positiveText },
@@ -170,9 +172,74 @@ const InvoiceTable = ({ invoices }: { invoices: Invoice[] }) => (
   />
 );
 
+const serviceTitle = (subscription: ConsoleBillingSubscriptionUsage) =>
+  `${subscription.serviceName} · ${subscription.productTierName}`;
+
+/** The three billed dimensions of one usage summary, with their units, rates and estimated costs. */
+const UsageLinesTable = ({ lines, ariaLabel }: { lines: BillingLine[]; ariaLabel: string }) => (
+  <SimpleTable<BillingLine>
+    ariaLabel={ariaLabel}
+    rows={lines}
+    getRowKey={(line) => line.dimension.key}
+    emptyText="No usage"
+    columns={[
+      {
+        header: "Dimension",
+        width: "minmax(0, 1fr)",
+        render: (line) => <CellValue>{line.dimension.label}</CellValue>,
+      },
+      {
+        header: "Usage",
+        width: "minmax(0, 1.2fr)",
+        render: (line) => (
+          <CellValue>
+            {formatQuantity(line.quantity)} {line.dimension.unit}
+          </CellValue>
+        ),
+      },
+      {
+        header: "Rate",
+        width: "minmax(0, 1.4fr)",
+        render: (line) => <CellValue secondary>{formatRate(line.rate, line.dimension.rateUnit)}</CellValue>,
+      },
+      {
+        header: "Estimated cost",
+        width: "minmax(0, 1fr)",
+        render: (line) => <CellValue>{line.rate ? formatMoney(line.cost, line.rate.currency) : "-"}</CellValue>,
+      },
+    ]}
+  />
+);
+
+const ServiceUsageCard = ({ subscription }: { subscription: ConsoleBillingSubscriptionUsage }) => {
+  const summary = summarizeSubscriptionMonth(subscription);
+  return (
+    <ConsoleCard
+      sx={{ padding: "16px 20px" }}
+      id={`subscription-${subscription.subscriptionId}`}
+      data-testid="console-billing-service-usage"
+    >
+      <Stack direction="row" alignItems="baseline" justifyContent="space-between" gap="16px" flexWrap="wrap">
+        <Text size="medium" weight="semibold" color={consoleColors.textPrimary}>
+          {serviceTitle(subscription)}
+        </Text>
+        <Text size="medium" weight="semibold" color={consoleColors.textPrimary}>
+          {summary.isPriced ? formatMoney(summary.cost, summary.currency) : "Not priced"}
+        </Text>
+      </Stack>
+      <Text size="small" weight="regular" color={consoleColors.textSecondary}>
+        Subscription {subscription.subscriptionId}
+      </Text>
+      <UsageLinesTable lines={summary.lines} ariaLabel={`Usage of ${serviceTitle(subscription)}`} />
+    </ConsoleCard>
+  );
+};
+
 /**
- * Billing section of the console layout, modelled on the Nebius billing views. It reads the
- * same billing, consumption, invoice and payment method data as the default Billing page.
+ * Billing section of the console layout. Usage, rates and estimated costs come from Omnistrate's
+ * metering per subscription, which is one service plan, through /api/console-billing-usage.
+ * Omnistrate does not report usage per instance. Invoices and payment methods come from the
+ * customer billing endpoints, which serve end customers only.
  */
 const ConsoleBillingPage = () => {
   const router = useRouter();
@@ -182,27 +249,58 @@ const ConsoleBillingPage = () => {
   const currentTab: ConsoleBillingTab = TABS.some((tab) => tab.id === requestedTab)
     ? (requestedTab as ConsoleBillingTab)
     : "overview";
+  const requestedSubscription = searchParams?.get("subscription") || ALL_SERVICES;
   const [rangeDays, setRangeDays] = useState(30);
+  const [selectedSubscription, setSelectedSubscription] = useState<string>(requestedSubscription);
 
   const billingStatusQuery = useBillingStatus();
   const isBillingEnabled = Boolean(billingStatusQuery.data?.enabled);
   const billingDetailsQuery = useBillingDetails(isBillingEnabled);
   const provider = billingDetailsQuery.data?.billingProviders?.[0];
   const isStripe = isBillingEnabled && provider?.type === "STRIPE";
-  const usageQuery = useConsumptionUsage();
+  const invoicesQuery = useConsumptionInvoices(isStripe);
+  const paymentMethodsQuery = usePaymentMethods(isStripe);
+
   const usageRange = useMemo(
     () => ({
-      startDate: dayjs()
+      startDate: dayjs
+        .utc()
         .subtract(rangeDays - 1, "day")
         .startOf("day")
         .toISOString(),
-      endDate: dayjs().endOf("day").toISOString(),
+      endDate: dayjs.utc().endOf("day").toISOString(),
     }),
     [rangeDays]
   );
-  const usagePerDayQuery = useConsumptionUsagePerDay(usageRange);
-  const invoicesQuery = useConsumptionInvoices(isStripe);
-  const paymentMethodsQuery = usePaymentMethods(isStripe);
+  const usageQuery = useQuery({
+    queryKey: ["console-billing-usage", usageRange.startDate, usageRange.endDate],
+    queryFn: () => getConsoleBillingUsage(usageRange),
+    placeholderData: (previous) => previous,
+    refetchOnWindowFocus: false,
+  });
+
+  const subscriptions = useMemo(
+    () =>
+      [...(usageQuery.data?.subscriptions || [])].sort((left, right) =>
+        serviceTitle(left).localeCompare(serviceTitle(right))
+      ),
+    [usageQuery.data]
+  );
+  const visibleSubscriptions = subscriptions.filter(
+    (subscription) => selectedSubscription === ALL_SERVICES || subscription.subscriptionId === selectedSubscription
+  );
+  const monthSummaries = subscriptions.map((subscription) => summarizeSubscriptionMonth(subscription));
+  const monthCost = monthSummaries.reduce((total, summary) => total + summary.cost, 0);
+  const monthCurrency = monthSummaries.find((summary) => summary.isPriced)?.currency || "USD";
+  const meteredThrough = subscriptions
+    .map((subscription) => subscription.month.endTime)
+    .filter((value): value is string => Boolean(value))
+    .sort()[0];
+  const monthStart = subscriptions.find((subscription) => subscription.month.startTime)?.month.startTime;
+  const dailyPoints = useMemo(
+    () => getDailySeries(visibleSubscriptions, usageRange),
+    [visibleSubscriptions, usageRange]
+  );
 
   const invoices: Invoice[] = useMemo(() => invoicesQuery.data?.invoices || [], [invoicesQuery.data]);
   const openInvoices = invoices.filter(
@@ -212,21 +310,12 @@ const ConsoleBillingPage = () => {
   const paymentMethods = paymentMethodsQuery.data || [];
   const defaultMethod = paymentMethods.find((method) => method.isDefault) || paymentMethods[0];
 
-  const usageTotals = useMemo(() => {
-    const totals = new Map<string, number>();
-    (usageQuery.data?.usage || []).forEach((entry) => {
-      if (entry.dimension) totals.set(entry.dimension, (totals.get(entry.dimension) || 0) + (entry.total || 0));
-    });
-    return totals;
-  }, [usageQuery.data]);
-
-  const rangeTotals = useMemo(() => {
-    const totals = new Map<string, number>();
-    (usagePerDayQuery.data?.usage || []).forEach((entry) => {
-      if (entry.dimension) totals.set(entry.dimension, (totals.get(entry.dimension) || 0) + (entry.total || 0));
-    });
-    return totals;
-  }, [usagePerDayQuery.data]);
+  // A link from an instance page names its subscription; the overview scrolls to that service.
+  const hasSubscriptions = subscriptions.length > 0;
+  useEffect(() => {
+    if (currentTab !== "overview" || requestedSubscription === ALL_SERVICES || !hasSubscriptions) return;
+    document.getElementById(`subscription-${requestedSubscription}`)?.scrollIntoView({ block: "start" });
+  }, [currentTab, requestedSubscription, hasSubscriptions]);
 
   const selectTab = (tab: ConsoleBillingTab) => {
     router.replace(tab === "overview" ? pathname || getConsoleBillingRoute() : `${pathname}?tab=${tab}`, {
@@ -234,38 +323,44 @@ const ConsoleBillingPage = () => {
     });
   };
 
-  if (billingStatusQuery.isPending) return <LoadingSpinner />;
+  const endCustomerOnly = (
+    <TabPlaceholder
+      title="Invoices are issued to customer accounts"
+      description="Omnistrate issues invoices and keeps payment methods only for customers outside the provider's organization. This account belongs to the provider's organization, so the usage and estimated costs above are not invoiced."
+    />
+  );
 
-  if (!isBillingEnabled) {
+  if (billingStatusQuery.isPending || usageQuery.isPending) return <LoadingSpinner />;
+
+  if (!subscriptions.length && !isBillingEnabled) {
     return (
       <ConsolePage>
         <ConsolePageHeader title="Billing" />
         <ConsoleEmptyState
           icon={CreditCardIcon}
-          title="Billing is not enabled"
-          description="Your account is not billed through this portal. Contact support if you expected to see invoices and usage here."
-          action={
-            <ConsoleLinkButton href={getSubscriptionsRoute({})} data-variant="outlined">
-              View subscriptions
-            </ConsoleLinkButton>
+          title={usageQuery.isError ? "Usage is unavailable" : "No billed services"}
+          description={
+            usageQuery.isError
+              ? "The usage of your services could not be loaded. Retry in a few minutes."
+              : "Your account has no subscriptions with metered usage."
           }
         />
       </ConsolePage>
     );
   }
 
-  const usageDimensions = billingUsageDimensionFields.filter(
-    (field) => usageTotals.has(field.dimension) || rangeTotals.has(field.dimension)
-  );
+  const rangeLabel = RANGES.find((range) => range.days === rangeDays)?.label || "Period";
 
   return (
     <ConsolePage>
       <ConsolePageHeader
         title="Billing"
         actions={
-          <ConsoleLinkButton href={getPaymentSettingsRoute()} data-variant="outlined">
-            Manage payment methods
-          </ConsoleLinkButton>
+          isStripe ? (
+            <ConsoleLinkButton href={getPaymentSettingsRoute()} data-variant="outlined">
+              Manage payment methods
+            </ConsoleLinkButton>
+          ) : undefined
         }
       />
 
@@ -287,124 +382,150 @@ const ConsoleBillingPage = () => {
         <Box data-testid="console-billing-overview">
           <Box sx={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(240px, 1fr))", gap: "16px" }}>
             <SummaryTile
-              label="Balance due"
-              value={formatAmount(balanceDue, openInvoices[0]?.currency)}
-              hint={
-                openInvoices.length
-                  ? `${openInvoices.length} open ${openInvoices.length === 1 ? "invoice" : "invoices"}`
-                  : "No open invoices"
-              }
+              label="Estimated cost this month"
+              value={formatMoney(monthCost, monthCurrency)}
+              hint={meteredThrough ? `Metered through ${formatDateTime(meteredThrough)}` : "No usage metered yet"}
             />
+            {isStripe ? (
+              <>
+                <SummaryTile
+                  label="Balance due"
+                  value={formatAmount(balanceDue, openInvoices[0]?.currency)}
+                  hint={
+                    openInvoices.length
+                      ? `${openInvoices.length} open ${openInvoices.length === 1 ? "invoice" : "invoices"}`
+                      : "No open invoices"
+                  }
+                />
+                <SummaryTile
+                  label="Payment method"
+                  value={defaultMethod ? defaultMethod.displayName : "Not configured"}
+                  hint={
+                    defaultMethod?.expMonth
+                      ? `Expires ${String(defaultMethod.expMonth).padStart(2, "0")}/${defaultMethod.expYear}`
+                      : provider?.name
+                  }
+                />
+              </>
+            ) : (
+              <SummaryTile
+                label="Invoicing"
+                value="Not invoiced"
+                hint="Invoices are issued to customer accounts only"
+              />
+            )}
             <SummaryTile
-              label="Last invoice"
-              value={formatAmount(invoices[0]?.totalAmount, invoices[0]?.currency)}
-              hint={invoices[0] ? `Issued ${formatDate(invoices[0].invoiceDate)}` : "No invoices yet"}
-            />
-            <SummaryTile
-              label="Payment method"
-              value={defaultMethod ? defaultMethod.displayName : "Not configured"}
-              hint={
-                defaultMethod?.expMonth
-                  ? `Expires ${String(defaultMethod.expMonth).padStart(2, "0")}/${defaultMethod.expYear}`
-                  : provider?.name
-              }
-            />
-            <SummaryTile
-              label="Billing status"
-              value={billingDetailsQuery.data?.paymentConfigured ? "Active" : "Payment required"}
-              hint={provider?.name ? `Billed by ${provider.name}` : undefined}
+              label="Billed services"
+              value={String(subscriptions.length)}
+              hint="Each service plan is metered separately"
             />
           </Box>
 
           <Stack direction="row" alignItems="baseline" justifyContent="space-between" sx={{ mt: "32px", mb: "12px" }}>
             <Text size="medium" weight="semibold" color={consoleColors.textSecondary}>
-              Usage this month
+              Usage this month by service
             </Text>
             <Text size="small" weight="regular" color={consoleColors.textSecondary}>
-              {usageQuery.data?.startTime ? `Since ${formatDate(usageQuery.data.startTime)}` : ""}
+              {monthStart ? `Since ${formatDate(monthStart)}` : ""}
             </Text>
           </Stack>
-          {usageQuery.isPending ? (
-            <LoadingSpinner />
-          ) : (
-            <Box sx={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(200px, 1fr))", gap: "16px" }}>
-              {usageDimensions.map((field) => (
-                <SummaryTile
-                  key={field.dimension}
-                  label={field.title}
-                  value={formatQuantity(usageTotals.get(field.dimension))}
-                  hint={field.unit}
-                />
-              ))}
-            </Box>
+          <Stack gap="16px">
+            {subscriptions.map((subscription) => (
+              <ServiceUsageCard key={subscription.subscriptionId} subscription={subscription} />
+            ))}
+          </Stack>
+          {!!usageQuery.data?.unavailableSubscriptionIds.length && (
+            <Text size="small" weight="regular" color={consoleColors.warningText} sx={{ mt: "12px" }}>
+              The usage of {usageQuery.data.unavailableSubscriptionIds.length} subscription(s) could not be loaded.
+            </Text>
           )}
+          <Text size="small" weight="regular" color={consoleColors.textSecondary} sx={{ mt: "12px" }}>
+            Costs are estimates from metered usage at the plan&apos;s rates. vCPU and memory are those of the VMs that
+            run your database nodes; storage is the provisioned volumes. A stopped instance accrues storage only.
+          </Text>
 
-          <Stack direction="row" alignItems="center" justifyContent="space-between" sx={{ mt: "32px", mb: "4px" }}>
-            <Text size="medium" weight="semibold" color={consoleColors.textSecondary}>
-              Recent invoices
-            </Text>
-            <Link href={getConsoleBillingRoute("invoices")}>
-              <Text size="small" weight="regular" color={consoleColors.link}>
-                View all invoices
-              </Text>
-            </Link>
-          </Stack>
-          <InvoiceTable invoices={invoices.slice(0, 3)} />
+          {isStripe ? (
+            <>
+              <Stack direction="row" alignItems="center" justifyContent="space-between" sx={{ mt: "32px", mb: "4px" }}>
+                <Text size="medium" weight="semibold" color={consoleColors.textSecondary}>
+                  Recent invoices
+                </Text>
+                <Link href={getConsoleBillingRoute("invoices")}>
+                  <Text size="small" weight="regular" color={consoleColors.link}>
+                    View all invoices
+                  </Text>
+                </Link>
+              </Stack>
+              <InvoiceTable invoices={invoices.slice(0, 3)} />
+            </>
+          ) : null}
         </Box>
       )}
 
       {currentTab === "usage" && (
         <Box data-testid="console-billing-usage">
-          <Stack direction="row" alignItems="center" justifyContent="space-between" sx={{ mb: "16px" }}>
+          <Stack direction="row" alignItems="center" justifyContent="space-between" gap="12px" sx={{ mb: "16px" }}>
             <Text size="small" weight="regular" color={consoleColors.textSecondary}>
-              Daily consumption across all subscriptions
+              Daily usage, in UTC days
             </Text>
-            <Select
-              size="small"
-              fullWidth={false}
-              value={rangeDays}
-              onChange={(event) => setRangeDays(Number(event.target.value))}
-              inputProps={{ "aria-label": "Time range" }}
-              sx={[consoleSelectSx, { minWidth: 160 }]}
-            >
-              {RANGES.map((range) => (
-                <MenuItem key={range.days} value={range.days}>
-                  {range.label}
-                </MenuItem>
-              ))}
-            </Select>
+            <Stack direction="row" gap="12px">
+              <Select
+                size="small"
+                fullWidth={false}
+                value={
+                  subscriptions.some((subscription) => subscription.subscriptionId === selectedSubscription)
+                    ? selectedSubscription
+                    : ALL_SERVICES
+                }
+                onChange={(event) => setSelectedSubscription(String(event.target.value))}
+                inputProps={{ "aria-label": "Service" }}
+                sx={[consoleSelectSx, { minWidth: 200 }]}
+              >
+                <MenuItem value={ALL_SERVICES}>All services</MenuItem>
+                {subscriptions.map((subscription) => (
+                  <MenuItem key={subscription.subscriptionId} value={subscription.subscriptionId}>
+                    {serviceTitle(subscription)}
+                  </MenuItem>
+                ))}
+              </Select>
+              <Select
+                size="small"
+                fullWidth={false}
+                value={rangeDays}
+                onChange={(event) => setRangeDays(Number(event.target.value))}
+                inputProps={{ "aria-label": "Time range" }}
+                sx={[consoleSelectSx, { minWidth: 160 }]}
+              >
+                {RANGES.map((range) => (
+                  <MenuItem key={range.days} value={range.days}>
+                    {range.label}
+                  </MenuItem>
+                ))}
+              </Select>
+            </Stack>
           </Stack>
-          <ConsoleCard sx={{ padding: "16px" }}>
-            <ConsumptionUsageChart
-              usagePerDayData={usagePerDayQuery.data}
-              isFetchingUsagePerDay={usagePerDayQuery.isFetching}
-              metricFields={usageDimensions.length ? usageDimensions : billingUsageDimensionFields}
-            />
-          </ConsoleCard>
-          <Box sx={{ mt: "24px" }}>
-            <SimpleTable<(typeof billingUsageDimensionFields)[number]>
-              ariaLabel="Usage by dimension"
-              rows={usageDimensions}
-              getRowKey={(field) => field.dimension}
-              emptyText="No usage in this period"
-              columns={[
-                {
-                  header: "Dimension",
-                  width: "minmax(0, 2fr)",
-                  render: (field) => <CellValue>{field.title}</CellValue>,
-                },
-                { header: "Unit", render: (field) => <CellValue secondary>{field.unit}</CellValue> },
-                {
-                  header: RANGES.find((range) => range.days === rangeDays)?.label || "Period",
-                  render: (field) => <CellValue>{formatQuantity(rangeTotals.get(field.dimension))}</CellValue>,
-                },
-                {
-                  header: "This month",
-                  render: (field) => <CellValue>{formatQuantity(usageTotals.get(field.dimension))}</CellValue>,
-                },
-              ]}
-            />
-          </Box>
+          <DailyUsageCharts points={dailyPoints} />
+          <Text size="medium" weight="semibold" color={consoleColors.textSecondary} sx={{ mt: "32px", mb: "4px" }}>
+            {rangeLabel} by service
+          </Text>
+          <Stack gap="16px">
+            {visibleSubscriptions.map((subscription) => {
+              const summary = summarizeUsage(subscription.daily, subscription.prices);
+              return (
+                <ConsoleCard key={subscription.subscriptionId} sx={{ padding: "16px 20px" }}>
+                  <Stack direction="row" alignItems="baseline" justifyContent="space-between" gap="16px">
+                    <Text size="medium" weight="semibold" color={consoleColors.textPrimary}>
+                      {serviceTitle(subscription)}
+                    </Text>
+                    <Text size="medium" weight="semibold" color={consoleColors.textPrimary}>
+                      {summary.isPriced ? formatMoney(summary.cost, summary.currency) : "Not priced"}
+                    </Text>
+                  </Stack>
+                  <UsageLinesTable lines={summary.lines} ariaLabel={`${rangeLabel} of ${serviceTitle(subscription)}`} />
+                </ConsoleCard>
+              );
+            })}
+          </Stack>
         </Box>
       )}
 
@@ -415,75 +536,80 @@ const ConsoleBillingPage = () => {
           ) : (
             <InvoiceTable invoices={invoices} />
           )
-        ) : (
+        ) : isBillingEnabled ? (
           <TabPlaceholder
             title="Invoices are issued by your billing provider"
             description={`Your account is billed through ${provider?.name || "an external provider"}. Its portal holds your invoices.`}
           />
+        ) : (
+          endCustomerOnly
         ))}
 
-      {currentTab === "payment-methods" && (
-        <Box data-testid="console-billing-payment-methods">
-          {paymentMethodsQuery.isPending && isStripe ? (
-            <LoadingSpinner />
-          ) : paymentMethods.length ? (
-            <Box sx={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(300px, 1fr))", gap: "16px" }}>
-              {paymentMethods.map((method) => (
-                <ConsoleCard key={method.id} sx={{ padding: "16px 20px" }}>
-                  <Stack direction="row" alignItems="center" gap="12px">
-                    <Box
-                      sx={{
-                        width: 40,
-                        height: 28,
-                        borderRadius: "6px",
-                        border: `1px solid ${consoleColors.line}`,
-                        display: "flex",
-                        alignItems: "center",
-                        justifyContent: "center",
-                        color: consoleColors.textSecondary,
-                      }}
-                    >
-                      <CreditCardIcon />
-                    </Box>
-                    <Box sx={{ flex: 1 }}>
-                      <Text size="small" weight="semibold" color={consoleColors.textPrimary}>
-                        {method.displayName}
-                      </Text>
-                      <Text size="small" weight="regular" color={consoleColors.textSecondary}>
-                        {method.expMonth
-                          ? `Expires ${String(method.expMonth).padStart(2, "0")}/${method.expYear}`
-                          : method.type}
-                      </Text>
-                    </Box>
-                    {!!method.isDefault && (
-                      <Box sx={{ px: "6px", borderRadius: "4px", bgcolor: consoleColors.positiveBg }}>
-                        <Text component="span" size="small" weight="regular" color={consoleColors.positiveText}>
-                          Default
+      {currentTab === "payment-methods" &&
+        (!isStripe ? (
+          endCustomerOnly
+        ) : (
+          <Box data-testid="console-billing-payment-methods">
+            {paymentMethodsQuery.isPending ? (
+              <LoadingSpinner />
+            ) : paymentMethods.length ? (
+              <Box sx={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(300px, 1fr))", gap: "16px" }}>
+                {paymentMethods.map((method) => (
+                  <ConsoleCard key={method.id} sx={{ padding: "16px 20px" }}>
+                    <Stack direction="row" alignItems="center" gap="12px">
+                      <Box
+                        sx={{
+                          width: 40,
+                          height: 28,
+                          borderRadius: "6px",
+                          border: `1px solid ${consoleColors.line}`,
+                          display: "flex",
+                          alignItems: "center",
+                          justifyContent: "center",
+                          color: consoleColors.textSecondary,
+                        }}
+                      >
+                        <CreditCardIcon />
+                      </Box>
+                      <Box sx={{ flex: 1 }}>
+                        <Text size="small" weight="semibold" color={consoleColors.textPrimary}>
+                          {method.displayName}
+                        </Text>
+                        <Text size="small" weight="regular" color={consoleColors.textSecondary}>
+                          {method.expMonth
+                            ? `Expires ${String(method.expMonth).padStart(2, "0")}/${method.expYear}`
+                            : method.type}
                         </Text>
                       </Box>
-                    )}
-                  </Stack>
-                </ConsoleCard>
-              ))}
-            </Box>
-          ) : (
-            <TabPlaceholder
-              title="No payment methods"
-              description="Add a card to pay invoices automatically."
-              action={
-                <ConsoleLinkButton href={getPaymentSettingsRoute()} data-variant="outlined">
-                  Add payment method
-                </ConsoleLinkButton>
-              }
-            />
-          )}
-          <Text size="small" weight="regular" color={consoleColors.textSecondary} sx={{ mt: "16px" }}>
-            {billingDetailsQuery.data?.paymentConfigured
-              ? "The default payment method pays new invoices automatically."
-              : "Add a payment method to keep your instances running."}
-          </Text>
-        </Box>
-      )}
+                      {!!method.isDefault && (
+                        <Box sx={{ px: "6px", borderRadius: "4px", bgcolor: consoleColors.positiveBg }}>
+                          <Text component="span" size="small" weight="regular" color={consoleColors.positiveText}>
+                            Default
+                          </Text>
+                        </Box>
+                      )}
+                    </Stack>
+                  </ConsoleCard>
+                ))}
+              </Box>
+            ) : (
+              <TabPlaceholder
+                title="No payment methods"
+                description="Add a card to pay invoices automatically."
+                action={
+                  <ConsoleLinkButton href={getPaymentSettingsRoute()} data-variant="outlined">
+                    Add payment method
+                  </ConsoleLinkButton>
+                }
+              />
+            )}
+            <Text size="small" weight="regular" color={consoleColors.textSecondary} sx={{ mt: "16px" }}>
+              {billingDetailsQuery.data?.paymentConfigured
+                ? "The default payment method pays new invoices automatically."
+                : "Add a payment method to keep your instances running."}
+            </Text>
+          </Box>
+        ))}
     </ConsolePage>
   );
 };

@@ -17,6 +17,7 @@ import { ConsoleStatusBadge } from "../ui/ConsoleUI";
 
 import { CellValue, PropertyList, PropertyRow, SimpleTable } from "./ConsoleDetailParts";
 import DbInstancesSection from "./DbInstancesSection";
+import InstanceUsageSection from "./InstanceUsageSection";
 
 type NodeRow = ResourceInstanceNode;
 
@@ -36,9 +37,17 @@ type OverviewTabProps = {
   planName?: string;
   outputParameters: OutputParameter[];
   createParameters: InputParameter[];
+  subscriptionId?: string;
 };
 
-const OverviewTab: FC<OverviewTabProps> = ({ service, instance, planName, outputParameters, createParameters }) => {
+const OverviewTab: FC<OverviewTabProps> = ({
+  service,
+  instance,
+  planName,
+  outputParameters,
+  createParameters,
+  subscriptionId,
+}) => {
   const resultParams = getResultParams(instance);
   const modes = service.detail.deploymentModes;
   const mode = getDeploymentMode(service, resultParams);
@@ -173,6 +182,7 @@ const OverviewTab: FC<OverviewTabProps> = ({ service, instance, planName, output
         </Box>
       )}
       {!!configurationRows.length && <PropertyList title="Configuration" rows={configurationRows} />}
+      <InstanceUsageSection service={service} instance={instance} subscriptionId={subscriptionId} />
       {checkboxGroups.map(({ group, enabled }) => (
         <Box key={group.id} sx={{ mb: "32px" }} data-testid={`console-overview-${group.id}`}>
           <Text size="large" weight="semibold" color={consoleColors.textPrimary} sx={{ mb: "12px" }}>
