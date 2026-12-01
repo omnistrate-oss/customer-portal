@@ -43,6 +43,9 @@ import RestoreSnapshotDialogContent from "./components/RestoreSnapshotDialogCont
 import RestoreSnapshotSuccessContent from "./components/RestoreSnapshotSuccessContent";
 import { CopySnapshotIcon, CreateSnapshotIcon, RestoreSnapshotIcon } from "./components/SnapshotDialogIcon";
 import useInstanceSnapshots from "./hooks/useInstanceSnapshots";
+
+const SOURCE_DELETED_MESSAGE =
+  "The source instance was deleted together with its backup data, so this snapshot cannot be restored or copied";
 import { SnapshotFormValues } from "./types";
 import { getCopySnapshotTargetRegion, isOperatorCRDResourceType } from "./utils";
 
@@ -74,6 +77,7 @@ const InstanceSnapshotsPage = () => {
   const {
     data: instances = [],
     isFetching: isFetchingInstances,
+    isPending: isPendingInstances,
     refetch: refetchInstances,
   } = useInstances({
     onlyInstances: true,
@@ -81,6 +85,15 @@ const InstanceSnapshotsPage = () => {
   });
 
   const { data: customNetworks = [], isFetching: isFetchingCustomNetworks } = useCustomNetworks();
+
+  // A snapshot's backup data lives in its source instance's backup storage,
+  // which is deleted together with the instance. A snapshot whose source
+  // instance no longer exists can therefore not be restored or copied.
+  const isSourceInstanceDeleted = useMemo(() => {
+    const instanceIds = new Set(instances.map((instance) => instance.id));
+    return (snapshot?: InstanceSnapshot) =>
+      Boolean(snapshot?.sourceInstanceId) && !isPendingInstances && !instanceIds.has(snapshot?.sourceInstanceId);
+  }, [instances, isPendingInstances]);
 
   const openOverlay = (type: Overlay) => {
     setOverlayType(type);
@@ -121,9 +134,20 @@ const InstanceSnapshotsPage = () => {
       columnHelper.accessor("status", {
         id: "status",
         header: "Status",
-        cell: (data) => <StatusChip status={data.row.original.status} />,
+        cell: (data) => (
+          <Stack direction="row" gap="6px" alignItems="center">
+            <StatusChip status={data.row.original.status} />
+            {data.row.original.status === "COMPLETE" && isSourceInstanceDeleted(data.row.original) && (
+              <Tooltip title={SOURCE_DELETED_MESSAGE}>
+                <Box>
+                  <StatusChip status="NOT_RESTORABLE" label="Not restorable" category="failed" />
+                </Box>
+              </Tooltip>
+            )}
+          </Stack>
+        ),
         meta: {
-          minWidth: 120,
+          minWidth: 220,
         },
       }),
       columnHelper.accessor((row) => formatDateUTC(row.createdTime), {
@@ -172,7 +196,7 @@ const InstanceSnapshotsPage = () => {
               {data.row.original.sourceInstanceId}
             </DataGridText>
           ) : (
-            <Tooltip title="Source instance not found">
+            <Tooltip title={isPendingInstances ? "Loading source instance" : SOURCE_DELETED_MESSAGE}>
               <Box>
                 <DataGridText showCopyButton>{data.row.original.sourceInstanceId}</DataGridText>
               </Box>
@@ -218,7 +242,7 @@ const InstanceSnapshotsPage = () => {
         header: "Subscription Owner",
       }),
     ];
-  }, [instances, subscriptionsObj]);
+  }, [instances, subscriptionsObj, isPendingInstances, isSourceInstanceDeleted]);
 
   const {
     columns: preferredColumns,
@@ -425,9 +449,13 @@ const InstanceSnapshotsPage = () => {
               ? "Please select a snapshot"
               : selectedSnapshot?.status !== "COMPLETE"
                 ? "Only completed snapshots can be restored"
-                : operationPending
-                  ? "Operation in progress, please wait"
-                  : "",
+                : isPendingInstances
+                  ? "Loading the source instance, please wait"
+                  : isSourceInstanceDeleted(selectedSnapshot)
+                    ? SOURCE_DELETED_MESSAGE
+                    : operationPending
+                      ? "Operation in progress, please wait"
+                      : "",
             onCreateClick: () => openOverlay("create-snapshot-dialog"),
             createDisabledMessage: operationPending ? "Operation in progress, please wait" : "",
             onCopyClick: () => openOverlay("copy-snapshot-dialog"),
@@ -435,9 +463,13 @@ const InstanceSnapshotsPage = () => {
               ? "Please select a snapshot"
               : selectedSnapshot?.status !== "COMPLETE"
                 ? "Only completed snapshots can be copied"
-                : operationPending
-                  ? "Operation in progress, please wait"
-                  : "",
+                : isPendingInstances
+                  ? "Loading the source instance, please wait"
+                  : isSourceInstanceDeleted(selectedSnapshot)
+                    ? SOURCE_DELETED_MESSAGE
+                    : operationPending
+                      ? "Operation in progress, please wait"
+                      : "",
           }}
           selectionMode="single"
           selectedRows={selectedRows}
