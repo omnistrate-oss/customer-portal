@@ -1,6 +1,7 @@
 import type { NextApiRequest, NextApiResponse } from "next";
 
 import { getConsoleBillingUsage, getUserSubscriptions } from "src/server/api/console-billing-usage";
+import { getEnvironmentType } from "src/server/utils/getEnvironmentType";
 import { validateUserToken } from "src/server/utils/validateUserToken";
 import type { ConsoleBillingUsageResponse } from "src/types/consoleBillingUsage";
 
@@ -49,6 +50,13 @@ export default async function handler(
           endDate: endDate.toISOString(),
         })
       : { subscriptions: [], unavailableSubscriptionIds: [] };
+
+    // The portal serves one environment type. Subscriptions of a user to plans of other
+    // environments, such as a provider's Prod subscriptions in a Dev portal, are left out.
+    const environmentType = String(getEnvironmentType()).toUpperCase();
+    response.subscriptions = response.subscriptions.filter(
+      (subscription) => !subscription.environmentType || subscription.environmentType.toUpperCase() === environmentType
+    );
 
     res.setHeader("Cache-Control", "private, no-store");
     return res.status(200).json(response);

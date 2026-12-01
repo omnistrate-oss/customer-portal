@@ -18,6 +18,9 @@ export type ConsoleBillingSubscriptionUsage = {
   serviceName: string;
   productTierId: string;
   productTierName: string;
+  /** The service environment of the plan, for example "Dev" of type DEV. */
+  environmentName?: string;
+  environmentType?: string;
   /** Price per unit of each usage dimension, keyed by the usage API's dimension name. */
   prices: Record<string, ConsoleBillingPrice>;
   /** The current calendar month, as far as Omnistrate has processed it. */

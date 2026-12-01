@@ -17,6 +17,8 @@ type Subscription = components["schemas"]["DescribeSubscriptionResult"];
 
 type FleetUsageResult = {
   usage?: {
+    environmentName?: string;
+    environmentType?: string;
     startTime?: string;
     endTime?: string;
     usage?: { dimension?: string; total?: number; startTime?: string; endTime?: string }[];
@@ -115,6 +117,8 @@ async function fetchConsoleBillingUsage(
         serviceName: subscription.serviceName,
         productTierId: subscription.productTierId,
         productTierName: subscription.productTierName,
+        environmentName: month.usage?.environmentName,
+        environmentType: month.usage?.environmentType,
         prices: toPrices(productTier),
         month: {
           startTime: month.usage?.startTime,
