@@ -13,7 +13,6 @@ import { getConsoleInstanceRoute, getConsoleServiceRoute } from "src/utils/route
 import CopyButton from "components/Button/CopyButton";
 import LoadingSpinner from "components/LoadingSpinner/LoadingSpinner";
 import Backup from "components/ResourceInstance/Backup/Backup";
-import Logs from "components/ResourceInstance/Logs/Logs";
 import GrafanaMetrics, { type MetricsFeature } from "components/ResourceInstance/Metrics/GrafanaMetrics";
 import { Text } from "components/Typography/Typography";
 
@@ -22,6 +21,7 @@ import ConsoleRouteState from "../../../components/ConsoleRouteState";
 import BackupsTab from "../../../components/detail/BackupsTab";
 import ConnectionTab, { getEndpointRows } from "../../../components/detail/ConnectionTab";
 import { TabPlaceholder } from "../../../components/detail/ConsoleDetailParts";
+import ConsoleLogsTab from "../../../components/detail/ConsoleLogsTab";
 import InstanceLifecycleActions from "../../../components/detail/InstanceLifecycleActions";
 import OverviewTab from "../../../components/detail/OverviewTab";
 import SettingsTab from "../../../components/detail/SettingsTab";
@@ -272,11 +272,13 @@ const ConsoleInstancePage = ({
 
       {currentTab === "logs" &&
         (details?.isLogsEnabled && details.logsSocketURL ? (
-          <Logs
-            resourceInstanceId={instanceId}
-            nodes={details.nodes}
+          <ConsoleLogsTab
+            service={service}
+            instance={instance}
+            instanceId={instanceId}
+            nodes={details.nodes || []}
             socketBaseURL={details.logsSocketURL}
-            instanceStatus={details.status}
+            status={details.status}
             resourceKey={details.resourceKey}
             mainResourceHasCompute={details.mainResourceHasCompute}
           />
