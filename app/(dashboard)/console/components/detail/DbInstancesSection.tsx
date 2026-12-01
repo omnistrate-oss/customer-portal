@@ -31,6 +31,8 @@ export type DbMember = {
   replicationQueue?: number | null;
   /** How far a ClickHouse replica is behind, in seconds */
   replicationDelaySeconds?: number | null;
+  /** Gossip state of a Cassandra node from nodetool status, such as UN; null when the node is not in the ring */
+  gossipState?: string | null;
 };
 
 type MembersConfig = NonNullable<NonNullable<ConsoleServiceDefinition["detail"]["deploymentModes"]>["members"]>;
@@ -57,6 +59,7 @@ export const getMembers = (run: WorkflowRun | undefined): DbMember[] => {
       replicationQueue: typeof member.replicationQueue === "number" ? member.replicationQueue : null,
       replicationDelaySeconds:
         typeof member.replicationDelaySeconds === "number" ? member.replicationDelaySeconds : null,
+      gossipState: typeof member.gossipState === "string" && member.gossipState ? member.gossipState : null,
     }));
 };
 
@@ -72,6 +75,17 @@ const formatReplication = (member: DbMember) => {
   if (member.replicationQueue === null || member.replicationQueue === undefined) return "-";
   const queue = `${member.replicationQueue} queued`;
   return member.replicationDelaySeconds ? `${queue}, ${member.replicationDelaySeconds} s behind` : queue;
+};
+
+// nodetool status codes: the first letter is Up or Down, the second the node's state in the ring
+const GOSSIP_STATUS: Record<string, string> = { U: "up", D: "down" };
+const GOSSIP_STATE: Record<string, string> = { N: "normal", J: "joining", L: "leaving", M: "moving" };
+
+const formatGossipState = (state: string | null | undefined) => {
+  if (!state) return "-";
+  const status = GOSSIP_STATUS[state.charAt(0)];
+  const ringState = GOSSIP_STATE[state.charAt(1)];
+  return status && ringState ? `${state} (${status}, ${ringState})` : state;
 };
 
 const STATUS_TONES: Record<string, keyof typeof STATUS_TONE_COLORS> = {
@@ -110,7 +124,7 @@ const DbInstancesSection: FC<DbInstancesSectionProps> = ({ service, instance }) 
   const rows = getMembers(latestSuccess);
   const loading = members.isAwaiting || (!!latestRun && isRunActive(latestRun));
   const lastSwitchover = switchover.runs[0];
-  const { title, roleLabels, showReplicationLag, showKeeperRole, showReplicationQueue } =
+  const { title, roleLabels, showReplicationLag, showKeeperRole, showReplicationQueue, showGossipState } =
     service.detail.deploymentModes?.members || DB_MEMBERS;
   // A single ClickHouse server has no Keeper, so the column appears only when a member reports a role
   const showsKeeperRole = !!showKeeperRole && rows.some((member) => !!member.keeperRole);
@@ -202,6 +216,17 @@ const DbInstancesSection: FC<DbInstancesSectionProps> = ({ service, instance }) 
                   width: "110px",
                   render: (member: DbMember) => (
                     <CellValue secondary>{member.keeperRole ? capitalize(member.keeperRole) : "-"}</CellValue>
+                  ),
+                },
+              ]
+            : []),
+          ...(showGossipState
+            ? [
+                {
+                  header: "Gossip state",
+                  width: "150px",
+                  render: (member: DbMember) => (
+                    <CellValue secondary>{formatGossipState(member.gossipState)}</CellValue>
                   ),
                 },
               ]

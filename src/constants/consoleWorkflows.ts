@@ -20,6 +20,10 @@ export const CONSOLE_WORKFLOW_VERBS = {
   // ClickHouse plan (omnistrate/nebius-poc#43): databases, tables and read-only queries
   listTables: "LISTTABLES",
   runQuery: "RUNQUERY",
+  // Cassandra plan (omnistrate/nebius-poc#35): keyspaces and Reaper repairs
+  listKeyspaces: "LISTKEYSPACES",
+  createKeyspace: "CREATEKEYSPACE",
+  describeRepairs: "DESCRIBEREPAIRS",
 } as const;
 
 export const CONSOLE_WORKFLOW_VERB_LIST: string[] = Object.values(CONSOLE_WORKFLOW_VERBS);

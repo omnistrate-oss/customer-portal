@@ -143,10 +143,12 @@ const ConnectionTab: FC<ConnectionTabProps> = ({ service, instance }) => {
           .replace(/:\d+$/, "")
       : primary?.endpoint || "";
   const clientExamples = exampleHost
-    ? (connection?.clientExamples || []).map((example) => ({
-        ...example,
-        code: example.template.split("{host}").join(exampleHost),
-      }))
+    ? (connection?.clientExamples || [])
+        .filter((example) => !example.modes || (!!mode && example.modes.includes(mode)))
+        .map((example) => ({
+          ...example,
+          code: example.template.split("{host}").join(exampleHost),
+        }))
     : [];
 
   const connectionString =

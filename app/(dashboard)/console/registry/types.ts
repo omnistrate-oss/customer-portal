@@ -202,8 +202,11 @@ export type ConsoleConnectionConfig = {
    * it while the parameter is missing.
    */
   hostParam?: string;
-  /** Example client commands; {host} is replaced. They never include a password. */
-  clientExamples?: { title: string; description: string; template: string }[];
+  /**
+   * Example client commands; {host} is replaced. They never include a password. An example with
+   * `modes` is shown only in those deployment modes, such as the per-node host names of an HA cluster.
+   */
+  clientExamples?: { title: string; description: string; template: string; modes?: string[] }[];
 };
 
 export type ConsoleServiceDefinition = {
@@ -280,6 +283,8 @@ export type ConsoleServiceDefinition = {
         showKeeperRole?: boolean;
         /** Shows each member's replication queue length and delay, as ClickHouse replicas report them */
         showReplicationQueue?: boolean;
+        /** Shows each member's gossip state from nodetool status, such as UN, as Cassandra nodes report it */
+        showGossipState?: boolean;
       };
     };
     /** Custom workflow verbs that tabs run, by purpose */

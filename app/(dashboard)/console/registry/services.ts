@@ -1,9 +1,12 @@
 import ColumnStoreIcon from "src/components/Icons/ColumnStore/ColumnStoreIcon";
 import DatabaseIcon from "src/components/Icons/Database/DatabaseIcon";
+import NodeRingIcon from "src/components/Icons/NodeRing/NodeRingIcon";
 import StreamIcon from "src/components/Icons/Stream/StreamIcon";
 import { CONSOLE_WORKFLOW_VERBS } from "src/constants/consoleWorkflows";
 
 import { describeFromDescription } from "../components/create/formModel";
+import CassandraKeyspacesTab from "../components/extensions/CassandraKeyspacesTab";
+import CassandraRepairsTab from "../components/extensions/CassandraRepairsTab";
 import ClickHouseQueryTab from "../components/extensions/ClickHouseQueryTab";
 import ClickHouseTablesTab from "../components/extensions/ClickHouseTablesTab";
 import CryptoTab from "../components/extensions/CryptoTab";
@@ -889,6 +892,295 @@ const clickhouse: ConsoleServiceDefinition = {
   },
 };
 
+// Cassandra Hosted plan (omnistrate/nebius-poc#35). Deployment modes are fixed at creation.
+const CASSANDRA_MODE_LABELS: Record<string, string> = { single: "Single", ha: "High availability" };
+
+const CASSANDRA_VERSION_LABELS: Record<string, string> = { "5.0.8": "Cassandra 5.0.8", "5.0.9": "Cassandra 5.0.9" };
+
+const isCassandraHa = (values: Record<string, string>) => values.deploymentMode === "ha";
+
+const CASSANDRA_JAVA_CONFIG_LINES = [
+  "datastax-java-driver {",
+  '  basic.contact-points = ["{host}:9042"]',
+  "  basic.load-balancing-policy.local-datacenter = dc1",
+  "  basic.request.consistency = LOCAL_QUORUM",
+  "  advanced.auth-provider {",
+  "    class = PlainTextAuthProvider",
+  "    username = admin",
+  '    password = "<password>"',
+  "  }",
+  "  advanced.ssl-engine-factory {",
+  "    class = DefaultSslEngineFactory",
+  "    hostname-validation = true",
+  "  }",
+];
+
+const cassandra: ConsoleServiceDefinition = {
+  slug: "cassandra",
+  navLabel: "Cassandra",
+  navSection: "data-infrastructure",
+  icon: NodeRingIcon,
+  title: "Managed Cassandra",
+  createTitle: "Create Managed Cassandra cluster",
+  entity: { singular: "cluster", plural: "clusters" },
+  description:
+    "A Managed Cassandra cluster runs Apache Cassandra 5.0, a wide-column database that keeps replicas of every row on several nodes. One node suits development; three nodes on separate VMs keep three replicas of each row, serve reads and writes at LOCAL_QUORUM, and are repaired every week. Clients connect over CQL with TLS.",
+  match: { serviceNamePattern: /cassandra/i },
+  resourceKey: "cassandra",
+  nameTagKey: "name",
+  namePrefix: "cassandra",
+  // Private or public access with allowed source ranges (omnistrate/nebius-poc#46, #50)
+  networkAccess: true,
+  list: {
+    columns: [
+      { kind: "name", header: "Name and ID" },
+      { kind: "status", header: "Status" },
+      { kind: "param", header: "Preset", paramKey: "karpenterNodePool", format: formatNodePool },
+      deploymentModeColumn(() => undefined, CASSANDRA_MODE_LABELS),
+      { kind: "param", header: "Disk size", paramKey: "storageGiB", format: formatGiB },
+      {
+        kind: "param",
+        header: "Version",
+        paramKey: "cassandraVersion",
+        format: (value) => (value ? CASSANDRA_VERSION_LABELS[String(value)] || String(value) : "-"),
+      },
+      { kind: "created", header: "Created" },
+    ],
+  },
+  create: {
+    sections: [
+      { params: ["cassandraVersion"] },
+      { title: "Resources", params: ["deploymentMode", "syncCommitLog", "karpenterNodePool", "storageGiB"] },
+      { title: "Admin user", params: ["adminPassword"] },
+    ],
+    // Values come from the plan specification, because the customer API does not return limits
+    fields: {
+      cassandraVersion: {
+        label: "Cassandra version",
+        widget: "select",
+        onlyIncrease: true,
+        compareOptions: compareVersions,
+        options: Object.keys(CASSANDRA_VERSION_LABELS),
+        optionLabels: CASSANDRA_VERSION_LABELS,
+        description:
+          "You can upgrade to a later version after creation, and the nodes restart one at a time. Downgrades are not supported.",
+      },
+      deploymentMode: {
+        label: "Deployment mode",
+        widget: "cards",
+        options: Object.keys(CASSANDRA_MODE_LABELS),
+        optionLabels: CASSANDRA_MODE_LABELS,
+        optionCards: {
+          single: {
+            title: "Single",
+            lines: ["1 node on 1 VM", "Replication factor 1", "For development only: data is lost with the disk"],
+          },
+          ha: {
+            title: "High availability",
+            lines: [
+              "3 nodes on separate VMs",
+              "Replication factor 3 with LOCAL_QUORUM",
+              "Weekly full repair by Reaper",
+            ],
+          },
+        },
+        // Both modes are create-only
+        transitions: { single: ["single"], ha: ["ha"] },
+        description: "The deployment mode is fixed at creation.",
+      },
+      syncCommitLog: {
+        label: "Sync commit log",
+        widget: "select",
+        options: ["false", "true"],
+        optionLabels: { false: "No", true: "Yes" },
+        visibleWhen: isCassandraHa,
+        description:
+          "Syncs the commit log to disk before a node acknowledges each write. Without it, the commit log is synced every 10 seconds, and the replicas on the other VMs protect recent writes. A single node always syncs, because it has no replica.",
+      },
+      karpenterNodePool: { label: "Preset", widget: "select", optionLabels: NODE_POOL_LABELS },
+      // Nebius allocates NETWORK_SSD_IO_M3 disks in steps of 93 GiB, so the plan offers the Kafka sizes
+      storageGiB: {
+        label: "Disk size",
+        widget: "select",
+        onlyIncrease: true,
+        options: KAFKA_DISK_SIZES,
+        optionLabels: Object.fromEntries(KAFKA_DISK_SIZES.map((size) => [size, `${size} GiB`])),
+        description:
+          "Data disk per node, in steps of 93 GiB. Leave free space for compaction, which can need as much as the largest table. The disk can grow but not shrink, and growing it restarts one node at a time.",
+      },
+      adminPassword: {
+        label: "Admin password",
+        widget: "password",
+        confirm: true,
+        description:
+          "Password of the Cassandra role admin. Use 12 to 128 characters from letters, digits and !#%+,./:=?@^_~-. It cannot be changed after creation.",
+      },
+      // Output parameters, labelled for the overview
+      contactPoint: { label: "Contact point" },
+      localDatacenter: { label: "Local datacenter" },
+      replicationFactor: { label: "Replication factor" },
+      adminUsername: { label: "Admin username" },
+    },
+  },
+  detail: {
+    tabs: ["overview", "connection", "monitoring", "logs", "backups", "settings"],
+    overviewParams: [
+      "cassandraVersion",
+      "contactPoint",
+      "localDatacenter",
+      "replicationFactor",
+      "adminUsername",
+      "karpenterNodePool",
+      "storageGiB",
+      "syncCommitLog",
+    ],
+    // Hourly automated snapshots kept 7 days (omnistrate/nebius-poc#34)
+    backups: {
+      periodHours: 1,
+      retentionDays: 7,
+      storageDescription:
+        "Each backup is a Medusa copy of every node's data, stored in this cluster's own object storage bucket.",
+    },
+    extraTabs: [
+      { id: "keyspaces", label: "Keyspaces", when: () => true, component: CassandraKeyspacesTab },
+      { id: "repairs", label: "Repairs", when: () => true, component: CassandraRepairsTab },
+    ],
+    deploymentModes: {
+      param: "deploymentMode",
+      labels: CASSANDRA_MODE_LABELS,
+      haModes: ["ha"],
+      // Cassandra has one contact point and no reader endpoint
+      readerEndpointModes: [],
+      // Every Cassandra instance has the deploymentMode output
+      legacyMode: () => undefined,
+      members: {
+        title: "Nodes",
+        roleLabels: { node: "Node" },
+        showReplicationLag: false,
+        showGossipState: true,
+      },
+    },
+    billing: dbBilling,
+    workflows: {
+      describeMembers: CONSOLE_WORKFLOW_VERBS.describeMembers,
+      listKeyspaces: CONSOLE_WORKFLOW_VERBS.listKeyspaces,
+      createKeyspace: CONSOLE_WORKFLOW_VERBS.createKeyspace,
+      describeRepairs: CONSOLE_WORKFLOW_VERBS.describeRepairs,
+    },
+    connection: {
+      defaultPort: 9042,
+      usernameParam: "adminUsername",
+      endpointLabels: { cql: "CQL" },
+      tlsVerification: "cqlsh with --ssl and SSL_VALIDATE=true, or the Python driver with ssl.create_default_context()",
+      endpointsDescription:
+        "The CQL endpoint serves the Cassandra native protocol on port 9042 and is the contact point for drivers. It requires TLS and refuses plaintext connections. Sign in as admin with the admin password that you set when you created the cluster. The admin role is not a superuser, and every keyspace keeps at least the replication factor of the deployment mode. The local datacenter is dc1. In an HA cluster, use LOCAL_QUORUM for reads and writes.",
+      clientExamples: [
+        {
+          title: "cqlsh",
+          description:
+            "SSL_VALIDATE and SSL_CHECK_HOSTNAME make cqlsh verify the certificate and the host name with the system trust store. validate = true in the [ssl] section of cqlshrc does the same. cqlsh asks for the admin password.",
+          template: "SSL_VALIDATE=true SSL_CHECK_HOSTNAME=true cqlsh --ssl -u admin {host} 9042",
+        },
+        {
+          title: "Node host names",
+          description:
+            "Each node of an HA cluster also has its own load balancer and host name on port 9042, and advertises that address to drivers. Drivers discover the nodes from the contact point and connect to every node directly. All nodes present the same wildcard certificate for this cluster's domain.",
+          template: ["n0-{host}", "n1-{host}", "n2-{host}"].join("\n"),
+          modes: ["ha"],
+        },
+        {
+          title: "Python driver",
+          description:
+            "The server_hostname option makes the driver check the certificate of every node against the cluster's host name. Every node presents the same wildcard certificate, so the check passes for each of them. Replace the password placeholder with the admin password.",
+          template: [
+            "import ssl",
+            "",
+            "from cassandra import ConsistencyLevel",
+            "from cassandra.auth import PlainTextAuthProvider",
+            "from cassandra.cluster import EXEC_PROFILE_DEFAULT, Cluster, ExecutionProfile",
+            "from cassandra.policies import DCAwareRoundRobinPolicy, TokenAwarePolicy",
+            "",
+            'host = "{host}"',
+            "ctx = ssl.create_default_context()",
+            "profile = ExecutionProfile(",
+            '    load_balancing_policy=TokenAwarePolicy(DCAwareRoundRobinPolicy(local_dc="dc1")),',
+            "    consistency_level=ConsistencyLevel.LOCAL_QUORUM,",
+            ")",
+            "cluster = Cluster(",
+            "    [host],",
+            "    port=9042,",
+            "    ssl_context=ctx,",
+            '    ssl_options={"server_hostname": host},',
+            '    auth_provider=PlainTextAuthProvider("admin", "<password>"),',
+            "    execution_profiles={EXEC_PROFILE_DEFAULT: profile},",
+            ")",
+            "session = cluster.connect()",
+          ].join("\n"),
+        },
+        {
+          title: "Java driver 4.x (application.conf)",
+          description:
+            "The driver verifies the certificate and the host name with the system trust store. Replace the password placeholder with the admin password.",
+          template: [...CASSANDRA_JAVA_CONFIG_LINES, "}"].join("\n"),
+          modes: ["single"],
+        },
+        {
+          title: "Java driver 4.x (application.conf)",
+          description:
+            "The driver discovers the other nodes by IP address, and host name validation fails for an IP address. This configuration maps each node address to its n<i>- host name with the address translator below. Instead of the translator, you can set hostname-validation = false, which still verifies the certificate chain. Without either, the driver uses only the contact point. Replace the password placeholder with the admin password.",
+          template: [
+            ...CASSANDRA_JAVA_CONFIG_LINES,
+            "  advanced.address-translator.class = com.example.NodeHostNames",
+            "}",
+          ].join("\n"),
+          modes: ["ha"],
+        },
+        {
+          title: "Java driver 4.x address translator",
+          description:
+            "The translator resolves the host names of the three nodes once and maps each node's address to its host name.",
+          template: [
+            "package com.example;",
+            "",
+            "import com.datastax.oss.driver.api.core.addresstranslation.AddressTranslator;",
+            "import com.datastax.oss.driver.api.core.context.DriverContext;",
+            "import java.net.InetAddress;",
+            "import java.net.InetSocketAddress;",
+            "import java.net.UnknownHostException;",
+            "import java.util.HashMap;",
+            "import java.util.Map;",
+            "",
+            "public class NodeHostNames implements AddressTranslator {",
+            "  private final Map<InetAddress, String> names = new HashMap<>();",
+            "",
+            "  public NodeHostNames(DriverContext context) {",
+            "    for (int i = 0; i < 3; i++) {",
+            '      String name = "n" + i + "-{host}";',
+            "      try {",
+            "        for (InetAddress address : InetAddress.getAllByName(name)) names.put(address, name);",
+            "      } catch (UnknownHostException e) {",
+            "        // The node keeps its address when its host name does not resolve",
+            "      }",
+            "    }",
+            "  }",
+            "",
+            "  @Override",
+            "  public InetSocketAddress translate(InetSocketAddress address) {",
+            "    String name = names.get(address.getAddress());",
+            "    return name == null ? address : InetSocketAddress.createUnresolved(name, address.getPort());",
+            "  }",
+            "",
+            "  @Override",
+            "  public void close() {}",
+            "}",
+          ].join("\n"),
+          modes: ["ha"],
+        },
+      ],
+    },
+  },
+};
+
 /**
  * Services shown in the console layout, in navigation order.
  *
@@ -898,7 +1190,7 @@ const clickhouse: ConsoleServiceDefinition = {
  * through the networkAccess and allowedSourceRanges parameters. The routes, navigation, list,
  * create form and detail page pick it up without new pages.
  */
-export const CONSOLE_SERVICES: ConsoleServiceDefinition[] = [postgresql, mysql, kafka, clickhouse].map(
+export const CONSOLE_SERVICES: ConsoleServiceDefinition[] = [postgresql, mysql, kafka, clickhouse, cassandra].map(
   withNetworkAccess
 );
 
