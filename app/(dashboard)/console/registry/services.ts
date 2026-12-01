@@ -589,11 +589,14 @@ const kafka: ConsoleServiceDefinition = {
       networkAccess: {
         label: "Network access",
         widget: "cards",
-        // Public access waits for the shared networking design (omnistrate/nebius-poc#46)
-        options: ["private"],
+        // Shared networking design: omnistrate/nebius-poc#46
+        options: ["private", "public"],
         optionLabels: { private: "Private", public: "Public" },
         optionCards: {
-          private: { title: "Private", lines: ["Internal load balancers", "Reachable from this region's network"] },
+          private: {
+            title: "Private",
+            lines: ["Private addresses inside the deployment's network", "Only workloads in that network can connect"],
+          },
           public: {
             title: "Public",
             lines: ["Public IPv4 load balancers", "Only the allowed source ranges can connect"],
@@ -609,7 +612,7 @@ const kafka: ConsoleServiceDefinition = {
         // The plan reads an empty value as no ranges, and Omnistrate does not fill in omitted inputs
         sendEmpty: true,
         description:
-          "Comma-separated IPv4 CIDR ranges that may connect, for example 203.0.113.0/24,198.51.100.7/32. Enter 0.0.0.0/0 only if every address may connect.",
+          "Comma-separated IPv4 CIDR ranges that may connect, for example 203.0.113.0/24,198.51.100.7/32. Public access needs at least one range. Clients behind a NAT pool or VPN need the whole egress range. Enter 0.0.0.0/0 only if every address may connect.",
       },
       adminPassword: {
         label: "Admin password",
@@ -680,13 +683,7 @@ const kafka: ConsoleServiceDefinition = {
         param: "bootstrapServers",
         label: "Bootstrap address",
         description:
-          "Clients connect to this address first and then to each node at b<node ID>-<bootstrap host> on the same port. Connections use TLS and SCRAM-SHA-512.",
-      },
-      caCertificate: {
-        param: "clusterCaCert",
-        fileName: "ca.crt",
-        description:
-          "This cluster's own CA signs the broker certificates. Save the certificate as ca.crt and point the client's truststore at it. The certificate is public and contains no secret.",
+          "Clients connect to this address first and then to each node at b<node ID>-<bootstrap host> on the same port. Connections use TLS and SCRAM-SHA-512. The brokers present a publicly trusted certificate for these names, so clients verify the host name with the system trust store and need no CA file.",
       },
       clientConfig: {
         title: "Client properties",
@@ -697,8 +694,6 @@ const kafka: ConsoleServiceDefinition = {
           "security.protocol=SASL_SSL",
           "sasl.mechanism=SCRAM-SHA-512",
           'sasl.jaas.config=org.apache.kafka.common.security.scram.ScramLoginModule required username="{username}" password="<password>";',
-          "ssl.truststore.type=PEM",
-          "ssl.truststore.location=ca.crt",
         ].join("\n"),
       },
     },
