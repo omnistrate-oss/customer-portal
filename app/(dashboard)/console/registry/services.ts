@@ -589,7 +589,8 @@ const kafka: ConsoleServiceDefinition = {
       networkAccess: {
         label: "Network access",
         widget: "cards",
-        options: ["private", "public"],
+        // Public access waits for the shared networking design (omnistrate/nebius-poc#46)
+        options: ["private"],
         optionLabels: { private: "Private", public: "Public" },
         optionCards: {
           private: { title: "Private", lines: ["Internal load balancers", "Reachable from this region's network"] },
