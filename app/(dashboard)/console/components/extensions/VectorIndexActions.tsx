@@ -15,7 +15,7 @@ import { Text } from "components/Typography/Typography";
 
 import { useInstanceContext, useInstancePermission } from "../../hooks/useConsoleService";
 import { ConsoleExtraTabProps } from "../../registry/types";
-import { formatRelativeTime } from "../../utils";
+import { formatRelativeTime, getResultParams } from "../../utils";
 import { ConsoleFieldHelp, ConsoleFieldLabel } from "../create/ConsoleParamField";
 import { CellValue, SimpleTable } from "../detail/ConsoleDetailParts";
 import { consoleInputSx, consoleSelectSx } from "../ui/consoleInputStyles";
@@ -30,7 +30,7 @@ const DISTANCE_LABELS: Record<string, string> = {
   inner_product: "Inner product (<#>)",
 };
 
-const METHOD_LABELS: Record<string, string> = { hnsw: "HNSW", ivfflat: "IVFFlat" };
+const METHOD_LABELS: Record<string, string> = { hnsw: "HNSW", ivfflat: "IVFFlat", diskann: "DiskANN" };
 
 const VectorIndexTable: FC<{ rows: VectorIndexRow[]; onIndex?: (row: VectorIndexRow) => void }> = ({
   rows,
@@ -88,6 +88,8 @@ type CreateIndexValues = {
   hnswM: string;
   hnswEfConstruction: string;
   ivfflatLists: string;
+  diskannNumNeighbors: string;
+  diskannSearchListSize: string;
 };
 
 // The platform does not apply workflow defaults for omitted inputs, so every input is always sent
@@ -100,6 +102,8 @@ const CREATE_INDEX_DEFAULTS: CreateIndexValues = {
   hnswM: "16",
   hnswEfConstruction: "64",
   ivfflatLists: "100",
+  diskannNumNeighbors: "50",
+  diskannSearchListSize: "100",
 };
 
 const IDENTIFIER = /^[A-Za-z_][A-Za-z0-9_$]*$/;
@@ -115,11 +119,13 @@ const createIndexSchema = yup.object({
   schemaName: yup.string().trim().required("Schema is required").matches(IDENTIFIER, "Use a plain identifier"),
   tableName: yup.string().trim().required("Table is required").matches(IDENTIFIER, "Use a plain identifier"),
   columnName: yup.string().trim().required("Column is required").matches(IDENTIFIER, "Use a plain identifier"),
-  method: yup.string().oneOf(["hnsw", "ivfflat"]).required(),
+  method: yup.string().oneOf(["hnsw", "ivfflat", "diskann"]).required(),
   distance: yup.string().oneOf(["l2", "cosine", "inner_product"]).required(),
   hnswM: positiveInteger("m", 100),
   hnswEfConstruction: positiveInteger("ef_construction", 1000),
   ivfflatLists: positiveInteger("lists", 32768),
+  diskannNumNeighbors: positiveInteger("num_neighbors", 1000),
+  diskannSearchListSize: positiveInteger("search_list_size", 10000),
 });
 
 const formatDuration = (run: WorkflowRun) => {
@@ -138,6 +144,14 @@ const VectorIndexActions: FC<ConsoleExtraTabProps> = ({ service, instance }) => 
   const permission = useInstancePermission(subscription, "Update");
   const listOperation = getWorkflowOperation(instance, service.detail.workflows?.listVectorIndexes);
   const createOperation = getWorkflowOperation(instance, service.detail.workflows?.createVectorIndex);
+  // DiskANN needs the vectorscale extension (omnistrate/nebius-poc#16). Plan versions without the
+  // extVectorscale parameter also lack the DiskANN inputs of the workflow, so they are not sent there.
+  const resultParams = getResultParams(instance);
+  const planHasDiskann = "extVectorscale" in resultParams;
+  const diskannAvailable = resultParams.extVectorscale === "present";
+  const methodLabels = Object.fromEntries(
+    Object.entries(METHOD_LABELS).filter(([value]) => value !== "diskann" || diskannAvailable)
+  );
   const [awaitingExecutionId, setAwaitingExecutionId] = useState<string>();
   const runsQuery = useWorkflowRuns(instance.id, !!(listOperation || createOperation), awaitingExecutionId);
   const runs = runsQuery.data || [];
@@ -195,6 +209,9 @@ const VectorIndexActions: FC<ConsoleExtraTabProps> = ({ service, instance }) => 
         hnswM: values.hnswM,
         hnswEfConstruction: values.hnswEfConstruction,
         ivfflatLists: values.ivfflatLists,
+        ...(planHasDiskann
+          ? { diskannNumNeighbors: values.diskannNumNeighbors, diskannSearchListSize: values.diskannSearchListSize }
+          : {}),
       });
     },
   });
@@ -288,7 +305,7 @@ const VectorIndexActions: FC<ConsoleExtraTabProps> = ({ service, instance }) => 
                   inputProps={{ "aria-labelledby": "vector-index-method-label" }}
                   sx={consoleSelectSx}
                 >
-                  {Object.entries(METHOD_LABELS).map(([value, label]) => (
+                  {Object.entries(methodLabels).map(([value, label]) => (
                     <MenuItem key={value} value={value}>
                       {label}
                     </MenuItem>
@@ -315,6 +332,11 @@ const VectorIndexActions: FC<ConsoleExtraTabProps> = ({ service, instance }) => 
                 <>
                   {textField("hnswM", "m", "number")}
                   {textField("hnswEfConstruction", "ef_construction", "number")}
+                </>
+              ) : formik.values.method === "diskann" ? (
+                <>
+                  {textField("diskannNumNeighbors", "num_neighbors", "number")}
+                  {textField("diskannSearchListSize", "search_list_size", "number")}
                 </>
               ) : (
                 textField("ivfflatLists", "lists", "number")

@@ -272,7 +272,7 @@ const POSTGRES_EXTENSIONS: ConsoleCheckboxGroup = {
   describe: describeFromDescription,
   searchPlaceholder: "Search extensions",
   categories: [
-    { title: "Vector and AI", items: ["vector"] },
+    { title: "Vector and AI", items: ["vector", "vectorscale"] },
     { title: "Text search", items: ["pg_trgm", "unaccent", "fuzzystrmatch", "dict_int", "dict_xsyn", "btree_gin"] },
     { title: "Data types", items: ["hstore", "citext", "ltree", "cube", "seg", "isn", "intarray", "intagg"] },
     { title: "Indexing", items: ["btree_gist", "bloom"] },
@@ -404,7 +404,7 @@ const postgresql: ConsoleServiceDefinition = {
       {
         id: "vector",
         label: "Vector search",
-        when: (params) => isPresent(params.extVector),
+        when: (params) => isPresent(params.extVector) || isPresent(params.extVectorscale),
         component: VectorSearchTab,
       },
       {

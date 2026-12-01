@@ -3,19 +3,22 @@
 import { FC } from "react";
 
 import { ConsoleExtraTabProps } from "../../registry/types";
+import { getResultParams } from "../../utils";
 
 import ExtensionGuide from "./ExtensionGuide";
 import VectorIndexActions from "./VectorIndexActions";
 
 const VectorSearchTab: FC<ConsoleExtraTabProps> = (props) => {
-  const { service, connection } = props;
+  const { service, connection, instance } = props;
+  // DiskANN comes from the vectorscale extension (omnistrate/nebius-poc#16)
+  const hasVectorscale = getResultParams(instance).extVectorscale === "present";
 
   return (
     <ExtensionGuide
       service={service}
       title="Vector search"
       intro="pgvector stores embeddings in a vector column and finds the nearest neighbours of a query vector. Use it for semantic search, recommendations and retrieval-augmented generation."
-      extensions={["vector"]}
+      extensions={hasVectorscale ? ["vector", "vectorscale"] : ["vector"]}
       connection={connection}
       testId="console-extension-tab-vector"
       sections={[
@@ -57,6 +60,26 @@ INSERT INTO documents (content, embedding) VALUES
               note: "A good starting point for lists is rows / 1000 up to one million rows.",
             },
           ],
+        },
+        {
+          title: "DiskANN index (vectorscale)",
+          description: hasVectorscale
+            ? "DiskANN, from the vectorscale extension, keeps a compressed copy of each vector in memory and the graph on disk. Choose it over HNSW when the vectors no longer fit in memory: it needs much less RAM and reads the SSD instead, at somewhat lower throughput and recall than an HNSW index that fits in memory. Build it after the table has data."
+            : "Enable the vectorscale extension in Settings to use DiskANN indexes. DiskANN keeps a compressed copy of each vector in memory and the graph on disk, so it suits datasets larger than memory, at somewhat lower throughput and recall than HNSW.",
+          snippets: hasVectorscale
+            ? [
+                {
+                  label: "DiskANN index with cosine distance",
+                  code: `CREATE INDEX documents_embedding_diskann_idx
+  ON documents USING diskann (embedding vector_cosine_ops)
+  WITH (num_neighbors = 50, search_list_size = 100);`,
+                },
+                {
+                  label: "Trade speed for recall in this session",
+                  code: "SET diskann.query_search_list_size = 100;  -- default 100\nSET diskann.query_rescore = 50;            -- default 50",
+                },
+              ]
+            : [],
         },
         {
           title: "Query nearest neighbours",
