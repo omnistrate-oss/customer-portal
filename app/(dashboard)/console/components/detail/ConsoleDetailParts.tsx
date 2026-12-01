@@ -82,8 +82,8 @@ export const SimpleTable = <T,>({
         role="row"
         sx={{ display: "grid", gridTemplateColumns, padding: "0 16px", height: "36px", alignItems: "center" }}
       >
-        {columns.map((column) => (
-          <Box role="columnheader" key={column.header}>
+        {columns.map((column, columnIndex) => (
+          <Box role="columnheader" key={`${columnIndex}-${column.header}`}>
             <Text component="span" size="small" weight="regular" color={consoleColors.textSecondary}>
               {column.header}
             </Text>
@@ -105,8 +105,8 @@ export const SimpleTable = <T,>({
                 borderTop: index === 0 ? "none" : `1px solid ${consoleColors.line}`,
               }}
             >
-              {columns.map((column) => (
-                <Box role="cell" key={column.header} sx={{ minWidth: 0, pr: "12px" }}>
+              {columns.map((column, columnIndex) => (
+                <Box role="cell" key={`${columnIndex}-${column.header}`} sx={{ minWidth: 0, pr: "12px" }}>
                   {column.render(row)}
                 </Box>
               ))}

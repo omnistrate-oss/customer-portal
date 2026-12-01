@@ -99,22 +99,26 @@ export const toWorkflowRun = (run: ConsoleWorkflowRunResponse): WorkflowRun => {
   if (!Array.isArray(result?.rows) && !text(result?.index)) return { ...base, status: "SUCCEEDED", result };
 
   if (Array.isArray(result?.rows)) {
-    const rows = (result.rows as Record<string, unknown>[]).map((row) => ({
-      schema: text(row.schema) || "",
-      table: text(row.table) || "",
-      column: text(row.column) || "",
-      type: text(row.type) || "",
-      indexName: text(row.index) || null,
-      indexMethod: text(row.method) || null,
-      indexSize: text(row.index_size) || null,
-    }));
-    return { ...base, status: "SUCCEEDED", rows };
+    // Other workflows, such as the ClickHouse runQuery, return rows of their own shape in `result`
+    const rows = (result.rows as unknown[])
+      .map((row) => (row && typeof row === "object" ? (row as Record<string, unknown>) : {}))
+      .map((row) => ({
+        schema: text(row.schema) || "",
+        table: text(row.table) || "",
+        column: text(row.column) || "",
+        type: text(row.type) || "",
+        indexName: text(row.index) || null,
+        indexMethod: text(row.method) || null,
+        indexSize: text(row.index_size) || null,
+      }));
+    return { ...base, status: "SUCCEEDED", rows, result };
   }
 
   if (text(result?.index)) {
     return {
       ...base,
       status: "SUCCEEDED",
+      result,
       createdIndex: {
         indexName: text(result?.index) as string,
         schema: text(result?.schema),
@@ -128,7 +132,7 @@ export const toWorkflowRun = (run: ConsoleWorkflowRunResponse): WorkflowRun => {
     };
   }
 
-  return { ...base, status: "SUCCEEDED" };
+  return { ...base, status: "SUCCEEDED", result };
 };
 
 export const isRunActive = (run: WorkflowRun) => run.status === "PENDING" || run.status === "RUNNING";

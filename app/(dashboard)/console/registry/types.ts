@@ -164,6 +164,21 @@ export type ConsoleConnectionConfig = {
   caCertificate?: { param: string; fileName: string; description: string };
   /** Example client configuration; {address} and {username} are replaced */
   clientConfig?: { title: string; description: string; template: string };
+  /**
+   * Protocols that each endpoint serves, by port. With this set, the endpoints table lists every
+   * port of an endpoint with its protocol, such as ClickHouse's HTTPS and native ports.
+   */
+  portLabels?: Record<number, string>;
+  /** Text shown under the endpoints table, for example how clients verify the TLS certificate */
+  endpointsDescription?: string;
+  /**
+   * A result parameter whose value names the host that clients connect to, as a URL or as
+   * host:port. It replaces {host} in `clientExamples`. The primary endpoint's host stands in for
+   * it while the parameter is missing.
+   */
+  hostParam?: string;
+  /** Example client commands; {host} is replaced. They never include a password. */
+  clientExamples?: { title: string; description: string; template: string }[];
 };
 
 export type ConsoleServiceDefinition = {
@@ -224,7 +239,15 @@ export type ConsoleServiceDefinition = {
        * database clusters: the title "DB instances", writer, standby and reader roles, and a
        * replication lag column.
        */
-      members?: { title: string; roleLabels: Record<string, string>; showReplicationLag: boolean };
+      members?: {
+        title: string;
+        roleLabels: Record<string, string>;
+        showReplicationLag: boolean;
+        /** Shows each member's ClickHouse Keeper role, when the result reports one */
+        showKeeperRole?: boolean;
+        /** Shows each member's replication queue length and delay, as ClickHouse replicas report them */
+        showReplicationQueue?: boolean;
+      };
     };
     /** Custom workflow verbs that tabs run, by purpose */
     workflows?: Record<string, string>;

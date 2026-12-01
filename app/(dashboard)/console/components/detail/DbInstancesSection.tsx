@@ -25,11 +25,19 @@ export type DbMember = {
   /** Optional per contract clarification 3, for example healthy, starting or failed */
   status?: string;
   replicationLagBytes?: number | null;
+  /** ClickHouse Keeper role of the member in ha: leader or follower, null without a Keeper */
+  keeperRole?: string | null;
+  /** Entries in a ClickHouse replica's replication queue */
+  replicationQueue?: number | null;
+  /** How far a ClickHouse replica is behind, in seconds */
+  replicationDelaySeconds?: number | null;
 };
 
-const DB_MEMBERS = {
+type MembersConfig = NonNullable<NonNullable<ConsoleServiceDefinition["detail"]["deploymentModes"]>["members"]>;
+
+const DB_MEMBERS: MembersConfig = {
   title: "DB instances",
-  roleLabels: { writer: "Writer", standby: "Standby", reader: "Reader" } as Record<string, string>,
+  roleLabels: { writer: "Writer", standby: "Standby", reader: "Reader" },
   showReplicationLag: true,
 };
 
@@ -45,6 +53,10 @@ export const getMembers = (run: WorkflowRun | undefined): DbMember[] => {
       ready: typeof member.ready === "boolean" ? member.ready : undefined,
       status: typeof member.status === "string" && member.status ? member.status : undefined,
       replicationLagBytes: typeof member.replicationLagBytes === "number" ? member.replicationLagBytes : null,
+      keeperRole: typeof member.keeperRole === "string" && member.keeperRole ? member.keeperRole : null,
+      replicationQueue: typeof member.replicationQueue === "number" ? member.replicationQueue : null,
+      replicationDelaySeconds:
+        typeof member.replicationDelaySeconds === "number" ? member.replicationDelaySeconds : null,
     }));
 };
 
@@ -56,9 +68,16 @@ const formatLag = (bytes: number | null | undefined, role: string) => {
   return `${(bytes / 1024 ** 2).toFixed(1)} MiB`;
 };
 
+const formatReplication = (member: DbMember) => {
+  if (member.replicationQueue === null || member.replicationQueue === undefined) return "-";
+  const queue = `${member.replicationQueue} queued`;
+  return member.replicationDelaySeconds ? `${queue}, ${member.replicationDelaySeconds} s behind` : queue;
+};
+
 const STATUS_TONES: Record<string, keyof typeof STATUS_TONE_COLORS> = {
   healthy: "positive",
   starting: "warning",
+  stopping: "warning",
   failed: "danger",
 };
 
@@ -91,7 +110,10 @@ const DbInstancesSection: FC<DbInstancesSectionProps> = ({ service, instance }) 
   const rows = getMembers(latestSuccess);
   const loading = members.isAwaiting || (!!latestRun && isRunActive(latestRun));
   const lastSwitchover = switchover.runs[0];
-  const { title, roleLabels, showReplicationLag } = service.detail.deploymentModes?.members || DB_MEMBERS;
+  const { title, roleLabels, showReplicationLag, showKeeperRole, showReplicationQueue } =
+    service.detail.deploymentModes?.members || DB_MEMBERS;
+  // A single ClickHouse server has no Keeper, so the column appears only when a member reports a role
+  const showsKeeperRole = !!showKeeperRole && rows.some((member) => !!member.keeperRole);
   const refreshReason = !permission.allowed
     ? permission.reason
     : instance.status !== "RUNNING"
@@ -173,6 +195,26 @@ const DbInstancesSection: FC<DbInstancesSectionProps> = ({ service, instance }) 
                 <Badge label="Not ready" tone="warning" />
               ),
           },
+          ...(showsKeeperRole
+            ? [
+                {
+                  header: "Keeper role",
+                  width: "110px",
+                  render: (member: DbMember) => (
+                    <CellValue secondary>{member.keeperRole ? capitalize(member.keeperRole) : "-"}</CellValue>
+                  ),
+                },
+              ]
+            : []),
+          ...(showReplicationQueue
+            ? [
+                {
+                  header: "Replication",
+                  width: "170px",
+                  render: (member: DbMember) => <CellValue secondary>{formatReplication(member)}</CellValue>,
+                },
+              ]
+            : []),
           ...(showReplicationLag
             ? [
                 {

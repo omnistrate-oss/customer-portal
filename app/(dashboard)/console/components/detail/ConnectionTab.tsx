@@ -19,6 +19,8 @@ type EndpointRow = {
   name: string;
   endpoint: string;
   port: number;
+  /** Every port the endpoint serves, the first one included */
+  ports: number[];
   networkingType: string;
   primary: boolean;
 };
@@ -37,6 +39,7 @@ export const getEndpointRows = (instance: ResourceInstance, defaultPort: number)
           name: "Cluster",
           endpoint: topology.clusterEndpoint,
           port,
+          ports: topology.clusterPorts?.length ? topology.clusterPorts : [port],
           networkingType: topology.networkingType || (topology.publiclyAccessible ? "PUBLIC" : "PRIVATE"),
           primary: true,
         });
@@ -48,6 +51,7 @@ export const getEndpointRows = (instance: ResourceInstance, defaultPort: number)
             name: endpointLabel(name),
             endpoint: endpoint.endpoint,
             port: endpoint.openPorts?.[0] || port,
+            ports: endpoint.openPorts?.length ? endpoint.openPorts : [endpoint.openPorts?.[0] || port],
             networkingType: endpoint.networkingType || topology.networkingType || "PRIVATE",
             primary: endpoint.primary,
           });
@@ -110,6 +114,22 @@ const ConnectionTab: FC<ConnectionTabProps> = ({ service, instance }) => {
       ? resultParams.allowedSourceRanges
       : "";
 
+  // The host part of a URL or host:port value, such as https://<host>:8443
+  const hostParamValue = connection?.hostParam ? resultParams[connection.hostParam] : undefined;
+  const exampleHost =
+    typeof hostParamValue === "string" && hostParamValue
+      ? hostParamValue
+          .replace(/^[a-z]+:\/\//i, "")
+          .replace(/[/?#].*$/, "")
+          .replace(/:\d+$/, "")
+      : primary?.endpoint || "";
+  const clientExamples = exampleHost
+    ? (connection?.clientExamples || []).map((example) => ({
+        ...example,
+        code: example.template.split("{host}").join(exampleHost),
+      }))
+    : [];
+
   const connectionString =
     connection?.scheme && primary
       ? `${connection.scheme}://${username || "<username>"}:<password>@${primary.endpoint}:${primary.port}/${database || "<database>"}`
@@ -150,7 +170,26 @@ const ConnectionTab: FC<ConnectionTabProps> = ({ service, instance }) => {
               </Box>
             ),
           },
-          { header: "Port", width: "90px", render: (row) => <CellValue>{row.port || "-"}</CellValue> },
+          connection?.portLabels
+            ? {
+                header: "Ports",
+                width: "220px",
+                render: (row: EndpointRow) => {
+                  const labels = connection.portLabels || {};
+                  // An endpoint that reports a single port still serves every port the plan names
+                  const ports = row.ports.length > 1 ? row.ports : Object.keys(labels).map(Number);
+                  return (
+                    <Box>
+                      {ports.map((port) => (
+                        <Box key={port}>
+                          <CellValue>{labels[port] ? `${port} (${labels[port]})` : port}</CellValue>
+                        </Box>
+                      ))}
+                    </Box>
+                  );
+                },
+              }
+            : { header: "Port", width: "90px", render: (row: EndpointRow) => <CellValue>{row.port || "-"}</CellValue> },
           {
             header: "Access",
             width: "120px",
@@ -158,6 +197,12 @@ const ConnectionTab: FC<ConnectionTabProps> = ({ service, instance }) => {
           },
         ]}
       />
+
+      {!!connection?.endpointsDescription && (
+        <Text size="small" weight="regular" color={consoleColors.textSecondary} sx={{ mt: "8px" }}>
+          {connection.endpointsDescription}
+        </Text>
+      )}
 
       {networkAccess === "public" && (
         <Box sx={{ mt: "16px", padding: "12px 16px", borderRadius: "8px", backgroundColor: consoleColors.infoBg }}>
@@ -232,6 +277,25 @@ const ConnectionTab: FC<ConnectionTabProps> = ({ service, instance }) => {
             {connection.clientConfig.description}
           </Text>
           <CodeBlock code={clientConfig} label={connection.clientConfig.title} />
+        </Box>
+      )}
+
+      {clientExamples.length > 0 && (
+        <Box sx={{ mt: "32px" }} data-testid="console-connection-client-examples">
+          <Text size="large" weight="semibold" color={consoleColors.textPrimary} sx={{ mb: "12px" }}>
+            How to connect
+          </Text>
+          {clientExamples.map((example, index) => (
+            <Box key={example.title} sx={{ mt: index ? "16px" : 0 }}>
+              <Text size="small" weight="semibold" color={consoleColors.textPrimary} sx={{ mb: "4px" }}>
+                {example.title}
+              </Text>
+              <Text size="small" weight="regular" color={consoleColors.textSecondary} sx={{ mb: "8px" }}>
+                {example.description}
+              </Text>
+              <CodeBlock code={example.code} label={example.title} />
+            </Box>
+          ))}
         </Box>
       )}
 

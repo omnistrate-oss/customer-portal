@@ -25,6 +25,8 @@ type KafkaListHeaderProps = {
   onRefresh: () => void;
   actions?: ReactNode;
   testId: string;
+  /** Whether the list shows later create and delete runs on top of the latest list run */
+  appliesChanges?: boolean;
 };
 
 /** Title, freshness and Refresh button of a list that a custom workflow reads */
@@ -39,6 +41,7 @@ export const KafkaListHeader: FC<KafkaListHeaderProps> = ({
   onRefresh,
   actions,
   testId,
+  appliesChanges = true,
 }) => {
   const loading = isAwaiting || (!!latestRun && isRunActive(latestRun));
   return (
@@ -52,7 +55,9 @@ export const KafkaListHeader: FC<KafkaListHeaderProps> = ({
             {loading
               ? "Reading the list. This takes about 15 seconds."
               : latestSuccess
-                ? `As of ${formatRelativeTime(latestSuccess.finishedAt || latestSuccess.startedAt)}, with later changes from this console applied`
+                ? `As of ${formatRelativeTime(latestSuccess.finishedAt || latestSuccess.startedAt)}${
+                    appliesChanges ? ", with later changes from this console applied" : ""
+                  }`
                 : emptyHint}
           </Text>
         </Box>
