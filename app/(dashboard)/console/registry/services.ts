@@ -22,6 +22,8 @@ import {
 
 export const CONSOLE_NAV_SECTIONS: ConsoleNavSection[] = [{ id: "data-infrastructure", label: "Data infrastructure" }];
 
+const KAFKA_DISK_SIZES = ["93", "186", "279", "372", "465", "558", "744", "930", "1116", "1488", "1860"];
+
 const NODE_POOL_LABELS: Record<string, string> = {
   "nebius-cpu-d3-2vcpu-8gb": "2 vCPUs - 8 GiB RAM",
   "nebius-cpu-d3-4vcpu-16gb": "4 vCPUs - 16 GiB RAM",
@@ -540,15 +542,15 @@ const kafka: ConsoleServiceDefinition = {
         description: "The deployment mode is fixed at creation.",
       },
       karpenterNodePool: { label: "Preset", widget: "select", optionLabels: NODE_POOL_LABELS },
+      // Nebius allocates NETWORK_SSD_IO_M3 disks in steps of 93 GiB, so the plan offers fixed sizes
       storageGiB: {
         label: "Disk size",
-        widget: "number",
-        unit: "GiB",
-        min: 10,
-        max: 2048,
+        widget: "select",
         onlyIncrease: true,
+        options: KAFKA_DISK_SIZES,
+        optionLabels: Object.fromEntries(KAFKA_DISK_SIZES.map((size) => [size, `${size} GiB`])),
         description:
-          "Local disk per node, from 10 to 2048 GiB. Older log segments live in object storage. The disk can grow but not shrink, and growing it restarts one node at a time.",
+          "Local disk per node, in steps of 93 GiB. Older log segments live in object storage. The disk can grow but not shrink, and growing it restarts one node at a time.",
       },
       minInsyncReplicas: {
         label: "Min in-sync replicas",
