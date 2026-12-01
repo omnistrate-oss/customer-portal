@@ -15,7 +15,9 @@ const SNAPSHOT_PATH_PATTERN = /\/snapshot(\/|$)|\/copy-snapshot$/;
 // The Postgres backup workflow writes backupId, backupName, backupStatus, sourceBucketName,
 // sourceBucketRegion, sourceS3Endpoint, sourceAccessKeyId and sourceSecretAccessKey. The bucket
 // coordinates and keys serve restores only, so only the three Barman backup fields are kept. The
-// MySQL and ClickHouse backup workflows write the same source keys, which are dropped as well.
+// MySQL, ClickHouse and Cassandra backup workflows write the same source keys, which are dropped as
+// well. The Cassandra workflow also writes backupFinishTime, backupTotalSize, backupTotalNodes and
+// sourceInstanceId (omnistrate/nebius-poc#35), which the console does not read.
 const METADATA_ALLOWLIST = new Set(["backupId", "backupName", "backupStatus"]);
 
 const CREDENTIAL_KEY_PATTERN =
