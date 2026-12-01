@@ -14,7 +14,8 @@ const SNAPSHOT_PATH_PATTERN = /\/snapshot(\/|$)|\/copy-snapshot$/;
 
 // The Postgres backup workflow writes backupId, backupName, backupStatus, sourceBucketName,
 // sourceBucketRegion, sourceS3Endpoint, sourceAccessKeyId and sourceSecretAccessKey. The bucket
-// coordinates and keys serve restores only, so only the three Barman backup fields are kept.
+// coordinates and keys serve restores only, so only the three Barman backup fields are kept. The
+// MySQL and ClickHouse backup workflows write the same source keys, which are dropped as well.
 const METADATA_ALLOWLIST = new Set(["backupId", "backupName", "backupStatus"]);
 
 const CREDENTIAL_KEY_PATTERN =

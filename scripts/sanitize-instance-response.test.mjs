@@ -54,3 +54,27 @@ test("removes the Kafka admin password and keeps the public CA certificate", () 
   assert.equal(describe.launch_input_params.deploymentMode, "ha");
   assert.ok(isInstanceEndpoint("/2022-09-01-00/resource-instance/sp/kafka/v1/dev/hosted/tier/kafka/instance-2"));
 });
+
+test("removes the ClickHouse admin password and keeps the endpoints", () => {
+  const clickhouse = {
+    id: "instance-3",
+    result_params: {
+      adminUsername: "admin",
+      httpsEndpoint: "https://clickhouse.example:8443",
+      nativeEndpoint: "clickhouse.example:9440",
+      adminPassword: "DO-NOT-SHOW",
+    },
+    launch_input_params: {
+      adminPassword: "DO-NOT-SHOW",
+      backupSecretKey: "DO-NOT-SHOW",
+      backupAccessKeyId: "DO-NOT-SHOW",
+      deploymentMode: "ha",
+      networkAccess: "public",
+    },
+  };
+  const describe = sanitizeInstancePayload(clickhouse);
+  assert.doesNotMatch(JSON.stringify(describe), /DO-NOT-SHOW/);
+  assert.equal(describe.result_params.httpsEndpoint, clickhouse.result_params.httpsEndpoint);
+  assert.equal(describe.result_params.nativeEndpoint, clickhouse.result_params.nativeEndpoint);
+  assert.equal(describe.launch_input_params.networkAccess, "public");
+});

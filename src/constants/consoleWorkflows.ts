@@ -15,6 +15,9 @@ export const CONSOLE_WORKFLOW_VERBS = {
   listUsers: "LISTUSERS",
   createUser: "CREATEUSER",
   deleteUser: "DELETEUSER",
+  // ClickHouse plan (omnistrate/nebius-poc#43): databases, tables and read-only queries
+  listTables: "LISTTABLES",
+  runQuery: "RUNQUERY",
 } as const;
 
 export const CONSOLE_WORKFLOW_VERB_LIST: string[] = Object.values(CONSOLE_WORKFLOW_VERBS);

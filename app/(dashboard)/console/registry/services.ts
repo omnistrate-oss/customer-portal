@@ -1,8 +1,11 @@
+import ColumnStoreIcon from "src/components/Icons/ColumnStore/ColumnStoreIcon";
 import DatabaseIcon from "src/components/Icons/Database/DatabaseIcon";
 import StreamIcon from "src/components/Icons/Stream/StreamIcon";
 import { CONSOLE_WORKFLOW_VERBS } from "src/constants/consoleWorkflows";
 
 import { describeFromDescription } from "../components/create/formModel";
+import ClickHouseQueryTab from "../components/extensions/ClickHouseQueryTab";
+import ClickHouseTablesTab from "../components/extensions/ClickHouseTablesTab";
 import CryptoTab from "../components/extensions/CryptoTab";
 import HierarchiesTab from "../components/extensions/HierarchiesTab";
 import KafkaTopicsTab from "../components/extensions/KafkaTopicsTab";
@@ -470,6 +473,37 @@ const compareVersions = (a: string, b: string) => {
 const isKafkaHa = (values: Record<string, string>) => values.deploymentMode === "ha";
 const isPublic = (values: Record<string, string>) => values.networkAccess === "public";
 
+// Shared networking design (omnistrate/nebius-poc#46): the mode is fixed at creation, and the
+// allowed source ranges of a public deployment can change later
+const NETWORK_ACCESS_FIELD: ConsoleFieldOverride = {
+  label: "Network access",
+  widget: "cards",
+  options: ["private", "public"],
+  optionLabels: { private: "Private", public: "Public" },
+  optionCards: {
+    private: {
+      title: "Private",
+      lines: ["Private addresses inside the deployment's network", "Only workloads in that network can connect"],
+    },
+    public: {
+      title: "Public",
+      lines: ["Public IPv4 load balancers", "Only the allowed source ranges can connect"],
+    },
+  },
+  transitions: { private: ["private"], public: ["public"] },
+  description: "Network access is fixed at creation. Clients use TLS in both modes.",
+};
+
+const ALLOWED_SOURCE_RANGES_FIELD: ConsoleFieldOverride = {
+  label: "Allowed source ranges",
+  visibleWhen: isPublic,
+  requiredWhen: isPublic,
+  // The plan reads an empty value as no ranges, and Omnistrate does not fill in omitted inputs
+  sendEmpty: true,
+  description:
+    "Comma-separated IPv4 CIDR ranges that may connect, for example 203.0.113.0/24,198.51.100.7/32. Public access needs at least one range. Clients behind a NAT pool or VPN need the whole egress range. Enter 0.0.0.0/0 only if every address may connect.",
+};
+
 const kafka: ConsoleServiceDefinition = {
   slug: "kafka",
   navLabel: "Kafka",
@@ -586,34 +620,8 @@ const kafka: ConsoleServiceDefinition = {
         optionLabels: KAFKA_LOCAL_RETENTION_LABELS,
         description: "How long closed log segments stay on the broker disks after they are copied to object storage.",
       },
-      networkAccess: {
-        label: "Network access",
-        widget: "cards",
-        // Shared networking design: omnistrate/nebius-poc#46
-        options: ["private", "public"],
-        optionLabels: { private: "Private", public: "Public" },
-        optionCards: {
-          private: {
-            title: "Private",
-            lines: ["Private addresses inside the deployment's network", "Only workloads in that network can connect"],
-          },
-          public: {
-            title: "Public",
-            lines: ["Public IPv4 load balancers", "Only the allowed source ranges can connect"],
-          },
-        },
-        transitions: { private: ["private"], public: ["public"] },
-        description: "Network access is fixed at creation. Clients use TLS in both modes.",
-      },
-      allowedSourceRanges: {
-        label: "Allowed source ranges",
-        visibleWhen: isPublic,
-        requiredWhen: isPublic,
-        // The plan reads an empty value as no ranges, and Omnistrate does not fill in omitted inputs
-        sendEmpty: true,
-        description:
-          "Comma-separated IPv4 CIDR ranges that may connect, for example 203.0.113.0/24,198.51.100.7/32. Public access needs at least one range. Clients behind a NAT pool or VPN need the whole egress range. Enter 0.0.0.0/0 only if every address may connect.",
-      },
+      networkAccess: NETWORK_ACCESS_FIELD,
+      allowedSourceRanges: ALLOWED_SOURCE_RANGES_FIELD,
       adminPassword: {
         label: "Admin password",
         widget: "password",
@@ -700,6 +708,191 @@ const kafka: ConsoleServiceDefinition = {
   },
 };
 
+// ClickHouse Hosted plan (omnistrate/nebius-poc#43). Deployment modes are fixed at creation.
+const CLICKHOUSE_MODE_LABELS: Record<string, string> = { single: "Single", ha: "High availability" };
+
+const CLICKHOUSE_VERSION_LABELS: Record<string, string> = {
+  "26.3.76.2": "ClickHouse 26.3 LTS",
+  "26.8.51.4": "ClickHouse 26.8 LTS",
+};
+
+const isClickHouseHa = (values: Record<string, string>) => values.deploymentMode === "ha";
+
+const clickhouse: ConsoleServiceDefinition = {
+  slug: "clickhouse",
+  navLabel: "ClickHouse",
+  navSection: "data-infrastructure",
+  icon: ColumnStoreIcon,
+  title: "Managed ClickHouse",
+  createTitle: "Create Managed ClickHouse cluster",
+  entity: { singular: "cluster", plural: "clusters" },
+  description:
+    "A Managed ClickHouse cluster runs the ClickHouse column-oriented database for analytics. One server suits development; three replicas with embedded ClickHouse Keeper acknowledge each insert only after a quorum of replicas has it. Clients connect over HTTPS or the native protocol with TLS.",
+  match: { serviceNamePattern: /clickhouse/i },
+  resourceKey: "clickhouse",
+  nameTagKey: "name",
+  namePrefix: "clickhouse",
+  list: {
+    columns: [
+      { kind: "name", header: "Name and ID" },
+      { kind: "status", header: "Status" },
+      { kind: "param", header: "Preset", paramKey: "karpenterNodePool", format: formatNodePool },
+      deploymentModeColumn(() => undefined, CLICKHOUSE_MODE_LABELS),
+      { kind: "param", header: "Disk size", paramKey: "storageGiB", format: formatGiB },
+      {
+        kind: "param",
+        header: "Version",
+        paramKey: "clickhouseVersion",
+        format: (value) => (value ? CLICKHOUSE_VERSION_LABELS[String(value)] || String(value) : "-"),
+      },
+      { kind: "created", header: "Created" },
+    ],
+  },
+  create: {
+    sections: [
+      { params: ["clickhouseVersion"] },
+      { title: "Resources", params: ["deploymentMode", "insertQuorum", "karpenterNodePool", "storageGiB"] },
+      { title: "Network", params: ["networkAccess", "allowedSourceRanges"] },
+      { title: "Admin user", params: ["adminPassword"] },
+    ],
+    // Ranges come from the plan specification, because the customer API does not return limits
+    fields: {
+      clickhouseVersion: {
+        label: "ClickHouse version",
+        widget: "select",
+        onlyIncrease: true,
+        compareOptions: compareVersions,
+        options: Object.keys(CLICKHOUSE_VERSION_LABELS),
+        optionLabels: CLICKHOUSE_VERSION_LABELS,
+        description: "You can upgrade to a later version after creation. Downgrades are not supported.",
+      },
+      deploymentMode: {
+        label: "Deployment mode",
+        widget: "cards",
+        options: Object.keys(CLICKHOUSE_MODE_LABELS),
+        optionLabels: CLICKHOUSE_MODE_LABELS,
+        optionCards: {
+          single: {
+            title: "Single",
+            lines: ["1 server on 1 VM", "No replication and no Keeper", "For development"],
+          },
+          ha: {
+            title: "High availability",
+            lines: [
+              "3 replicas on 3 VMs",
+              "Embedded ClickHouse Keeper on each replica",
+              "Inserts are acknowledged after a quorum of replicas has them",
+            ],
+          },
+        },
+        // Both modes are create-only
+        transitions: { single: ["single"], ha: ["ha"] },
+        description: "The deployment mode is fixed at creation.",
+      },
+      insertQuorum: {
+        label: "Insert quorum",
+        widget: "select",
+        options: ["2", "3"],
+        optionLabels: { "2": "2 replicas", "3": "3 replicas" },
+        visibleWhen: isClickHouseHa,
+        description:
+          "The number of replicas that must have an insert before ClickHouse acknowledges it. With 3, every acknowledged insert reaches all 3 replicas, and inserts fail while a replica is down.",
+      },
+      karpenterNodePool: { label: "Preset", widget: "select", optionLabels: NODE_POOL_LABELS },
+      storageGiB: {
+        label: "Disk size",
+        widget: "number",
+        unit: "GiB",
+        min: 10,
+        max: 4096,
+        onlyIncrease: true,
+        description: "Disk size per server, from 10 to 4096 GiB. It can grow but not shrink.",
+      },
+      networkAccess: NETWORK_ACCESS_FIELD,
+      allowedSourceRanges: ALLOWED_SOURCE_RANGES_FIELD,
+      adminPassword: {
+        label: "Admin password",
+        widget: "password",
+        confirm: true,
+        description:
+          "Password of the ClickHouse user admin. Use 12 to 128 characters from letters, digits and !#%+,./:=?@^_~-. It cannot be changed after creation.",
+      },
+      // Output parameters, labelled for the overview
+      adminUsername: { label: "Admin username" },
+      httpsEndpoint: { label: "HTTPS endpoint" },
+      nativeEndpoint: { label: "Native protocol endpoint" },
+    },
+  },
+  detail: {
+    tabs: ["overview", "connection", "monitoring", "logs", "backups", "settings"],
+    overviewParams: [
+      "clickhouseVersion",
+      "httpsEndpoint",
+      "nativeEndpoint",
+      "adminUsername",
+      "karpenterNodePool",
+      "storageGiB",
+      "insertQuorum",
+      "allowedSourceRanges",
+    ],
+    // The plan output repeats the instance status
+    hiddenOverviewParams: ["status"],
+    networkAccessParam: "networkAccess",
+    // Hourly automated snapshots kept 7 days (omnistrate/nebius-poc#42)
+    backups: {
+      periodHours: 1,
+      retentionDays: 7,
+      storageDescription: "Each backup is a clickhouse-backup copy stored in this cluster's own object storage bucket.",
+    },
+    extraTabs: [
+      { id: "tables", label: "Databases & tables", when: () => true, component: ClickHouseTablesTab },
+      { id: "query", label: "Query", when: () => true, component: ClickHouseQueryTab },
+    ],
+    deploymentModes: {
+      param: "deploymentMode",
+      labels: CLICKHOUSE_MODE_LABELS,
+      haModes: ["ha"],
+      // ClickHouse has one endpoint and no reader endpoint
+      readerEndpointModes: [],
+      // Every ClickHouse instance has the deploymentMode output
+      legacyMode: () => undefined,
+      members: {
+        title: "Servers",
+        roleLabels: { writer: "Writer", replica: "Replica" },
+        showReplicationLag: false,
+        showKeeperRole: true,
+        showReplicationQueue: true,
+      },
+    },
+    workflows: {
+      describeMembers: CONSOLE_WORKFLOW_VERBS.describeMembers,
+      listTables: CONSOLE_WORKFLOW_VERBS.listTables,
+      runQuery: CONSOLE_WORKFLOW_VERBS.runQuery,
+    },
+    connection: {
+      defaultPort: 8443,
+      usernameParam: "adminUsername",
+      portLabels: { 8443: "HTTPS", 9440: "native protocol" },
+      endpointsDescription:
+        "Both ports require TLS, and the ports without TLS are not exposed. The server presents a publicly trusted certificate for this host name, so clients verify it with the system trust store and need no CA file. The user name is admin.",
+      hostParam: "nativeEndpoint",
+      clientExamples: [
+        {
+          title: "clickhouse-client",
+          description:
+            "Connects over the native protocol with TLS. The client asks for the admin password that you set when you created the cluster.",
+          template: "clickhouse-client --host {host} --port 9440 --secure --user admin --password",
+        },
+        {
+          title: "HTTPS with curl",
+          description: "Runs a query over the HTTPS interface. curl asks for the admin password.",
+          template: "curl --user admin 'https://{host}:8443/?query=SELECT%201'",
+        },
+      ],
+    },
+  },
+};
+
 /**
  * Services shown in the console layout, in navigation order.
  *
@@ -708,7 +901,7 @@ const kafka: ConsoleServiceDefinition = {
  * offering has none. The routes, navigation, list, create form and detail page pick it up
  * without new pages.
  */
-export const CONSOLE_SERVICES: ConsoleServiceDefinition[] = [postgresql, mysql, kafka];
+export const CONSOLE_SERVICES: ConsoleServiceDefinition[] = [postgresql, mysql, kafka, clickhouse];
 
 export const getConsoleService = (slug: string): ConsoleServiceDefinition | undefined =>
   CONSOLE_SERVICES.find((service) => service.slug === slug);

@@ -48,3 +48,27 @@ test("removes them from describe responses", () => {
   assert.equal(sanitized.status, "COMPLETE");
   assert.equal("outputParams" in sanitized, false);
 });
+
+test("removes the ClickHouse backup credentials and any access key, secret key or password field", () => {
+  const clickhouse = {
+    snapshotId: "instance-ss-2",
+    status: "COMPLETE",
+    snapshotMetadata: {
+      backupName: "clickhouse-20261201T100000",
+      sourceBucketName: "DO-NOT-SHOW",
+      sourceAccessKeyId: "DO-NOT-SHOW",
+      sourceSecretAccessKey: "DO-NOT-SHOW",
+      backupS3SecretKey: "DO-NOT-SHOW",
+      adminPassword: "DO-NOT-SHOW",
+    },
+    inputParams: { adminPassword: "DO-NOT-SHOW", deploymentMode: "ha" },
+    restoreAccessKey: "DO-NOT-SHOW",
+    restoreSecretKey: "DO-NOT-SHOW",
+    nested: [{ clickhousePassword: "DO-NOT-SHOW", kept: "yes" }],
+  };
+  const sanitized = sanitizeSnapshotPayload({ snapshots: [clickhouse] });
+  assert.doesNotMatch(JSON.stringify(sanitized), /DO-NOT-SHOW/);
+  assert.deepEqual(sanitized.snapshots[0].snapshotMetadata, { backupName: "clickhouse-20261201T100000" });
+  assert.equal(sanitized.snapshots[0].inputParams.deploymentMode, "ha");
+  assert.equal(sanitized.snapshots[0].nested[0].kept, "yes");
+});
