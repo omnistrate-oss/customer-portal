@@ -2,7 +2,6 @@ import type {
   ConsoleMetricEventsResponse,
   ConsoleMetricsRequest,
   ConsoleMetricsResponse,
-  MetricEvent,
 } from "src/constants/consoleMetrics/types";
 
 import { refreshAuth } from "./refreshAuth";
@@ -35,13 +34,13 @@ export async function getConsoleMetrics(
   return (await response.json()) as ConsoleMetricsResponse;
 }
 
-/** Reads an instance's lifecycle events between start and end, in Unix seconds */
+/** Reads an instance's lifecycle events between start and end, in Unix seconds, and its latest completed snapshot */
 export async function getConsoleMetricEvents(
   instanceId: string,
   start: number,
   end: number,
   signal?: AbortSignal
-): Promise<MetricEvent[]> {
+): Promise<ConsoleMetricEventsResponse> {
   const query = new URLSearchParams({ instanceId, start: String(start), end: String(end) });
   const response = await send(`/api/console-metrics-events?${query.toString()}`, {
     headers: { Accept: "application/json" },
@@ -50,6 +49,6 @@ export async function getConsoleMetricEvents(
   if (!response.ok) {
     throw Object.assign(new Error("Unable to load events"), { status: response.status });
   }
-  const body = (await response.json()) as ConsoleMetricEventsResponse;
-  return body.events || [];
+  const body = (await response.json()) as Partial<ConsoleMetricEventsResponse>;
+  return { events: body.events || [], snapshots: body.snapshots || {} };
 }

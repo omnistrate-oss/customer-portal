@@ -134,7 +134,7 @@ export type MetricTile = {
   /** Sentence case, no trailing colon */
   label: string;
   unit: MetricUnit;
-  /** Must return one series; extra series are summed. Required unless `param` is set. */
+  /** Must return one series; extra series are summed. Required unless `param` or `snapshot` is set. */
   expr?: string;
   /**
    * Shows an instance result parameter as text instead of a metric, for example the deployment
@@ -154,6 +154,15 @@ export type MetricTile = {
   trend?: boolean;
   /** Text under the value, for example "across all members" */
   caption?: string;
+  /**
+   * Reads the tile's value from the instance's completed snapshots (Omnistrate backups) instead of
+   * a PromQL expression, for plans whose backup Jobs are too short-lived to be scraped:
+   * - "lastCompleted": the completion time of the latest completed snapshot. Use unit "timestamp";
+   *   the tile shows its age, and thresholds apply to the age in seconds.
+   * - "lastDuration": that snapshot's completion time minus its creation time. Use unit "seconds".
+   * The tile has no trend line.
+   */
+  snapshot?: "lastCompleted" | "lastDuration";
   /** Shows the tile only in these deployment modes */
   modes?: string[];
 };
@@ -263,8 +272,11 @@ export type ConsoleMetricsResponse = {
   members?: MetricMember[];
 };
 
+/** The latest completed snapshot of an instance, in Unix seconds, for tiles with `snapshot` */
+export type MetricSnapshotSummary = { lastCompleted?: number; lastDuration?: number };
+
 /** Response of GET /api/console-metrics-events */
-export type ConsoleMetricEventsResponse = { events: MetricEvent[] };
+export type ConsoleMetricEventsResponse = { events: MetricEvent[]; snapshots: MetricSnapshotSummary };
 
 /** The cell Prometheus keeps 24 hours of samples, so older ranges are empty */
 export const METRICS_RETENTION_SECONDS = 24 * 60 * 60;

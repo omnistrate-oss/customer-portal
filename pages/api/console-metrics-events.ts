@@ -64,16 +64,14 @@ async function fetchSwitchoverEvents(target: MetricsTarget, authToken: string): 
   });
 }
 
-const getSwitchoverEvents = withProviderTokenExpirationHanding(
-  fetchSwitchoverEvents
-) as typeof fetchSwitchoverEvents;
+const getSwitchoverEvents = withProviderTokenExpirationHanding(fetchSwitchoverEvents) as typeof fetchSwitchoverEvents;
 
 /**
  * GET /api/console-metrics-events?instanceId=...&start=...&end=...
  *
  * Lists an instance's lifecycle events for the markers on its metrics charts
  * (omnistrate/nebius-poc#72): modify, version updates, stop, start, restore, switchover and
- * backups. start and end are Unix seconds.
+ * backups, and the latest completed snapshot for backup tiles. start and end are Unix seconds.
  */
 export default async function handler(
   req: NextApiRequest,
@@ -102,9 +100,9 @@ export default async function handler(
   try {
     const target = await resolveMetricsTarget(instanceId, authentication.authToken);
     if (!target) return res.status(404).json({ message: "Instance not found" });
-    const events = await listLifecycleEvents(target, authentication.authToken, start, end, getSwitchoverEvents);
+    const result = await listLifecycleEvents(target, authentication.authToken, start, end, getSwitchoverEvents);
     res.setHeader("Cache-Control", "private, no-store");
-    return res.status(200).json({ events });
+    return res.status(200).json(result);
   } catch (error) {
     const status = (error as { status?: number })?.status;
     console.error("Failed to get console metric events", {

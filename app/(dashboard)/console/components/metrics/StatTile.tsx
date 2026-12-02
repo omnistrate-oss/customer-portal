@@ -7,6 +7,7 @@ import type { MetricQueryResult, MetricTile } from "src/constants/consoleMetrics
 import { consoleColors } from "src/themeConfig";
 import { Text } from "components/Typography/Typography";
 
+import { getWindow, useDashboard } from "./dashboardState";
 import { formatAge, formatValue } from "./format";
 import { buildTileData, evaluateThresholds, seriesColor, statusColor } from "./model";
 
@@ -58,23 +59,33 @@ type StatTileProps = {
 
 /** A stat tile: label, current value, status against thresholds, and the trend over the range */
 const StatTile: FC<StatTileProps> = ({ tile, results, timestamps, params, isLoading, now }) => {
-  const data = buildTileData(tile, results, timestamps);
+  const { snapshots, range } = useDashboard();
+  const metricData = buildTileData(tile, results, timestamps);
+  // Snapshot tiles take their value from the instance's latest completed snapshot instead of a query
+  const snapshotValue = tile.snapshot ? (snapshots?.[tile.snapshot] ?? null) : undefined;
+  const data =
+    snapshotValue === undefined
+      ? metricData
+      : { ...metricData, value: snapshotValue, values: [], first: null, error: false };
+  const loading = tile.snapshot ? !snapshots : isLoading;
   const paramValue = tile.param ? String(params[tile.param.key] ?? "") : "";
 
   let display: string;
   if (tile.param) display = tile.param.labels?.[paramValue] || paramValue || "Not set";
-  else if (tile.labelText) display = data.text || (isLoading ? "Loading" : "No data");
-  else if (data.value === null) display = isLoading ? "Loading" : data.error ? "Not available" : "No data";
-  else if (tile.valueText?.[String(data.value)]) display = tile.valueText[String(data.value)];
+  else if (tile.labelText) display = data.text || (loading ? "Loading" : "No data");
+  else if (data.value === null) {
+    display = loading ? "Loading" : tile.snapshot ? "No backup yet" : data.error ? "Not available" : "No data";
+  } else if (tile.valueText?.[String(data.value)]) display = tile.valueText[String(data.value)];
   else if (tile.unit === "timestamp") display = formatAge(data.value);
   else display = formatValue(data.value, tile.unit);
 
   // Timestamp tiles compare their age with the thresholds
-  const compared = data.value !== null && tile.unit === "timestamp" ? (now ?? data.value) - data.value : data.value;
+  const compared =
+    data.value !== null && tile.unit === "timestamp" ? (now ?? getWindow(range).end) - data.value : data.value;
   const crossed = tile.param ? undefined : evaluateThresholds(compared, tile.thresholds, data.limit);
   const hasStatus = !!tile.thresholds?.length && data.value !== null;
 
-  const showTrend = tile.trend !== false && !tile.param && !tile.labelText && data.value !== null;
+  const showTrend = tile.trend !== false && !tile.param && !tile.snapshot && !tile.labelText && data.value !== null;
   const change =
     showTrend && data.first !== null && data.value !== null && data.first !== 0
       ? ((data.value - data.first) / Math.abs(data.first)) * 100

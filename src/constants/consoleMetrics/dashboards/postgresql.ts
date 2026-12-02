@@ -927,11 +927,20 @@ const postgresqlDashboard: ServiceDashboard = {
           ],
         },
         {
+          id: "snapshot-duration",
+          label: "Last snapshot duration",
+          unit: "seconds",
+          snapshot: "lastDuration",
+          caption: "the latest completed instance snapshot",
+        },
+        {
           id: "archive-lag",
           label: "WAL archive lag",
           unit: "seconds",
-          expr: `min(cnpg_pg_stat_archiver_seconds_since_last_archival{${DB}} and on (pod) (cnpg_pg_replication_in_recovery{${DB}} == 0))`,
-          caption: "since the last archived segment",
+          // An idle database switches WAL segments rarely, so the time since the last archive only
+          // counts as lag while segments wait to be archived; the tile shows 0 otherwise.
+          expr: `(min(cnpg_pg_stat_archiver_seconds_since_last_archival{${DB}} and on (pod) (cnpg_pg_replication_in_recovery{${DB}} == 0)) and on() (sum(cnpg_collector_pg_wal_archive_status{${DB}, value="ready"}) > 0)) or ${ZERO_WHEN_UP}`,
+          caption: "while WAL segments wait to be archived",
           thresholds: [
             { level: "warning", value: 600, label: "10 minutes" },
             { level: "critical", value: 3600, label: "1 hour" },
@@ -981,6 +990,8 @@ const postgresqlDashboard: ServiceDashboard = {
         {
           id: "archive-lag",
           title: "Time since the last archived WAL segment",
+          description:
+            "An idle database switches WAL segments rarely, so this grows without lag while nothing is written.",
           kind: "line",
           unit: "seconds",
           queries: [
@@ -991,12 +1002,12 @@ const postgresqlDashboard: ServiceDashboard = {
               color: 1,
             },
           ],
-          thresholds: [{ level: "warning", value: 600, label: "10 minutes" }],
+          emptyMessage: "The writer reports the time since its last archived segment once it has archived one.",
         },
         {
           id: "backup-age",
           title: "Base backup age",
-          description: "Time since the last available base backup and since the first recoverability point.",
+          description: "Time since the last available base backup.",
           kind: "line",
           unit: "seconds",
           queries: [

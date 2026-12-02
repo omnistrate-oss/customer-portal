@@ -245,15 +245,17 @@ const DashboardData: FC<{ base: DashboardContextValue; children: ReactNode }> = 
     staleTime: 30000,
   });
   const serverMembers = membersQuery.data?.response.members;
-  const events = eventsQuery.data;
+  const events = eventsQuery.data?.events;
+  const snapshots = eventsQuery.data?.snapshots;
 
   const value = useMemo(
     () => ({
       ...base,
       members: buildMembers(dashboard.members, serverMembers || [], [], mode, instanceId),
       events: withWriterChanges(events || [], serverMembers || []),
+      snapshots,
     }),
-    [base, dashboard.members, serverMembers, events, mode, instanceId]
+    [base, dashboard.members, serverMembers, events, snapshots, mode, instanceId]
   );
   // The current window ends at the time of the latest render of the range
   const window = getWindow(range);
@@ -295,6 +297,7 @@ const DashboardBody: FC<BodyProps> = ({ dashboard, instanceId, status, createdAt
     timeZone,
     members: [],
     events: [],
+    snapshots: undefined,
   };
 
   return (

@@ -9,6 +9,7 @@ import {
   type MetricMembers,
   METRICS_SCRAPE_SECONDS,
   type MetricSeries,
+  type MetricSnapshotSummary,
 } from "src/constants/consoleMetrics/types";
 import { getEnvironmentType } from "src/server/utils/getEnvironmentType";
 import type { paths } from "src/types/schema";
@@ -233,26 +234,38 @@ async function listAuditEvents(target: MetricsTarget, authToken: string): Promis
   });
 }
 
-async function listBackupEvents(target: MetricsTarget, authToken: string): Promise<MetricEvent[]> {
+/** Completed snapshots of the instance as backup events, and the latest one's completion and duration */
+async function listSnapshots(
+  target: MetricsTarget,
+  authToken: string
+): Promise<{ events: MetricEvent[]; summary: MetricSnapshotSummary }> {
   const { data, response } = await customerClient.GET("/2022-09-01-00/resource-instance/snapshot", {
     params: { query: { environmentType: getEnvironmentType() } },
     headers: { Authorization: `Bearer ${authToken}` },
   });
-  if (!response.ok) return [];
-  return (data?.snapshots || []).flatMap((snapshot) => {
+  if (!response.ok) return { events: [], summary: {} };
+  const summary: MetricSnapshotSummary = {};
+  const events = (data?.snapshots || []).flatMap((snapshot) => {
     if (snapshot.sourceInstanceId !== target.instanceId || snapshot.status !== "COMPLETE") return [];
     const time = toUnixSeconds(snapshot.createdTime);
+    const completed = toUnixSeconds(snapshot.completeTime);
+    if (completed !== undefined && (summary.lastCompleted === undefined || completed > summary.lastCompleted)) {
+      summary.lastCompleted = completed;
+      summary.lastDuration = time !== undefined ? Math.max(completed - time, 0) : undefined;
+    }
     const automated = /automated/i.test(snapshot.snapshotType || "");
     return time === undefined
       ? []
       : [{ time, kind: "backup" as const, label: automated ? "Automated backup" : "Backup" }];
   });
+  return { events, summary };
 }
 
 /**
  * Lists the lifecycle events of an instance between start and end: audit events, completed
- * backups and the switchover runs that `listSwitchovers` reads from the fleet API. Each source that fails is left out, so one failing source
- * does not hide the others.
+ * backups and the switchover runs that `listSwitchovers` reads from the fleet API. It also
+ * returns the latest completed snapshot, whatever the range. Each source that fails is left out,
+ * so one failing source does not hide the others.
  */
 export async function listLifecycleEvents(
   target: MetricsTarget,
@@ -260,14 +273,18 @@ export async function listLifecycleEvents(
   start: number,
   end: number,
   listSwitchovers: (target: MetricsTarget, authToken: string) => Promise<MetricEvent[]>
-): Promise<MetricEvent[]> {
-  const sources = await Promise.allSettled([
+): Promise<{ events: MetricEvent[]; snapshots: MetricSnapshotSummary }> {
+  const [audit, snapshots, switchovers] = await Promise.allSettled([
     listAuditEvents(target, authToken),
-    listBackupEvents(target, authToken),
+    listSnapshots(target, authToken),
     listSwitchovers(target, authToken),
   ]);
-  return sources
-    .flatMap((source) => (source.status === "fulfilled" ? source.value : []))
+  const events = [
+    ...(audit.status === "fulfilled" ? audit.value : []),
+    ...(snapshots.status === "fulfilled" ? snapshots.value.events : []),
+    ...(switchovers.status === "fulfilled" ? switchovers.value : []),
+  ]
     .filter((event) => event.time >= start && event.time <= end)
     .sort((a, b) => a.time - b.time);
+  return { events, snapshots: snapshots.status === "fulfilled" ? snapshots.value.summary : {} };
 }

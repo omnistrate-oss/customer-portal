@@ -4,7 +4,12 @@ import { createContext, RefObject, useContext, useEffect, useState, useSyncExter
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 
 import { getConsoleMetrics } from "src/api/consoleMetrics";
-import type { ConsoleMetricsResponse, MetricEvent, ServiceDashboard } from "src/constants/consoleMetrics/types";
+import type {
+  ConsoleMetricsResponse,
+  MetricEvent,
+  MetricSnapshotSummary,
+  ServiceDashboard,
+} from "src/constants/consoleMetrics/types";
 
 import type { TimeZoneMode } from "./format";
 import type { MemberInfo } from "./model";
@@ -77,6 +82,8 @@ export type DashboardContextValue = {
   events: MetricEvent[];
   hover: HoverStore;
   timeZone: TimeZoneMode;
+  /** The latest completed snapshot, for tiles with `snapshot`; undefined until it loads */
+  snapshots: MetricSnapshotSummary | undefined;
 };
 
 export const DashboardContext = createContext<DashboardContextValue | null>(null);
