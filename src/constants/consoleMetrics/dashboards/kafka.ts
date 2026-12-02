@@ -60,8 +60,8 @@ const kafkaDashboard: ServiceDashboard = {
           id: "active-controller",
           label: "Active controller",
           unit: "count",
-          expr: `max by (pod) (kafka_server_raftmetrics_current_state{${BROKER}, current_state="leader"})`,
-          labelText: "pod",
+          expr: `label_replace(max by (pod) (kafka_server_raftmetrics_current_state{${BROKER}, current_state="leader"}), "node", "$1", "pod", ".*-(combined-[0-9]+)")`,
+          labelText: "node",
           trend: false,
         },
         {
