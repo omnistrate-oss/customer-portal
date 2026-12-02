@@ -14,7 +14,7 @@ This branch (`nebius-console-layout`) builds the customer portal with the Nebius
 | Port      | 8080                                                                                          |
 | User      | `node`, UID 1000 and GID 1000                                                                 |
 
-A push that changes only `docs/nebius-console-image-changelog.md` builds no image. Every other push builds one, and its commit SHA becomes a tag.
+A push that changes only files under `docs/` builds no image. Every other push builds one, and its commit SHA becomes a tag.
 
 ## Runtime configuration
 
@@ -96,7 +96,7 @@ An Omnistrate org has one customer portal per environment type, such as `DEV` an
 
 These steps change a live portal. Only the portal owner should run them.
 
-1. Make the package public, once. Open https://github.com/orgs/omnistrate-oss/packages/container/package/customer-portal-nebius-console, choose Package settings, and under Danger Zone choose Change visibility and then Public.
+1. Confirm that the package is public. It was created public on 2026-12-02, and `docker pull` works without credentials. If it ever shows as private, open https://github.com/orgs/omnistrate-oss/packages/container/package/customer-portal-nebius-console, choose Package settings, and under Danger Zone choose Change visibility and then Public.
 2. Choose the commit SHA tag to deploy from `nebius-console-image-changelog.md` or from the workflow summary.
 3. Open https://omnistrate.cloud/saas-portal (Tenant Management, then Customer Portal) and edit the row for the environment type. For the Kafka Prod environment `se-8wvb5uBb7d`, that is the `PROD` row.
 4. Set Configuration Profile to Custom Customer Portal.

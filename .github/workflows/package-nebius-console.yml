@@ -9,9 +9,10 @@ on:
   push:
     branches:
       - nebius-console-layout
-    # A push that only records digests in the changelog builds no new image.
+    # A push that only changes the documentation, such as the digest changelog,
+    # builds no new image. .dockerignore keeps docs out of the image as well.
     paths-ignore:
-      - docs/nebius-console-image-changelog.md
+      - docs/**
   workflow_dispatch:
 
 env:
