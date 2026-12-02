@@ -13,6 +13,8 @@ import type { ServiceDashboard } from "../types";
  */
 
 const NS = `namespace="$namespace"`;
+// Per-node series of the status exporter; a node that the exporter cannot match to a pod keeps its address and is left out
+const EXPORTED_NODE = `${NS}, pod_name=~".+-dc1-r1-sts-[0-9]+"`;
 // The Cassandra pods, without Reaper and the status exporter
 const NODE = `${NS}, pod=~".+-dc1-r1-sts-[0-9]+"`;
 // Tables of the customer's keyspaces
@@ -88,7 +90,7 @@ const cassandraDashboard: ServiceDashboard = {
           queries: [
             {
               id: "state",
-              expr: `max by (pod_name) (cassandra_node_up_normal{${NS}})`,
+              expr: `max by (pod_name) (cassandra_node_up_normal{${EXPORTED_NODE}})`,
               legend: "{{member}}",
               member: "pod_name",
             },
@@ -106,7 +108,7 @@ const cassandraDashboard: ServiceDashboard = {
           queries: [
             {
               id: "owns",
-              expr: `max by (pod_name) (cassandra_node_ownership_ratio{${NS}})`,
+              expr: `max by (pod_name) (cassandra_node_ownership_ratio{${EXPORTED_NODE}})`,
               legend: "{{member}}",
               member: "pod_name",
             },
