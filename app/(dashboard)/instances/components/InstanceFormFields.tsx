@@ -75,7 +75,6 @@ export const getStandardInformationFields = (
     inUse?: boolean;
   }>,
   isFetchingCloudNativeNetworks: boolean,
-  consumptionSubscriptionAdminRBAC = false,
   orgName
 ) => {
   if (isFetchingServiceOfferings) return [];
@@ -185,9 +184,7 @@ export const getStandardInformationFields = (
           serviceOfferingsObj,
           subscriptions,
           instances,
-          serviceId,
-          undefined,
-          consumptionSubscriptionAdminRBAC
+          serviceId
         );
 
         const servicePlanId = subscription?.productTierId || "";
@@ -305,8 +302,7 @@ export const getStandardInformationFields = (
               subscriptions,
               instances,
               serviceId,
-              servicePlanId,
-              consumptionSubscriptionAdminRBAC
+              servicePlanId
             );
 
             setFieldValue("subscriptionId", subscriptionId || subscription?.id || "");
