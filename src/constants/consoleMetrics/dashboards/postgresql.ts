@@ -13,10 +13,11 @@ import type { ServiceDashboard } from "../types";
 const DB = `namespace="$namespace", pod!~".*-pooler-.*"`;
 // PgBouncer pools without the exporter's own admin console connection
 const POOL = `namespace="$namespace", database!="pgbouncer"`;
-// Names the pooler ("rw" or "ro") from the pod name
+// Names the pooler ("rw" or "ro") from the pod name and adds up its pods, also a replaced pod and its successor
 // 0 while the exporter runs, for counts whose series exist only when the count is above 0
 const ZERO_WHEN_UP = `on() (0 * max(cnpg_collector_up{${DB}}))`;
-const byPooler = (expr: string) => `label_replace(${expr}, "pooler", "$1", "pod", ".*-pooler-(r[wo])-.*")`;
+const byPooler = (expr: string, by = "pooler", aggregation = "sum") =>
+  `${aggregation} by (${by}) (label_replace(${expr}, "pooler", "$1", "pod", ".*-pooler-(r[wo])-.*"))`;
 
 const postgresqlDashboard: ServiceDashboard = {
   slug: "postgresql",
@@ -461,7 +462,9 @@ const postgresqlDashboard: ServiceDashboard = {
             {
               id: "maxwait",
               expr: byPooler(
-                `max by (pod, database) (cnpg_pgbouncer_pools_maxwait{${POOL}} + cnpg_pgbouncer_pools_maxwait_us{${POOL}} / 1e6)`
+                `max by (pod, database) (cnpg_pgbouncer_pools_maxwait{${POOL}} + cnpg_pgbouncer_pools_maxwait_us{${POOL}} / 1e6)`,
+                "pooler, database",
+                "max"
               ),
               legend: "{{database}}, {{pooler}}",
             },
@@ -489,7 +492,7 @@ const postgresqlDashboard: ServiceDashboard = {
           id: "lag-bytes",
           label: "Replay lag",
           unit: "bytes",
-          expr: `max(cnpg_pg_stat_replication_replay_diff_bytes{${DB}})`,
+          expr: `max(cnpg_pg_stat_replication_replay_diff_bytes{${DB}, application_name!~".*-join"})`,
           thresholds: [
             { level: "warning", value: 64 * 1024 * 1024, label: "64 MiB behind" },
             { level: "critical", value: 1024 * 1024 * 1024, label: "1 GiB behind" },
@@ -544,7 +547,7 @@ const postgresqlDashboard: ServiceDashboard = {
           queries: [
             {
               id: "replay",
-              expr: `max by (application_name) (cnpg_pg_stat_replication_replay_diff_bytes{${DB}})`,
+              expr: `max by (application_name) (cnpg_pg_stat_replication_replay_diff_bytes{${DB}, application_name!~".*-join"})`,
               legend: "{{member}}",
               member: "application_name",
             },

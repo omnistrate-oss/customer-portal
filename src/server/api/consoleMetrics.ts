@@ -158,10 +158,7 @@ export const toSeries = (frames: GrafanaFrame[] = []): MetricSeries[] =>
         labels,
         values: times.map((time, index): [number, number | null] => {
           const value = numbers[index];
-          return [
-            Math.round(Number(time) / 1000),
-            typeof value === "number" && Number.isFinite(value) ? value : null,
-          ];
+          return [Math.round(Number(time) / 1000), typeof value === "number" && Number.isFinite(value) ? value : null];
         }),
       },
     ];
@@ -193,8 +190,6 @@ export function membersFromRoleSeries(members: MetricMembers, series: MetricSeri
 // operation, or health checks, are left out so that each operation has one marker.
 const AUDIT_EVENT_KINDS: { pattern: RegExp; kind: MetricEventKind; label: string }[] = [
   { pattern: /^instance deployed$/i, kind: "create", label: "Instance created" },
-  { pattern: /^instance modified$/i, kind: "modify", label: "Instance modified" },
-  { pattern: /^instance update started$/i, kind: "upgrade", label: "Version update started" },
   { pattern: /^stopping instance$/i, kind: "stop", label: "Instance stopping" },
   { pattern: /^starting instance$/i, kind: "start", label: "Instance starting" },
   { pattern: /^restarting instance$/i, kind: "restart", label: "Instance restarting" },
@@ -214,11 +209,27 @@ async function listAuditEvents(target: MetricsTarget, authToken: string): Promis
     headers: { Authorization: `Bearer ${authToken}` },
   });
   if (!response.ok) return [];
-  const events = (data as { events?: { time?: string; message?: string }[] } | undefined)?.events || [];
-  return events.flatMap((event) => {
-    const time = toUnixSeconds(event.time);
-    const match = AUDIT_EVENT_KINDS.find((item) => item.pattern.test((event.message || "").trim()));
-    return time !== undefined && match ? [{ time, kind: match.kind, label: match.label }] : [];
+  const events = ((data as { events?: { time?: string; message?: string }[] } | undefined)?.events || [])
+    .map((event) => ({ time: toUnixSeconds(event.time), message: (event.message || "").trim() }))
+    .filter((event): event is { time: number; message: string } => event.time !== undefined)
+    .sort((a, b) => a.time - b.time);
+
+  return events.flatMap((event, index) => {
+    // A modify and a version update both log "Instance update started". The event that ends the
+    // operation tells them apart: "Instance modified" for a modify, "Instance updated" for an update.
+    if (/^instance update started$/i.test(event.message)) {
+      const end = events
+        .slice(index + 1)
+        .find((next) => /^instance (modified|updated)$/i.test(next.message) || /update started/i.test(next.message));
+      if (end && /^instance updated$/i.test(end.message)) {
+        return [{ time: event.time, kind: "upgrade" as const, label: "Version update" }];
+      }
+      return [
+        { time: event.time, kind: "modify" as const, label: end ? "Instance modified" : "Instance update started" },
+      ];
+    }
+    const match = AUDIT_EVENT_KINDS.find((item) => item.pattern.test(event.message));
+    return match ? [{ time: event.time, kind: match.kind, label: match.label }] : [];
   });
 }
 
