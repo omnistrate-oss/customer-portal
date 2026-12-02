@@ -14,6 +14,8 @@ const DB = `namespace="$namespace", pod!~".*-pooler-.*"`;
 // PgBouncer pools without the exporter's own admin console connection
 const POOL = `namespace="$namespace", database!="pgbouncer"`;
 // Names the pooler ("rw" or "ro") from the pod name
+// 0 while the exporter runs, for counts whose series exist only when the count is above 0
+const ZERO_WHEN_UP = `on() (0 * max(cnpg_collector_up{${DB}}))`;
 const byPooler = (expr: string) => `label_replace(${expr}, "pooler", "$1", "pod", ".*-pooler-(r[wo])-.*")`;
 
 const postgresqlDashboard: ServiceDashboard = {
@@ -218,7 +220,7 @@ const postgresqlDashboard: ServiceDashboard = {
       id: "queries",
       title: "Latency and queries",
       description:
-        "Statement times come from pg_stat_statements. It keeps no histogram, so the p95 is estimated from each statement's mean and standard deviation.",
+        "Statement times come from pg_stat_statements, without the statements of the operator's own roles. pg_stat_statements keeps no histogram, so the p95 is estimated from each statement's mean and standard deviation.",
       tiles: [
         {
           id: "mean-statement-time",
@@ -240,7 +242,7 @@ const postgresqlDashboard: ServiceDashboard = {
           id: "waiting",
           label: "Queries waiting on locks",
           unit: "count",
-          expr: `sum(cnpg_backends_waiting_total{${DB}})`,
+          expr: `sum(cnpg_backends_waiting_total{${DB}}) or ${ZERO_WHEN_UP}`,
           thresholds: [{ level: "warning", value: 5, label: "5 or more waiting" }],
         },
       ],
@@ -351,14 +353,14 @@ const postgresqlDashboard: ServiceDashboard = {
           id: "idle-in-transaction",
           label: "Idle in transaction",
           unit: "count",
-          expr: `sum(cnpg_backends_total{${DB}, state=~"idle in transaction.*"})`,
+          expr: `sum(cnpg_backends_total{${DB}, state=~"idle in transaction.*"}) or ${ZERO_WHEN_UP}`,
           thresholds: [{ level: "warning", value: 10, label: "10 or more" }],
         },
         {
           id: "pool-waiting",
           label: "Clients waiting in PgBouncer",
           unit: "count",
-          expr: `sum(cnpg_pgbouncer_pools_cl_waiting{${POOL}})`,
+          expr: `sum(cnpg_pgbouncer_pools_cl_waiting{${POOL}}) or ${ZERO_WHEN_UP}`,
           thresholds: [{ level: "warning", value: 1, label: "Clients are queued" }],
         },
       ],
@@ -430,6 +432,7 @@ const postgresqlDashboard: ServiceDashboard = {
         {
           id: "pool-servers",
           title: "PgBouncer server connections",
+          emptyMessage: "PgBouncer opens server connections once an application connects through a pooled endpoint.",
           kind: "area",
           unit: "count",
           queries: [
@@ -450,6 +453,7 @@ const postgresqlDashboard: ServiceDashboard = {
         {
           id: "pool-wait",
           title: "PgBouncer wait time",
+          emptyMessage: "PgBouncer reports wait times once an application connects through a pooled endpoint.",
           description: "Longest time a client of each pool has waited for a server connection.",
           kind: "line",
           unit: "seconds",
@@ -694,9 +698,9 @@ const postgresqlDashboard: ServiceDashboard = {
         },
         {
           id: "checkpoints",
-          label: "Checkpoints per hour",
+          label: "Checkpoints in the last hour",
           unit: "count",
-          expr: `3600 * sum(rate(cnpg_pg_stat_checkpointer_checkpoints_timed{${DB}}[$rate]) + rate(cnpg_pg_stat_checkpointer_checkpoints_req{${DB}}[$rate]))`,
+          expr: `sum(increase(cnpg_pg_stat_checkpointer_checkpoints_timed{${DB}}[1h]) + increase(cnpg_pg_stat_checkpointer_checkpoints_req{${DB}}[1h]))`,
         },
         {
           id: "temp-bytes",
@@ -747,19 +751,19 @@ const postgresqlDashboard: ServiceDashboard = {
         {
           id: "checkpoints",
           title: "Checkpoints",
-          description: "Checkpoints per hour, started by the timeout or requested by WAL volume.",
+          description: "Checkpoints in the hour before each time, started by the timeout or requested by WAL volume.",
           kind: "area",
           unit: "count",
           queries: [
             {
               id: "timed",
-              expr: `3600 * sum(rate(cnpg_pg_stat_checkpointer_checkpoints_timed{${DB}}[$rate]))`,
+              expr: `sum(increase(cnpg_pg_stat_checkpointer_checkpoints_timed{${DB}}[1h]))`,
               legend: "Timed",
               color: 1,
             },
             {
               id: "requested",
-              expr: `3600 * sum(rate(cnpg_pg_stat_checkpointer_checkpoints_req{${DB}}[$rate]))`,
+              expr: `sum(increase(cnpg_pg_stat_checkpointer_checkpoints_req{${DB}}[1h]))`,
               legend: "Requested",
               color: 2,
             },
@@ -768,19 +772,19 @@ const postgresqlDashboard: ServiceDashboard = {
         {
           id: "checkpoint-duration",
           title: "Checkpoint duration",
-          description: "Mean write and sync time of the checkpoints in each interval.",
+          description: "Mean write and sync time of the checkpoints in the hour before each time.",
           kind: "area",
           unit: "milliseconds",
           queries: [
             {
               id: "write",
-              expr: `sum(rate(cnpg_pg_stat_checkpointer_write_time{${DB}}[$rate])) / clamp_min(sum(rate(cnpg_pg_stat_checkpointer_checkpoints_timed{${DB}}[$rate]) + rate(cnpg_pg_stat_checkpointer_checkpoints_req{${DB}}[$rate])), 0.0001)`,
+              expr: `sum(increase(cnpg_pg_stat_checkpointer_write_time{${DB}}[1h])) / (sum(increase(cnpg_pg_stat_checkpointer_checkpoints_timed{${DB}}[1h]) + increase(cnpg_pg_stat_checkpointer_checkpoints_req{${DB}}[1h])) > 0)`,
               legend: "Write",
               color: 1,
             },
             {
               id: "sync",
-              expr: `sum(rate(cnpg_pg_stat_checkpointer_sync_time{${DB}}[$rate])) / clamp_min(sum(rate(cnpg_pg_stat_checkpointer_checkpoints_timed{${DB}}[$rate]) + rate(cnpg_pg_stat_checkpointer_checkpoints_req{${DB}}[$rate])), 0.0001)`,
+              expr: `sum(increase(cnpg_pg_stat_checkpointer_sync_time{${DB}}[1h])) / (sum(increase(cnpg_pg_stat_checkpointer_checkpoints_timed{${DB}}[1h]) + increase(cnpg_pg_stat_checkpointer_checkpoints_req{${DB}}[1h])) > 0)`,
               legend: "Sync",
               color: 2,
             },

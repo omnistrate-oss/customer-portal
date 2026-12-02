@@ -5,6 +5,7 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Stack } from "@mui/material";
 
 import { Tab, Tabs } from "src/components/Tab/Tab";
+import { getConsoleDashboard } from "src/constants/consoleMetrics/dashboards";
 import useResourceInstance from "src/hooks/useResourceInstance";
 import useServiceOfferingResourceSchema from "src/hooks/useServiceOfferingResourceSchema";
 import { consoleColors } from "src/themeConfig";
@@ -13,7 +14,6 @@ import { getConsoleInstanceRoute, getConsoleServiceRoute } from "src/utils/route
 import CopyButton from "components/Button/CopyButton";
 import LoadingSpinner from "components/LoadingSpinner/LoadingSpinner";
 import Backup from "components/ResourceInstance/Backup/Backup";
-import GrafanaMetrics, { type MetricsFeature } from "components/ResourceInstance/Metrics/GrafanaMetrics";
 import { Text } from "components/Typography/Typography";
 
 import ConsoleDeleteDialog from "../../../components/ConsoleDeleteDialog";
@@ -27,6 +27,7 @@ import OverviewTab from "../../../components/detail/OverviewTab";
 import SettingsTab from "../../../components/detail/SettingsTab";
 import SwitchoverAction from "../../../components/detail/SwitchoverAction";
 import ConsoleEmptyState from "../../../components/list/ConsoleEmptyState";
+import MetricsDashboard from "../../../components/metrics/MetricsDashboard";
 import { consoleTabSx } from "../../../components/ui/consoleTabStyles";
 import {
   ConsoleButton,
@@ -157,9 +158,7 @@ const ConsoleInstancePage = ({
     : isDeleting
       ? `This ${service.entity.singular} is already being deleted`
       : "";
-  const metricsFeature = (instance.productTierFeatures as Record<string, unknown> | undefined)?.METRICS as
-    | MetricsFeature
-    | undefined;
+  const metricsDashboard = getConsoleDashboard(service.slug);
   const backupPeriod = (details?.backupStatus as { backupPeriodInHours?: number } | undefined)?.backupPeriodInHours;
 
   return (
@@ -260,9 +259,16 @@ const ConsoleInstancePage = ({
         />
       )}
 
+      {/* Charts from the service's metrics dashboard registry (omnistrate/nebius-poc#72) */}
       {currentTab === "monitoring" &&
-        (details?.isMetricsEnabled && metricsFeature ? (
-          <GrafanaMetrics metricsFeature={metricsFeature} instanceStatus={details.status} />
+        (details?.isMetricsEnabled && metricsDashboard ? (
+          <MetricsDashboard
+            dashboard={metricsDashboard}
+            instanceId={instanceId}
+            status={instance.status}
+            createdAt={instance.created_at}
+            params={instanceParams}
+          />
         ) : (
           <TabPlaceholder
             title="Monitoring is not available yet"

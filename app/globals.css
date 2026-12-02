@@ -91,6 +91,35 @@ body,
     --console-surface-raised: #ffffff;
     --console-overlay-shadow: rgba(17, 28, 48, 0.12);
 
+    /*
+     * Metrics dashboard palettes (omnistrate/nebius-poc#72), validated with the dataviz palette
+     * checks against the console surfaces (#ffffff light, #1c1c1f dark). Categorical slots are
+     * assigned in this fixed order and never cycled. Sequential steps run from near zero to the
+     * maximum. Status colors are reserved for thresholds and always come with a text label.
+     */
+    --console-chart-1: #257de0;
+    --console-chart-2: #f47230;
+    --console-chart-3: #00b894;
+    --console-chart-4: #f2a600;
+    --console-chart-5: #ee7fac;
+    --console-chart-6: #008a17;
+    --console-chart-7: #6a4ce2;
+    --console-chart-8: #ec4647;
+    --console-chart-seq-1: #cce3fd;
+    --console-chart-seq-2: #9dc8f7;
+    --console-chart-seq-3: #6aabf1;
+    --console-chart-seq-4: #338ced;
+    --console-chart-seq-5: #2370cd;
+    --console-chart-seq-6: #1757ac;
+    --console-chart-seq-7: #0e3d7e;
+    --console-chart-good: #0aac23;
+    --console-chart-warning: #fbb315;
+    --console-chart-critical: #dc3c3d;
+    --console-chart-neutral: #666666;
+    --console-chart-grid: #e7e7e7;
+    --console-chart-axis: #c2c2c2;
+    --console-chart-event: #8a93a3;
+
     /* Default color of the shared Text component */
     --text-default: #101828;
   }
@@ -128,6 +157,29 @@ body,
     --console-neutral-bg: #2c2c32;
     --console-neutral-text: #c2c2cb;
     --console-overlay-shadow: rgba(0, 0, 0, 0.5);
+
+    --console-chart-1: #338ced;
+    --console-chart-2: #e76624;
+    --console-chart-3: #00a888;
+    --console-chart-4: #d28e05;
+    --console-chart-5: #e24d8b;
+    --console-chart-6: #0aac23;
+    --console-chart-7: #9887ef;
+    --console-chart-8: #eb6263;
+    --console-chart-seq-1: #0e3d7e;
+    --console-chart-seq-2: #1757ac;
+    --console-chart-seq-3: #2370cd;
+    --console-chart-seq-4: #338ced;
+    --console-chart-seq-5: #519ced;
+    --console-chart-seq-6: #84b9f3;
+    --console-chart-seq-7: #b6d5f8;
+    --console-chart-good: #0aac23;
+    --console-chart-warning: #fbb315;
+    --console-chart-critical: #dc3c3d;
+    --console-chart-neutral: #9c9c9c;
+    --console-chart-grid: #303035;
+    --console-chart-axis: #4a4a52;
+    --console-chart-event: #7c7c86;
 
     --text-default: #f2f2f5;
     --white: #1c1c1f;

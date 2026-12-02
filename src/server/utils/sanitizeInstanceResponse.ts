@@ -4,9 +4,11 @@
  * /api/action proxy runs every instance response through this sanitizer so that no browser
  * receives them. The console never reads those values.
  *
- * Only the two parameter maps are filtered; the monitoring credentials under
- * `productTierFeatures.METRICS` stay, because the Monitoring tab shows them to the customer to
- * sign in to the metrics dashboard.
+ * The monitoring credentials under `productTierFeatures.METRICS` stay in the default layout,
+ * whose Monitoring tab shows them to the customer to sign in to Grafana. The console layout
+ * draws its own charts through /api/console-metrics (omnistrate/nebius-poc#72), so with
+ * `stripMetricsCredentials` the METRICS feature keeps only `enabled`, and the Grafana endpoint,
+ * the dashboard links and both logins stay on the server.
  */
 
 const PARAMETER_MAPS = ["result_params", "launch_input_params"];
@@ -27,15 +29,28 @@ const stripParameterMap = (value: unknown): unknown => {
   );
 };
 
-const sanitizeValue = (value: unknown): unknown => {
-  if (Array.isArray(value)) return value.map(sanitizeValue);
+const stripMetricsFeature = (value: unknown): unknown => {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return value;
+  const metrics = (value as Record<string, unknown>).METRICS;
+  if (!metrics || typeof metrics !== "object" || Array.isArray(metrics)) return value;
+  return { ...(value as Record<string, unknown>), METRICS: { enabled: (metrics as { enabled?: unknown }).enabled } };
+};
+
+const sanitizeValue = (value: unknown, stripMetricsCredentials: boolean): unknown => {
+  if (Array.isArray(value)) return value.map((item) => sanitizeValue(item, stripMetricsCredentials));
   if (!value || typeof value !== "object") return value;
   const result: Record<string, unknown> = {};
   Object.entries(value as Record<string, unknown>).forEach(([key, entry]) => {
-    result[key] = PARAMETER_MAPS.includes(key) ? stripParameterMap(entry) : sanitizeValue(entry);
+    if (PARAMETER_MAPS.includes(key)) result[key] = stripParameterMap(entry);
+    else if (stripMetricsCredentials && key === "productTierFeatures") result[key] = stripMetricsFeature(entry);
+    else result[key] = sanitizeValue(entry, stripMetricsCredentials);
   });
   return result;
 };
 
-/** Returns a copy of an instance response without credential parameters */
-export const sanitizeInstancePayload = <T>(payload: T): T => sanitizeValue(payload) as T;
+/**
+ * Returns a copy of an instance response without credential parameters, and with
+ * `stripMetricsCredentials` also without the METRICS feature's Grafana endpoint and logins
+ */
+export const sanitizeInstancePayload = <T>(payload: T, options: { stripMetricsCredentials?: boolean } = {}): T =>
+  sanitizeValue(payload, !!options.stripMetricsCredentials) as T;

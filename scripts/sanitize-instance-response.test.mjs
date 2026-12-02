@@ -37,6 +37,13 @@ test("keeps the monitoring credentials that the Monitoring tab shows", () => {
   assert.equal(describe.productTierFeatures.METRICS.instanceOrgPassword, "shown-to-customer");
 });
 
+test("removes the monitoring credentials for the console layout", () => {
+  const describe = sanitizeInstancePayload(instance, { stripMetricsCredentials: true });
+  assert.deepEqual(describe.productTierFeatures.METRICS, { enabled: true });
+  const list = sanitizeInstancePayload({ resourceInstances: [instance] }, { stripMetricsCredentials: true });
+  assert.doesNotMatch(JSON.stringify(list), /shown-to-customer|DO-NOT-SHOW/);
+});
+
 test("removes the Kafka admin password and keeps the public CA certificate", () => {
   const kafka = {
     id: "instance-2",
