@@ -1,5 +1,6 @@
 import type { ServiceDashboard } from "../types";
 
+import kafkaDashboard from "./kafka";
 import postgresqlDashboard from "./postgresql";
 
 /**
@@ -9,6 +10,7 @@ import postgresqlDashboard from "./postgresql";
  */
 export const CONSOLE_DASHBOARDS: Record<string, ServiceDashboard> = {
   [postgresqlDashboard.slug]: postgresqlDashboard,
+  [kafkaDashboard.slug]: kafkaDashboard,
 };
 
 export const getConsoleDashboard = (slug: string | undefined): ServiceDashboard | undefined =>
