@@ -1,7 +1,9 @@
 import type { ServiceDashboard } from "../types";
 
 import cassandraDashboard from "./cassandra";
+import clickhouseDashboard from "./clickhouse";
 import kafkaDashboard from "./kafka";
+import mysqlDashboard from "./mysql";
 import postgresqlDashboard from "./postgresql";
 
 /**
@@ -13,6 +15,8 @@ export const CONSOLE_DASHBOARDS: Record<string, ServiceDashboard> = {
   [postgresqlDashboard.slug]: postgresqlDashboard,
   [kafkaDashboard.slug]: kafkaDashboard,
   [cassandraDashboard.slug]: cassandraDashboard,
+  [mysqlDashboard.slug]: mysqlDashboard,
+  [clickhouseDashboard.slug]: clickhouseDashboard,
 };
 
 export const getConsoleDashboard = (slug: string | undefined): ServiceDashboard | undefined =>
