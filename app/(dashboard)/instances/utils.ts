@@ -401,9 +401,7 @@ export const getInitialValues = (
   const selectedSubscription: Subscription | undefined = getValidSubscriptionForInstanceCreation(
     serviceOfferingsObj,
     subscriptions,
-    instances,
-    undefined,
-    undefined
+    instances
   );
 
   const serviceId =

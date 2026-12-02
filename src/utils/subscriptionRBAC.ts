@@ -1,8 +1,6 @@
 import type { Subscription } from "src/types/subscription";
 
-const subscriptionUserInviteRoleOptions = ["Admin", "Editor", "Reader"];
-
-export const getSubscriptionUserInviteRoleOptions = () => subscriptionUserInviteRoleOptions;
+export const subscriptionUserInviteRoleOptions = ["Admin", "Editor", "Reader"];
 
 export const toSubscriptionUserRoleType = (roleLabel: string) => roleLabel.toLowerCase();
 

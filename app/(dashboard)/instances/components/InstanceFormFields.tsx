@@ -184,8 +184,7 @@ export const getStandardInformationFields = (
           serviceOfferingsObj,
           subscriptions,
           instances,
-          serviceId,
-          undefined
+          serviceId
         );
 
         const servicePlanId = subscription?.productTierId || "";

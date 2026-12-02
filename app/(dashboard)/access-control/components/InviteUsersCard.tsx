@@ -16,8 +16,8 @@ import { colors } from "src/themeConfig";
 import { Subscription } from "src/types/subscription";
 import {
   getHighestPermissionSubscription,
-  getSubscriptionUserInviteRoleOptions,
   isManageableSubscriptionRole,
+  subscriptionUserInviteRoleOptions,
   toSubscriptionUserRoleType,
 } from "src/utils/subscriptionRBAC";
 import Button from "components/Button/Button";
@@ -29,7 +29,7 @@ import DataGridHeaderTitle from "components/Headers/DataGridHeaderTitle";
 import DeleteIcon from "components/Icons/Delete/Delete";
 import { Text } from "components/Typography/Typography";
 
-import { getInviteUsersValidationSchema } from "../utils";
+import { inviteUsersValidationSchema } from "../utils";
 
 const getNewEnvVariable = () => {
   return {
@@ -119,8 +119,6 @@ type InviteUsersFormValues = {
 const InviteUsersCard: React.FC<InviteUsersCardProps> = ({ refetchUsers, isFetchingUsers }) => {
   const snackbar = useSnackbar();
   const { subscriptions, isSubscriptionsPending } = useGlobalData();
-  const roleOptions = useMemo(() => getSubscriptionUserInviteRoleOptions(), []);
-  const validationSchema = useMemo(() => getInviteUsersValidationSchema(roleOptions), [roleOptions]);
   const serviceMenuItems = useMemo(() => getServiceMenuItems(subscriptions), [subscriptions]);
 
   const inviteUserMutation = $api.useMutation(
@@ -185,7 +183,7 @@ const InviteUsersCard: React.FC<InviteUsersCardProps> = ({ refetchUsers, isFetch
       }
       createUserInvitesMutation.mutate(valuesToBeSubmitted);
     },
-    validationSchema,
+    validationSchema: inviteUsersValidationSchema,
   });
 
   const { values, handleChange, handleBlur, setFieldValue } = formData;
@@ -353,7 +351,7 @@ const InviteUsersCard: React.FC<InviteUsersCardProps> = ({ refetchUsers, isFetch
                                 }}
                                 maxWidth="400px"
                               >
-                                {roleOptions.map((option) => (
+                                {subscriptionUserInviteRoleOptions.map((option) => (
                                   <MenuItem key={option} value={option}>
                                     {option}
                                   </MenuItem>

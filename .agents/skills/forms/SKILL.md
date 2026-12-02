@@ -18,7 +18,7 @@ Formik owns form state, Yup validates it, FormElementsv2 renders the fields and 
 
 - Use `useFormik` with a Yup `validationSchema`, always `[formik-requires-yup]`. Validation in the client is for the customer's benefit; the backend still validates.
 - Yup is version 0.32: `import * as yup from "yup";`.
-- Keep the schema next to the form, following the route's convention: `constants.tsx` (`CustomNetworkValidationSchema`), `utils.ts` (`getInviteUsersValidationSchema`), or a shared `Common.tsx`. Use a factory (`getPasswordValidationSchema(email)`) when the schema depends on props.
+- Keep the schema next to the form, following the route's convention: `constants.tsx` (`CustomNetworkValidationSchema`), `utils.ts` (`inviteUsersValidationSchema`), or a shared `Common.tsx`. Use a factory (`getPasswordValidationSchema(email)`) when the schema depends on props.
 - Reuse existing validators: `passwordRegex`, `passwordText` and `isPasswordSameAsEmail` from `src/utils/passwordRegex.js`.
 - Type the values: `useFormik<InviteUsersFormValues>(...)`. Derive field types from `src/types/<feature>.ts` with `Pick` (and `Required` when the form needs every field), not by retyping API shapes.
 - Edit forms that load their data asynchronously set `enableReinitialize: true` (both settings forms do) instead of copying query data into the form from an effect.
