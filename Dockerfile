@@ -47,18 +47,36 @@ FROM base AS runner
 ARG APP_VERSION="dev"
 ENV APP_VERSION=$APP_VERSION
 
-RUN adduser -S -u 1001 nextjs
+# Default console layout of the image. The master image leaves it empty, which
+# keeps the default portal layout. The Nebius console image is built with
+# --build-arg PORTAL_CONSOLE_LAYOUT_DEFAULT=nebius. The value is read at request
+# time, so a container can still override it with PORTAL_CONSOLE_LAYOUT.
+ARG PORTAL_CONSOLE_LAYOUT_DEFAULT=""
+ENV PORTAL_CONSOLE_LAYOUT=$PORTAL_CONSOLE_LAYOUT_DEFAULT
 
-COPY --from=prod-deps --chown=nextjs:nodejs /app/node_modules ./node_modules
-COPY --from=build     --chown=nextjs:nodejs /app/.next ./.next
-COPY --from=build     --chown=nextjs:nodejs /app/public ./public
-COPY --from=build     --chown=nextjs:nodejs /app/server.js ./server.js
-COPY --from=build     --chown=nextjs:nodejs /app/next.config.js ./next.config.js
-COPY --from=build     --chown=nextjs:nodejs /app/src/server ./src/server
-COPY --from=build     --chown=nextjs:nodejs /app/src/axios.js ./src/axios.js
-COPY --from=build     --chown=nextjs:nodejs /app/package.json ./package.json
+# Upgrade the Alpine packages to take OS security fixes newer than the pinned
+# base image, and remove npm, npx, corepack and yarn. The server runs with node
+# alone, and those tools carry their own vulnerable dependencies.
+RUN apk upgrade --no-cache \
+ && rm -rf /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/corepack /opt/yarn-v* \
+      /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack \
+      /usr/local/bin/yarn /usr/local/bin/yarnpkg /usr/local/bin/pnpm /usr/local/bin/pnpx \
+      /root/.cache
 
-USER nextjs
+# The image runs as the base image's non-root node user (UID 1000, GID 1000).
+# Omnistrate runs hosted portal containers with that UID and GID, so the files
+# and the runtime .next/cache stay writable for the user that actually runs.
+COPY --from=prod-deps --chown=1000:1000 /app/node_modules ./node_modules
+COPY --from=build     --chown=1000:1000 /app/.next ./.next
+COPY --from=build     --chown=1000:1000 /app/public ./public
+COPY --from=build     --chown=1000:1000 /app/server.js ./server.js
+COPY --from=build     --chown=1000:1000 /app/next.config.js ./next.config.js
+COPY --from=build     --chown=1000:1000 /app/src/server ./src/server
+COPY --from=build     --chown=1000:1000 /app/src/axios.js ./src/axios.js
+COPY --from=build     --chown=1000:1000 /app/package.json ./package.json
+
+# A numeric user lets Kubernetes enforce runAsNonRoot on this image.
+USER 1000:1000
 EXPOSE 8080
 
 CMD [ "node", "server.js" ]

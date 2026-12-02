@@ -6,6 +6,11 @@ README.md
 .next
 .git
 .env*.local
+# Any other local env file, so no credential reaches the build context or an image layer
+.env
+.env.*
+# Documentation, including the Nebius console image changelog
+docs
 .github
 .vscode
 fly.toml

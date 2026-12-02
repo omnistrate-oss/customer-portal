@@ -1,0 +1,202 @@
+# Builds the Nebius console image from the nebius-console-layout branch.
+# The image is set as the custom image of an Omnistrate customer portal; see
+# docs/nebius-console-image.md for its runtime configuration and setup steps.
+# This workflow pushes only to the customer-portal-nebius-console package and
+# does not touch the master image or its tags, which package.yml builds.
+name: Package Nebius console
+
+on:
+  push:
+    branches:
+      - nebius-console-layout
+    # A push that only records digests in the changelog builds no new image.
+    paths-ignore:
+      - docs/nebius-console-image-changelog.md
+  workflow_dispatch:
+
+env:
+  REGISTRY: ghcr.io
+  IMAGE_NAME: omnistrate-oss/customer-portal-nebius-console
+
+# Runs for consecutive pushes queue instead of cancelling each other, so the
+# nebius-console-latest tag always ends on the newest finished commit.
+concurrency:
+  group: package-nebius-console-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Build ${{ matrix.platform }}
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: true
+      matrix:
+        include:
+          - runner: ubicloud-standard-4
+            platform: linux/amd64
+            arch: amd64
+          - runner: ubicloud-standard-4-arm
+            platform: linux/arm64
+            arch: arm64
+    permissions:
+      contents: read
+      packages: write
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+
+      - name: Set up Docker Buildx
+        timeout-minutes: 5
+        uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f  # v3.12.0
+        with:
+          platforms: ${{ matrix.platform }}
+
+      - name: Extract Docker metadata
+        id: meta
+        uses: docker/metadata-action@c299e40c65443455700f0fdfc63efafe5b349051  # v5.10.0
+        with:
+          images: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}
+          labels: |
+            org.opencontainers.image.title=customer-portal-nebius-console
+            org.opencontainers.image.description=Omnistrate customer portal with the Nebius console layout
+
+      - name: Log into registry ${{ env.REGISTRY }}
+        timeout-minutes: 5
+        uses: docker/login-action@c94ce9fb468520275223c153574b00df6fe4bcc9  # v3.7.0
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      # The build arguments carry no secrets. The build context comes from a
+      # clean checkout, and .dockerignore keeps local .env files out of it.
+      - name: Build and push ${{ matrix.platform }} by digest
+        id: build
+        timeout-minutes: 30
+        uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8  # v6.19.2
+        with:
+          context: .
+          file: ./Dockerfile
+          platforms: ${{ matrix.platform }}
+          labels: ${{ steps.meta.outputs.labels }}
+          build-args: |
+            APP_VERSION=nebius-console-${{ github.sha }}
+            PORTAL_CONSOLE_LAYOUT_DEFAULT=nebius
+          cache-from: type=gha,scope=nebius-console-${{ matrix.arch }}
+          cache-to: type=gha,mode=max,scope=nebius-console-${{ matrix.arch }}
+          provenance: false
+          outputs: type=image,name=${{ env.REGISTRY }}/${{ env.IMAGE_NAME }},push-by-digest=true,name-canonical=true,push=true
+
+      - name: Export digest
+        env:
+          DIGEST: ${{ steps.build.outputs.digest }}
+        run: |
+          mkdir -p /tmp/digests
+          touch "/tmp/digests/${DIGEST#sha256:}"
+
+      - name: Upload digest
+        uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5.0.0
+        with:
+          name: nebius-console-digest-${{ matrix.arch }}
+          path: /tmp/digests/*
+          if-no-files-found: error
+          retention-days: 1
+
+  publish:
+    name: Publish multi-arch image
+    runs-on: ubuntu-latest
+    needs:
+      - build
+    permissions:
+      contents: read
+      packages: write
+    outputs:
+      digest: ${{ steps.inspect.outputs.digest }}
+
+    steps:
+      - name: Download digests
+        uses: actions/download-artifact@018cc2cf5baa6db3ef3c5f8a56943fffe632ef53 # v6.0.0
+        with:
+          pattern: nebius-console-digest-*
+          merge-multiple: true
+          path: /tmp/digests
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f  # v3.12.0
+
+      - name: Log into registry ${{ env.REGISTRY }}
+        uses: docker/login-action@c94ce9fb468520275223c153574b00df6fe4bcc9  # v3.7.0
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Create the manifest list with the commit and latest tags
+        working-directory: /tmp/digests
+        run: |
+          image="${REGISTRY}/${IMAGE_NAME}"
+          docker buildx imagetools create \
+            -t "${image}:${GITHUB_SHA}" \
+            -t "${image}:nebius-console-latest" \
+            $(printf "${image}@sha256:%s " *)
+
+      - name: Inspect the image and write the summary
+        id: inspect
+        run: |
+          image="${REGISTRY}/${IMAGE_NAME}"
+          digest="$(docker buildx imagetools inspect "${image}:${GITHUB_SHA}" --format '{{json .Manifest}}' | jq -r .digest)"
+          if [[ ! "$digest" =~ ^sha256:[a-f0-9]{64}$ ]]; then
+            echo "No digest found for ${image}:${GITHUB_SHA}" >&2
+            exit 1
+          fi
+          echo "digest=${digest}" >> "$GITHUB_OUTPUT"
+          {
+            echo "## Nebius console image"
+            echo
+            echo "| Field | Value |"
+            echo "| --- | --- |"
+            echo "| Commit | \`${GITHUB_SHA}\` |"
+            echo "| Image | \`${image}\` |"
+            echo "| Tags | \`${GITHUB_SHA}\`, \`nebius-console-latest\` |"
+            echo "| Digest | \`${digest}\` |"
+            echo "| Pinned reference | \`${image}:${GITHUB_SHA}@${digest}\` |"
+            echo
+            echo "### Platforms"
+            echo
+            echo '```'
+            docker buildx imagetools inspect "${image}@${digest}"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  scan:
+    name: Scan the image
+    runs-on: ubuntu-latest
+    needs:
+      - publish
+    permissions:
+      contents: read
+      packages: read
+
+    steps:
+      # Trivy runs from its release image, pinned by digest. The scan fails the
+      # job on critical findings that have a fix; the table of high and critical
+      # findings goes to the workflow summary.
+      - name: Run Trivy
+        env:
+          TRIVY_IMAGE: ghcr.io/aquasecurity/trivy:0.76.2@sha256:8f6bb947dbc528902e11f2f5be52f7b519f6a39d5d148f41166f2040499768fb
+          TARGET: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}@${{ needs.publish.outputs.digest }}
+          TRIVY_USERNAME: ${{ github.actor }}
+          TRIVY_PASSWORD: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          trivy() {
+            docker run --rm -e TRIVY_USERNAME -e TRIVY_PASSWORD -v trivy-cache:/root/.cache "$TRIVY_IMAGE" "$@"
+          }
+          {
+            echo "## Trivy scan of ${TARGET}"
+            echo
+            echo '```'
+            trivy image --quiet --scanners vuln,secret --severity HIGH,CRITICAL --platform linux/amd64 "$TARGET"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          trivy image --quiet --scanners vuln --severity CRITICAL --ignore-unfixed --exit-code 1 --platform linux/amd64 "$TARGET"
