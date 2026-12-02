@@ -28,7 +28,7 @@ import {
   useMetricsQuery,
 } from "./dashboardState";
 import { withWriterChanges } from "./events";
-import { formatTime } from "./format";
+import { formatTime, TimeZoneMode, zoneLabel } from "./format";
 import MetricsSection from "./MetricsSection";
 import { buildMembers } from "./model";
 
@@ -39,6 +39,27 @@ const REFRESH_OPTIONS = [
   { value: 60000, label: "Every minute" },
   { value: 300000, label: "Every 5 minutes" },
 ];
+
+const TIME_ZONE_STORAGE_KEY = "console-metrics-time-zone";
+
+// The time zone choice is a per-viewer convenience, so it lives in local storage
+const readTimeZone = (): TimeZoneMode => {
+  try {
+    return typeof window !== "undefined" && window.localStorage.getItem(TIME_ZONE_STORAGE_KEY) === "utc"
+      ? "utc"
+      : "local";
+  } catch {
+    return "local";
+  }
+};
+
+const saveTimeZone = (zone: TimeZoneMode) => {
+  try {
+    window.localStorage.setItem(TIME_ZONE_STORAGE_KEY, zone);
+  } catch {
+    // Without storage the choice lasts until the page reloads.
+  }
+};
 
 const MAX_CUSTOM_RANGE_SECONDS = 8 * 24 * 3600;
 const INPUT_FORMAT = "YYYY-MM-DDTHH:mm";
@@ -69,7 +90,9 @@ const Toolbar: FC<{
   onRefresh: () => void;
   allOpen: boolean;
   onToggleAll: () => void;
-}> = ({ range, setRange, refreshMs, setRefreshMs, onRefresh, allOpen, onToggleAll }) => {
+  timeZone: TimeZoneMode;
+  setTimeZone: (zone: TimeZoneMode) => void;
+}> = ({ range, setRange, refreshMs, setRefreshMs, onRefresh, allOpen, onToggleAll, timeZone, setTimeZone }) => {
   const [customOpen, setCustomOpen] = useState(range.kind === "custom");
   const initial = getWindow(range);
   const [from, setFrom] = useState(dayjs.unix(initial.start).format(INPUT_FORMAT));
@@ -139,6 +162,22 @@ const Toolbar: FC<{
                 {option.label}
               </MenuItem>
             ))}
+          </Select>
+        </Stack>
+        <Stack direction="row" alignItems="center" gap="8px">
+          <Text size="xsmall" weight="medium" color={consoleColors.textSecondary}>
+            Time zone
+          </Text>
+          <Select
+            size="small"
+            fullWidth={false}
+            value={timeZone}
+            onChange={(event) => setTimeZone(event.target.value === "utc" ? "utc" : "local")}
+            inputProps={{ "aria-label": "Time zone" }}
+            sx={[consoleSelectSx, { minWidth: 170, marginTop: 0 }]}
+          >
+            <MenuItem value="local">{`Browser (${zoneLabel("local")})`}</MenuItem>
+            <MenuItem value="utc">UTC</MenuItem>
           </Select>
         </Stack>
         <ConsoleButton tone="secondary" onClick={onRefresh}>
@@ -225,7 +264,7 @@ const DashboardData: FC<{ base: DashboardContextValue; children: ReactNode }> = 
       {children}
       {window.start < retentionStart && (
         <Text size="xsmall" weight="regular" color={consoleColors.textSecondary} sx={{ mt: "12px" }}>
-          {`Metrics are kept for 24 hours, so the charts are empty before ${formatTime(Math.max(retentionStart, createdAt || 0), true)}.`}
+          {`Metrics are kept for 24 hours, so the charts are empty before ${formatTime(Math.max(retentionStart, createdAt || 0), true, base.timeZone)}.`}
         </Text>
       )}
     </DashboardContext.Provider>
@@ -237,6 +276,7 @@ const DashboardBody: FC<BodyProps> = ({ dashboard, instanceId, status, createdAt
   const [range, setRange] = useState<TimeRange>({ kind: "preset", preset: "1h" });
   const [refreshMs, setRefreshMs] = useState(30000);
   const [hover] = useState(createHoverStore);
+  const [timeZone, setTimeZone] = useState<TimeZoneMode>(readTimeZone);
   const sections = dashboard.sections.filter((section) => isShownInMode(section, mode));
   const [openSections, setOpenSections] = useState<Set<string>>(
     () => new Set(sections.filter((section) => !section.collapsed).map((section) => section.id))
@@ -252,6 +292,7 @@ const DashboardBody: FC<BodyProps> = ({ dashboard, instanceId, status, createdAt
     range,
     refreshMs,
     hover,
+    timeZone,
     members: [],
     events: [],
   };
@@ -267,6 +308,11 @@ const DashboardBody: FC<BodyProps> = ({ dashboard, instanceId, status, createdAt
           onRefresh={() => {
             queryClient.invalidateQueries({ queryKey: ["console-metrics", instanceId] });
             queryClient.invalidateQueries({ queryKey: ["console-metric-events", instanceId] });
+          }}
+          timeZone={timeZone}
+          setTimeZone={(zone) => {
+            saveTimeZone(zone);
+            setTimeZone(zone);
           }}
           allOpen={allOpen}
           onToggleAll={() => setOpenSections(allOpen ? new Set() : new Set(sections.map((section) => section.id)))}

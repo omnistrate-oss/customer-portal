@@ -7,9 +7,9 @@ import type { MetricChart, MetricEvent, MetricUnit } from "src/constants/console
 import { consoleColors } from "src/themeConfig";
 import { Text } from "components/Typography/Typography";
 
-import { HoverStore, useElementWidth, useHoverSource, useHoverTime } from "./dashboardState";
+import { HoverStore, useDashboard, useElementWidth, useHoverSource, useHoverTime } from "./dashboardState";
 import { EVENT_KIND_LABELS, isMinorEvent } from "./events";
-import { formatTick, formatTime, formatTimeTick, formatValue, timeTicks, unitTicks } from "./format";
+import { formatTick, formatTime, formatTimeTick, formatValue, timeTicks, TimeZoneMode, unitTicks } from "./format";
 import { CHART_AXIS, CHART_EVENT, CHART_GRID, ChartData, DisplaySeries, statusColor, thresholdValue } from "./model";
 
 export const MARGIN = { top: 12, right: 16, bottom: 24, left: 60 };
@@ -74,18 +74,19 @@ const bandPath = (lower: number[], upper: number[], present: boolean[], timestam
 };
 
 /** Event markers: a hairline across the plot and a small flag at the top; backups only get a tick */
-export const EventMarkers: FC<{ events: MetricEvent[]; x: (time: number) => number; height: number }> = ({
-  events,
-  x,
-  height,
-}) => (
+export const EventMarkers: FC<{
+  events: MetricEvent[];
+  x: (time: number) => number;
+  height: number;
+  zone: TimeZoneMode;
+}> = ({ events, x, height, zone }) => (
   <g aria-hidden>
     {events.map((event) => {
       const position = x(event.time);
       const minor = isMinorEvent(event);
       return (
         <g key={`${event.kind}-${event.time}`}>
-          <title>{`${EVENT_KIND_LABELS[event.kind]}: ${event.label}, ${formatTime(event.time, true)}`}</title>
+          <title>{`${EVENT_KIND_LABELS[event.kind]}: ${event.label}, ${formatTime(event.time, true, zone)}`}</title>
           {!minor && (
             <line
               x1={position}
@@ -121,14 +122,15 @@ export const EventMarkers: FC<{ events: MetricEvent[]; x: (time: number) => numb
 );
 
 /** The time axis along the bottom of a plot */
-export const TimeAxis: FC<{ start: number; end: number; plotWidth: number; plotHeight: number }> = ({
-  start,
-  end,
-  plotWidth,
-  plotHeight,
-}) => {
+export const TimeAxis: FC<{
+  start: number;
+  end: number;
+  plotWidth: number;
+  plotHeight: number;
+  zone: TimeZoneMode;
+}> = ({ start, end, plotWidth, plotHeight, zone }) => {
   const x = makeXScale(start, end, plotWidth);
-  const { ticks, withDate } = timeTicks(start, end, plotWidth);
+  const { ticks, withDate } = timeTicks(start, end, plotWidth, zone);
   const y = MARGIN.top + plotHeight;
   return (
     <g>
@@ -143,7 +145,7 @@ export const TimeAxis: FC<{ start: number; end: number; plotWidth: number; plotH
           fill={consoleColors.textSecondary}
           style={{ fontVariantNumeric: "tabular-nums" }}
         >
-          {formatTimeTick(tick, withDate, end - start)}
+          {formatTimeTick(tick, withDate, end - start, zone)}
         </text>
       ))}
     </g>
@@ -159,6 +161,28 @@ type PlotProps = {
   width: number;
   height: number;
   events: MetricEvent[];
+  zone: TimeZoneMode;
+};
+
+const LABEL_GAP = 13;
+// Two labels closer than this would touch, or sit on the next threshold's line
+const LABEL_MIN_SPACING = 20;
+
+/**
+ * Places threshold labels below their lines, top to bottom. A label that would overlap the one
+ * above joins it on one line instead, so close thresholds on a tall axis stay readable.
+ */
+const placeThresholdLabels = (labels: { lineY: number; text: string }[], bottom: number) => {
+  const placed: { y: number; text: string }[] = [];
+  [...labels]
+    .sort((a, b) => a.lineY - b.lineY)
+    .forEach((label) => {
+      const y = Math.min(label.lineY + LABEL_GAP, bottom - 2);
+      const previous = placed[placed.length - 1];
+      if (previous && y - previous.y < LABEL_MIN_SPACING) previous.text = `${previous.text} · ${label.text}`;
+      else placed.push({ y, text: label.text });
+    });
+  return placed;
 };
 
 const getDomain = (chart: MetricChart, data: ChartData, visible: DisplaySeries[]) => {
@@ -191,7 +215,7 @@ const getDomain = (chart: MetricChart, data: ChartData, visible: DisplaySeries[]
 };
 
 /** The static layers of a time series chart. It renders again only when its data or size changes. */
-const Plot: FC<PlotProps> = memo(({ chart, data, visible, start, end, width, height, events }) => {
+const Plot: FC<PlotProps> = memo(({ chart, data, visible, start, end, width, height, events, zone }) => {
   const plotWidth = Math.max(width - MARGIN.left - MARGIN.right, 10);
   const plotHeight = Math.max(height - MARGIN.top - MARGIN.bottom, 10);
   const domain = getDomain(chart, data, visible);
@@ -225,6 +249,13 @@ const Plot: FC<PlotProps> = memo(({ chart, data, visible, start, end, width, hei
       (item): item is { threshold: typeof item.threshold; value: number } =>
         item.value !== undefined && item.value >= domain.min && item.value <= domain.max
     );
+  const thresholdLabels = placeThresholdLabels(
+    thresholds.map(({ threshold, value }) => ({
+      lineY: scales.y(value),
+      text: `${threshold.level === "critical" ? "Critical" : "Warning"}: ${threshold.label}`,
+    })),
+    MARGIN.top + plotHeight
+  );
 
   return (
     <svg width={width} height={height} role="img" aria-label={chart.title} style={{ display: "block" }}>
@@ -250,7 +281,7 @@ const Plot: FC<PlotProps> = memo(({ chart, data, visible, start, end, width, hei
           </text>
         </g>
       ))}
-      <TimeAxis start={start} end={end} plotWidth={plotWidth} plotHeight={plotHeight} />
+      <TimeAxis start={start} end={end} plotWidth={plotWidth} plotHeight={plotHeight} zone={zone} />
 
       {bands.map(({ series, lower, upper, present }) => (
         <path
@@ -312,26 +343,23 @@ const Plot: FC<PlotProps> = memo(({ chart, data, visible, start, end, width, hei
         </g>
       )}
       {thresholds.map(({ threshold, value }) => (
-        <g key={`${threshold.level}-${threshold.label}`}>
-          <line
-            x1={MARGIN.left}
-            x2={MARGIN.left + plotWidth}
-            y1={scales.y(value)}
-            y2={scales.y(value)}
-            stroke={statusColor(threshold.level)}
-            strokeWidth={1.5}
-            strokeDasharray="6 4"
-          />
-          {/* Below the line, so that it never collides with the limit label above it */}
-          <text
-            x={MARGIN.left + 4}
-            y={scales.y(value) + 13}
-            fontSize={11}
-            fill={consoleColors.textSecondary}
-          >{`${threshold.level === "critical" ? "Critical" : "Warning"}: ${threshold.label}`}</text>
-        </g>
+        <line
+          key={`${threshold.level}-${threshold.label}`}
+          x1={MARGIN.left}
+          x2={MARGIN.left + plotWidth}
+          y1={scales.y(value)}
+          y2={scales.y(value)}
+          stroke={statusColor(threshold.level)}
+          strokeWidth={1.5}
+          strokeDasharray="6 4"
+        />
       ))}
-      <EventMarkers events={events} x={scales.x} height={plotHeight} />
+      {thresholdLabels.map((label) => (
+        <text key={label.text} x={MARGIN.left + 4} y={label.y} fontSize={11} fill={consoleColors.textSecondary}>
+          {label.text}
+        </text>
+      ))}
+      <EventMarkers events={events} x={scales.x} height={plotHeight} zone={zone} />
     </svg>
   );
 });
@@ -406,7 +434,8 @@ const Crosshair: FC<{
   unit: MetricUnit;
   stacked: boolean;
   events: MetricEvent[];
-}> = ({ chartKey, hover, data, visible, start, end, width, height, unit, events }) => {
+  zone: TimeZoneMode;
+}> = ({ chartKey, hover, data, visible, start, end, width, height, unit, events, zone }) => {
   const time = useHoverTime(hover);
   const source = useHoverSource(hover);
   if (time === null || time < start || time > end || !data.timestamps.length) return null;
@@ -445,7 +474,7 @@ const Crosshair: FC<{
         <TooltipBox
           left={x}
           containerWidth={width}
-          title={formatTime(data.timestamps[index], end - start > 86400)}
+          title={formatTime(data.timestamps[index], end - start > 86400, zone)}
           rows={rows.length ? rows : [{ key: "none", value: "No data", label: "" }]}
           notes={notes}
         />
@@ -478,6 +507,7 @@ const TimeSeriesChart: FC<TimeSeriesChartProps> = ({
   events,
   hover,
 }) => {
+  const { timeZone } = useDashboard();
   const ref = useRef<HTMLDivElement>(null);
   const width = useElementWidth(ref);
   const visible = useMemo(() => data.series.filter((series) => !hidden.has(series.key)), [data, hidden]);
@@ -526,6 +556,7 @@ const TimeSeriesChart: FC<TimeSeriesChartProps> = ({
             width={width}
             height={height}
             events={events}
+            zone={timeZone}
           />
           <Crosshair
             chartKey={chartKey}
@@ -539,6 +570,7 @@ const TimeSeriesChart: FC<TimeSeriesChartProps> = ({
             unit={chart.unit}
             stacked={chart.kind === "area"}
             events={events}
+            zone={timeZone}
           />
         </>
       )}

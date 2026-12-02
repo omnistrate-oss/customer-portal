@@ -6,6 +6,7 @@ import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { getConsoleMetrics } from "src/api/consoleMetrics";
 import type { ConsoleMetricsResponse, MetricEvent, ServiceDashboard } from "src/constants/consoleMetrics/types";
 
+import type { TimeZoneMode } from "./format";
 import type { MemberInfo } from "./model";
 
 export type RangePreset = "15m" | "1h" | "6h" | "24h" | "7d";
@@ -75,6 +76,7 @@ export type DashboardContextValue = {
   members: MemberInfo[];
   events: MetricEvent[];
   hover: HoverStore;
+  timeZone: TimeZoneMode;
 };
 
 export const DashboardContext = createContext<DashboardContextValue | null>(null);

@@ -7,7 +7,7 @@ import type { MetricChart, MetricEvent } from "src/constants/consoleMetrics/type
 import { consoleColors } from "src/themeConfig";
 import { Text } from "components/Typography/Typography";
 
-import { HoverStore, useElementWidth, useHoverSource, useHoverTime } from "./dashboardState";
+import { HoverStore, useDashboard, useElementWidth, useHoverSource, useHoverTime } from "./dashboardState";
 import { formatTime, formatValue } from "./format";
 import { ChartData, SEQUENTIAL_STEPS, sequentialColor } from "./model";
 import { EventMarkers, makeXScale, MARGIN, nearestIndex, TimeAxis, TooltipBox } from "./TimeSeriesChart";
@@ -56,6 +56,7 @@ const HeatmapChart: FC<{
   events: MetricEvent[];
   hover: HoverStore;
 }> = ({ chartKey, chart, data, start, end, events, hover }) => {
+  const { timeZone } = useDashboard();
   const ref = useRef<HTMLDivElement>(null);
   const width = useElementWidth(ref);
   const time = useHoverTime(hover);
@@ -134,8 +135,8 @@ const HeatmapChart: FC<{
               </g>
             ))}
             <g transform={`translate(${shift},0)`}>
-              <TimeAxis start={start} end={end} plotWidth={plotWidth} plotHeight={plotHeight} />
-              <EventMarkers events={events} x={x} height={plotHeight} />
+              <TimeAxis start={start} end={end} plotWidth={plotWidth} plotHeight={plotHeight} zone={timeZone} />
+              <EventMarkers events={events} x={x} height={plotHeight} zone={timeZone} />
             </g>
             {crosshairX !== null && time !== null && time >= start && time <= end && (
               <line
@@ -153,7 +154,7 @@ const HeatmapChart: FC<{
           <TooltipBox
             left={crosshairX}
             containerWidth={width}
-            title={formatTime(data.timestamps[hoveredIndex], end - start > 86400)}
+            title={formatTime(data.timestamps[hoveredIndex], end - start > 86400, timeZone)}
             rows={[
               {
                 key: hoveredRow.key,

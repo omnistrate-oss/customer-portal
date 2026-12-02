@@ -91,6 +91,7 @@ const Legend: FC<{
 
 /** The table view of a chart: every series' value at each time, newest first */
 const ChartTable: FC<{ chart: MetricChart; data: ChartData }> = ({ chart, data }) => {
+  const { timeZone } = useDashboard();
   const series = data.series.slice(0, 6);
   const rows = data.timestamps
     .map((time, index) => ({ time, index }))
@@ -107,7 +108,7 @@ const ChartTable: FC<{ chart: MetricChart; data: ChartData }> = ({ chart, data }
         {
           header: "Time",
           width: "180px",
-          render: (row) => <CellValue secondary>{formatTime(row.time, true)}</CellValue>,
+          render: (row) => <CellValue secondary>{formatTime(row.time, true, timeZone)}</CellValue>,
         },
         ...series.map((item) => ({
           header: item.label,

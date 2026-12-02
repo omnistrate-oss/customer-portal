@@ -1,6 +1,29 @@
 import dayjs from "dayjs";
+import utc from "dayjs/plugin/utc";
 
 import type { MetricUnit } from "src/constants/consoleMetrics/types";
+
+dayjs.extend(utc);
+
+/** Times show in the browser's time zone or in UTC, as the viewer chooses on the dashboard */
+export type TimeZoneMode = "local" | "utc";
+
+const at = (unixSeconds: number, zone: TimeZoneMode) =>
+  zone === "utc" ? dayjs.unix(unixSeconds).utc() : dayjs.unix(unixSeconds);
+
+/** "UTC", or the browser zone's short name and offset, such as "PST, UTC-08:00" */
+export const zoneLabel = (zone: TimeZoneMode): string => {
+  if (zone === "utc") return "UTC";
+  const offset = `UTC${dayjs().format("Z")}`;
+  try {
+    const name = new Intl.DateTimeFormat(undefined, { timeZoneName: "short" })
+      .formatToParts(new Date())
+      .find((part) => part.type === "timeZoneName")?.value;
+    return name && name !== offset ? `${name}, ${offset}` : offset;
+  } catch {
+    return offset;
+  }
+};
 
 const trim = (value: number, digits = 3): string => {
   if (value === 0) return "0";
@@ -72,8 +95,8 @@ export const formatTick = (value: number, unit: MetricUnit): string => {
   return formatValue(value, unit);
 };
 
-export const formatTime = (unixSeconds: number, withDate: boolean): string =>
-  dayjs.unix(unixSeconds).format(withDate ? "MMM D, HH:mm:ss" : "HH:mm:ss");
+export const formatTime = (unixSeconds: number, withDate: boolean, zone: TimeZoneMode): string =>
+  `${at(unixSeconds, zone).format(withDate ? "MMM D, HH:mm:ss" : "HH:mm:ss")}${zone === "utc" ? " UTC" : ""}`;
 
 /** Round tick values from 0 or min up to a round value at or above max */
 export const niceTicks = (min: number, max: number, count = 4): number[] => {
@@ -105,18 +128,29 @@ export const unitTicks = (min: number, max: number, unit: MetricUnit, count = 4)
 const TIME_STEPS = [15, 30, 60, 120, 300, 600, 900, 1800, 3600, 7200, 10800, 21600, 43200, 86400, 172800];
 
 /** Time ticks at round intervals, roughly one per 110 px */
-export const timeTicks = (start: number, end: number, width: number): { ticks: number[]; withDate: boolean } => {
+export const timeTicks = (
+  start: number,
+  end: number,
+  width: number,
+  zone: TimeZoneMode
+): { ticks: number[]; withDate: boolean } => {
   const wanted = Math.max(2, Math.floor(width / 110));
   const interval = TIME_STEPS.find((step) => (end - start) / step <= wanted) || TIME_STEPS[TIME_STEPS.length - 1];
-  const offset = new Date().getTimezoneOffset() * 60;
+  // Ticks fall on round times of the chosen zone
+  const offset = zone === "utc" ? 0 : new Date().getTimezoneOffset() * 60;
   const first = Math.ceil((start - offset) / interval) * interval + offset;
   const ticks: number[] = [];
   for (let tick = first; tick <= end; tick += interval) ticks.push(tick);
   return { ticks, withDate: interval >= 86400 };
 };
 
-export const formatTimeTick = (unixSeconds: number, withDate: boolean, rangeSeconds: number): string => {
-  const time = dayjs.unix(unixSeconds);
+export const formatTimeTick = (
+  unixSeconds: number,
+  withDate: boolean,
+  rangeSeconds: number,
+  zone: TimeZoneMode
+): string => {
+  const time = at(unixSeconds, zone);
   if (withDate) return time.format("MMM D");
   if (rangeSeconds > 86400 && time.hour() === 0 && time.minute() === 0) return time.format("MMM D");
   return time.format("HH:mm");
