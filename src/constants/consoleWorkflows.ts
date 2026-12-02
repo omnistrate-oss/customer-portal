@@ -20,6 +20,8 @@ export const CONSOLE_WORKFLOW_VERBS = {
   // ClickHouse plan (omnistrate/nebius-poc#43): databases, tables and read-only queries
   listTables: "LISTTABLES",
   runQuery: "RUNQUERY",
+  createDatabase: "CREATEDATABASE",
+  dropDatabase: "DROPDATABASE",
   // Cassandra plan (omnistrate/nebius-poc#35): keyspaces and Reaper repairs
   listKeyspaces: "LISTKEYSPACES",
   createKeyspace: "CREATEKEYSPACE",

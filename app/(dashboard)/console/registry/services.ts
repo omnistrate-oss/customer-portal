@@ -866,6 +866,8 @@ const clickhouse: ConsoleServiceDefinition = {
       describeMembers: CONSOLE_WORKFLOW_VERBS.describeMembers,
       listTables: CONSOLE_WORKFLOW_VERBS.listTables,
       runQuery: CONSOLE_WORKFLOW_VERBS.runQuery,
+      createDatabase: CONSOLE_WORKFLOW_VERBS.createDatabase,
+      dropDatabase: CONSOLE_WORKFLOW_VERBS.dropDatabase,
     },
     connection: {
       defaultPort: 8443,

@@ -2,7 +2,8 @@ import { WorkflowRun } from "./workflowRuns";
 
 /**
  * Databases, tables and query results of a ClickHouse instance as the ClickHouse plan's custom
- * workflows return them (omnistrate/nebius-poc#43). Every workflow returns a JSON document in
+ * workflows return them (omnistrate/nebius-poc#43). The createDatabase and dropDatabase workflows
+ * return { database, engine, replicas } and { dropped }. Every workflow returns a JSON document in
  * its `result` output, and a result holds at most about 4 KB, so lists and query results can
  * carry `truncated: true`.
  */
@@ -64,6 +65,18 @@ export const getListedTables = (run: WorkflowRun | undefined): ClickHouseTable[]
     .filter((table) => !!table.database && !!table.name);
 
 export const isTruncated = (run: WorkflowRun | undefined) => run?.result?.truncated === true;
+
+/** Database names that the createDatabase and dropDatabase workflows reject */
+export const RESERVED_DATABASE_NAMES = ["default", "system", "information_schema", "INFORMATION_SCHEMA"];
+
+/** Reads the result of a successful createDatabase run, which names the database and its engine */
+export const getCreatedDatabase = (run: WorkflowRun): ClickHouseDatabase | undefined => {
+  const name = text(run.result?.database);
+  return name ? { name, engine: text(run.result?.engine) } : undefined;
+};
+
+/** Reads the name of the database that a successful dropDatabase run dropped */
+export const getDroppedDatabase = (run: WorkflowRun) => text(run.result?.dropped) || undefined;
 
 /** Reads the result of a successful runQuery run; undefined when the result has neither shape */
 export const getQueryResult = (run: WorkflowRun | undefined): ClickHouseQueryResult | undefined => {
