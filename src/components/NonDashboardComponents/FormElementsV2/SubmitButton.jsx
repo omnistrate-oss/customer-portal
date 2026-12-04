@@ -4,7 +4,7 @@ import { Button } from "@mui/material";
 import LoadingSpinnerSmall from "src/components/CircularProgress/CircularProgress";
 
 const SubmitButton = styled(({ children, loading, ...restProps }) => (
-  <Button {...restProps}>
+  <Button data-auth-submit {...restProps}>
     {children}
     {loading && <LoadingSpinnerSmall sx={{ color: "#FFF" }} />}
   </Button>

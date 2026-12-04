@@ -49,10 +49,11 @@ const EmailStep: FC<EmailStepProps> = (props) => {
 
   return (
     <>
-      <DisplayHeading sx={{ fontSize: "26px !important" }} mt="48px">
-        Enter your email to log in
-      </DisplayHeading>
-      <Stack gap="30px" mt="24px">
+      <DisplayHeading>Welcome to Nebius</DisplayHeading>
+      <Typography mt="12px" fontSize="15px" lineHeight="22px" color="rgb(17, 28, 48)">
+        Sign in to create and manage PostgreSQL, MySQL, ClickHouse, Kafka and Cassandra clusters.
+      </Typography>
+      <Stack gap="30px" mt="32px">
         <FieldContainer>
           <FieldLabel required>Email</FieldLabel>
           <TextField
@@ -61,7 +62,7 @@ const EmailStep: FC<EmailStepProps> = (props) => {
             }}
             name="email"
             id="email"
-            placeholder="Enter your registered email"
+            placeholder="name@company.com"
             value={formData.values.email}
             onChange={formData.handleChange}
             onBlur={formData.handleBlur}
@@ -95,8 +96,8 @@ const EmailStep: FC<EmailStepProps> = (props) => {
             onChange={(e) => setShouldRememberLoginDetails(e.target.checked)}
           />
 
-          <Typography fontWeight="500" fontSize="14px" lineHeight="20px" color="#414651" textAlign="center">
-            {"Remember Me"}
+          <Typography fontWeight="500" fontSize="14px" lineHeight="20px" color="rgb(17, 28, 48)" textAlign="center">
+            {"Remember me"}
           </Typography>
         </div>
         <SubmitButton
@@ -105,7 +106,7 @@ const EmailStep: FC<EmailStepProps> = (props) => {
           onClick={handleNextClick}
           loading={false}
         >
-          Next
+          Continue
         </SubmitButton>
       </Stack>
     </>

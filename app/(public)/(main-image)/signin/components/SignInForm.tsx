@@ -3,6 +3,7 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useRouter } from "next-nprogress-bar";
 import { Stack } from "@mui/material";
+import { useTheme } from "@mui/material/styles";
 import { useMutation } from "@tanstack/react-query";
 import { useFormik } from "formik";
 import Cookies from "js-cookie";
@@ -12,7 +13,6 @@ import { customerUserSignin } from "src/api/customer-user";
 import { Text } from "src/components/Typography/Typography";
 import useEnvironmentType from "src/hooks/useEnvironmentType";
 import useSnackbar from "src/hooks/useSnackbar";
-import { useProviderOrgDetails } from "src/providers/ProviderOrgDetailsProvider";
 import { IdentityProvider } from "src/types/identityProvider";
 import checkRouteValidity from "src/utils/route/checkRouteValidity";
 import { getInstancesRoute } from "src/utils/routes";
@@ -49,7 +49,7 @@ const SignInForm: FC<SignInFormProps> = ({
   const destination = searchParams?.get("destination");
   const snackbar = useSnackbar();
 
-  const { orgName } = useProviderOrgDetails();
+  const theme = useTheme();
   const environmentType = useEnvironmentType();
 
   const reCaptchaRef = useRef<ReCAPTCHA | null>(null);
@@ -169,9 +169,9 @@ const SignInForm: FC<SignInFormProps> = ({
       </Stack>
 
       {environmentType === "PROD" && (
-        <Text size="small" weight="regular" sx={{ color: "#535862", textAlign: "center", fontSize: "15px" }}>
-          New {orgName ? `to ${orgName}` : "here"}?{" "}
-          <Link href="/signup" style={{ color: "#364152", fontWeight: 600 }}>
+        <Text size="small" weight="regular" sx={{ color: "rgb(17, 28, 48)", textAlign: "center", fontSize: "15px", mt: "24px" }}>
+          New to Nebius?{" "}
+          <Link href="/signup" style={{ color: theme.palette.primary.main, fontWeight: 500, textDecoration: "none" }}>
             Sign up
           </Link>
         </Text>

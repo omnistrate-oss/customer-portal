@@ -211,8 +211,8 @@ const LoginMethodStep: FC<LoginMethodStepProps> = (props) => {
 
   return (
     <>
-      <DisplayHeading>Login to your account</DisplayHeading>
-      <Stack gap="24px">
+      <DisplayHeading>Sign in to Nebius</DisplayHeading>
+      <Stack gap="24px" mt="24px">
         <FieldContainer marginTop={0}>
           <TextField
             inputProps={{

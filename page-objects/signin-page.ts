@@ -21,14 +21,14 @@ export class SigninPage {
   };
 
   pageElements = {
-    heading: "Login to your account",
+    heading: "Sign in to Nebius",
     title: "Sign In",
     emailRequiredText: "Email is required",
     passwordRequiredText: "Password is required",
     invalidEmailText: "Invalid email address",
     cookieConsentText: "We care about your privacy",
 
-    termsText: "Terms & Conditions",
+    termsText: "Terms of use",
     privacyPolicyText: "Privacy Policy",
     cookiePolicyText: "Cookie Policy",
   };

@@ -6,9 +6,7 @@ import { useSearchParams } from "next/navigation";
 import { useRouter } from "next-nprogress-bar";
 import { Box } from "@mui/material";
 
-import Logo from "src/components/NonDashboardComponents/Logo";
 import useSnackbar from "src/hooks/useSnackbar";
-import { useProviderOrgDetails } from "src/providers/ProviderOrgDetailsProvider";
 import { IdentityProvider } from "src/types/identityProvider";
 
 const SignInForm = dynamic(() => import("./SignInForm"), { ssr: false });
@@ -31,7 +29,6 @@ const SigninPage: FC<SignInPageProps> = (props) => {
   } = props;
   const router = useRouter();
   const searchParams = useSearchParams();
-  const { orgName, orgLogoURL } = useProviderOrgDetails();
   const redirect_reason = searchParams?.get("redirect_reason");
   const destination = searchParams?.get("destination");
   const snackbar = useSnackbar();
@@ -47,14 +44,7 @@ const SigninPage: FC<SignInPageProps> = (props) => {
   }, [redirect_reason]);
 
   return (
-    <Box minHeight="451px">
-      <Box display="flex" justifyContent="center">
-        {orgLogoURL ? (
-          <Logo src={orgLogoURL} alt={orgName} style={{ maxWidth: "300px", maxHeight: "120px", height: "auto" }} />
-        ) : (
-          ""
-        )}
-      </Box>
+    <Box>
       <Box>
         <SignInForm
           identityProviders={identityProviders}
