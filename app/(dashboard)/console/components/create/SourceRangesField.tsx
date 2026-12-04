@@ -37,8 +37,9 @@ type SourceRangesFieldProps = {
 };
 
 /**
- * Comma-separated IPv4 CIDR ranges for public access. It suggests the viewer's current address as
- * a /32 and asks for an explicit confirmation before it accepts 0.0.0.0/0.
+ * Comma-separated IPv4 CIDR ranges for public access. It suggests the browser's public address as
+ * a /32, explains that a VPN or proxy changes that address, and asks for an explicit confirmation
+ * before it accepts 0.0.0.0/0.
  */
 const SourceRangesField: FC<SourceRangesFieldProps> = ({
   name,
@@ -73,11 +74,15 @@ const SourceRangesField: FC<SourceRangesFieldProps> = ({
         inputProps={{ "aria-labelledby": labelId, spellCheck: false, autoComplete: "off" }}
         sx={consoleInputSx}
       />
+      {!!currentRange && !disabled && (
+        <Text size="small" weight="regular" color={consoleColors.textSecondary} sx={{ mt: "8px" }}>
+          This browser reaches the internet from {currentAddress}. If you use a VPN, a proxy such as Cloudflare WARP, or
+          iCloud Private Relay, that is the address of the VPN or proxy, and your applications may connect from a
+          different one. Add the addresses your applications connect from.
+        </Text>
+      )}
       {!!currentRange && !hasCurrentRange && !disabled && (
         <Box sx={{ mt: "8px", display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap" }}>
-          <Text size="small" weight="regular" color={consoleColors.textSecondary}>
-            Your current address is {currentAddress}.
-          </Text>
           <ConsoleButton
             tone="secondary"
             onClick={() => onChange(ranges.length ? `${ranges.join(",")},${currentRange}` : currentRange)}

@@ -144,6 +144,9 @@ export const OptionCards: FC<OptionCardsProps> = ({ name, labelledBy, field, val
           key={option}
           component="label"
           sx={{
+            // The hidden radio input is positioned inside the card. Without this, its containing
+            // block is the page body, and focusing it on click scrolls the whole page.
+            position: "relative",
             display: "block",
             padding: "10px 12px",
             borderRadius: "8px",
@@ -163,7 +166,16 @@ export const OptionCards: FC<OptionCardsProps> = ({ name, labelledBy, field, val
             checked={isSelected}
             disabled={disabled}
             onChange={() => onChange(option)}
-            sx={{ position: "absolute", opacity: 0, pointerEvents: "none" }}
+            sx={{
+              position: "absolute",
+              top: 0,
+              left: 0,
+              width: "1px",
+              height: "1px",
+              margin: 0,
+              opacity: 0,
+              pointerEvents: "none",
+            }}
           />
           <Text size="small" weight="semibold" color={isSelected ? consoleColors.link : consoleColors.textPrimary}>
             {card?.title || field.optionLabels[option] || option}
