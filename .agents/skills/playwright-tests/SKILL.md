@@ -118,6 +118,10 @@ test.describe("Customer Networks", () => {
 - Select by test ID first (`page.getByTestId`), then by role and accessible name. Avoid CSS classes such as `.MuiPopover-paper` and text that the provider can rebrand.
 - Test IDs are kebab-case `data-testid` values (`dataTestId` in a `FormConfiguration`). When the app and a page object share them, put them in `src/constants/testIds/<page>.ts` and import that in both places; app code cannot import from `page-objects/`.
 - Cover the negative path too: validation errors, disabled actions and their tooltip reason, empty states.
+- Cover the complete affected workflow rather than only the changed control. For multi-request saves, verify every write and the persisted state after reopening or refetching. For mutations that unlock a natural next action, verify that dependent data refreshes and the next action becomes available.
+- Cover the relevant role, mode and state combinations. Test presence is not sufficient when the existing tests do not exercise the affected workflow or state matrix.
+- Type mocked API requests, successful responses, error responses and domain entities from the generated schema through the matching alias in `src/types/` when one exists. Use typed fixture factories and typed `Partial<T>` overrides for scenarios; do not create lookalike API interfaces or leave contract-shaped response objects untyped. If a proxy envelope has no generated contract, reuse an existing repository type or define only that transport envelope while keeping its API payload schema-derived.
+- Use synthetic or sanitized test data. HARs, fixtures, screenshots and reports must not contain non-public customer names, production identifiers, personal data, internal environment details or credentials. Automated redaction is a safeguard, not permission to record sensitive data.
 - Skip tests that cannot apply to the environment with a reason, as the reset-password spec does: `test.skip(process.env.ENVIRONMENT_TYPE !== "PROD", "...")`.
 
 ## 7. Waiting
@@ -166,4 +170,7 @@ Actions time out after 30 s. Traces are kept on the first retry. Long lifecycle 
 - [ ] `test` and `expect` come from `test-fixtures/har-test`; direct API calls go through `ApiFixture`; live-only cleanup is skipped in replay.
 - [ ] Page object and shared test IDs added; selectors use test IDs or roles.
 - [ ] No `waitForTimeout`, no `.only`, no swallowed assertion errors.
+- [ ] The complete affected workflow, persisted readback, natural next action and relevant role/state combinations are covered.
+- [ ] Mocked API contracts and domain entities use schema-derived types through `src/types/` where available.
+- [ ] Test data, HARs, fixtures, screenshots and reports contain no non-public or production information.
 - [ ] HARs recorded with `yarn record`, `tests/fixtures/hars` pointer bumped in the same PR, and `yarn test:replay` passes with no unexpected skips.

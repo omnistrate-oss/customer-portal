@@ -22,14 +22,20 @@ Lint messages start with the guardrail name, for example `[no-axios]`. Existing 
 10. **The left side of a JSX `&&` is a boolean:** `{!!count && <X />}` (`react/jsx-no-leaked-render`).
 11. **No `console.log`** (`no-console`). **No new `dangerouslySetInnerHTML`**: `react/no-danger` rejects every use, sanitized or not. Render text. If HTML must render, sanitize it with `sanitizeHTML` (`src/utils/sanitizeHTML.ts`) and raise it in the pull request.
 12. **White-label.** Never show "Omnistrate", "SaaS Builder" or another vendor name to end customers. Take the provider's name, logo and support email from `useProviderOrgDetails()` in `src/providers/ProviderOrgDetailsProvider.tsx` (review only; there is no lint rule).
-13. **Permission-restricted actions are disabled with a reason** (`disabledMessage`), so they can't be used and the customer sees why. Never hide them, and never rely on a backend 403.
+13. **Unavailable actions are disabled with a reason, not hidden.** Actions that exist in the current workflow remain visible when permissions, status, readiness, prerequisites or an in-flight operation temporarily prevent them. Disable them with `disabledMessage`, and never rely on a backend 403. Hide an action only when it genuinely does not apply to the selected mode or entity. Forms and drawers keep their footer actions visible and disabled when editing is unavailable.
 14. **Never render backend error text yourself.** Show fixed, friendly copy.
-15. **Tests that run:** Playwright specs import `test` and `expect` from `test-fixtures/har-test`, run in a project in `playwright.config.ts`, and ship with recorded HARs and a bumped `tests/fixtures/hars` pointer (`check:playwright-discovery`, test lint rules).
+15. **Tests that run:** Playwright specs import `test` and `expect` from `test-fixtures/har-test`, run in a project in `playwright.config.ts`, and ship with recorded HARs and a bumped `tests/fixtures/hars` pointer (`check:playwright-discovery`, test lint rules). Mock requests, responses and domain entities use schema-derived types through `src/types/` when a generated contract exists; do not create untyped or lookalike API shapes.
 16. **Small pull requests with one concern.** Keep schema regeneration and unrelated refactors out of feature PRs. Call out changes to shared components, `src/api/`, `next.config.js`, `package.json` and workflows in the description.
+17. **Review the complete behavior chain.** Identify the user flow, natural next action, affected existing behavior, relevant roles and states, validation, API writes, cache updates and persisted readback. Tests must cover the affected workflow; the existence of tests alone does not establish adequate coverage.
+18. **Keep public artifacts public-safe.** Never put non-public customer names, incidents, support tickets, employee discussions, private repository links, internal environment details, account identifiers, credentials, production data, or unsanitized logs and screenshots in code, tests, fixtures, documentation, issues or pull requests. Use public references and sanitized or synthetic data.
+19. **Reuse existing logic, not only components.** Before adding a formatter, label map, validation rule, permission check, mutation lifecycle or helper, inspect the closest shipped feature and search `src/constants/`, `src/utils/`, `src/hooks/` and `src/components/`. Reuse the existing implementation or explain the genuine mismatch before introducing another one.
+20. **Make the smallest complete change.** Separate adjacent improvements into required and optional work. Implement required work that is necessary for correct, clear behavior; propose optional cleanup separately and wait for confirmation. Preserve existing contracts unless the approved change requires otherwise.
+21. **Maintain a feature decision record.** A new feature or major feature enhancement must add or update `KEY_DECISIONS.md` in its owning route or feature-area folder. Record the current confirmed product, business-logic and technical decisions with concise reasons. Keep it public-safe and current: it is a contract, not a transcript, incident history or changelog. The pull request's Key Decisions must agree with it and the final diff.
 
 ## Where code goes
 
 - A signed-in page is `app/(dashboard)/<route>/page.tsx`, with its route-only `components/`, `hooks/` and `utils.ts` next to it. Code shared by several routes goes in `app/(dashboard)/components/`; generic UI goes in `src/components/`.
+- A new feature or major feature enhancement keeps `KEY_DECISIONS.md` in the owning route folder, or in its dedicated feature-area folder when one exists.
 - Signed-out pages live in `app/(public)/`. `pages/` holds only API routes, in `pages/api/`. Server-only code lives in `src/server/`; never import it from a `"use client"` file.
 - **The alias trap:** `components/<path>` resolves to `src/components/`, while `@/components/<path>` resolves to the root `components/` folder, which has only three files. Root `constants/` holds Playwright YAML templates, not app constants (`src/constants/`). Write new imports as `src/<path>`.
 - A new route needs a getter in `src/utils/routes.ts`, an entry in `PAGE_TITLE_MAP` in `src/constants/pageTitleMap.ts` (it is also the post-sign-in redirect allowlist) and, for the sidebar, `app/(dashboard)/components/Layout/Sidebar.tsx`.
@@ -58,10 +64,13 @@ Copy these before inventing anything. The few legacy parts left in them are list
 
 | Change                         | Also run or provide                                                                                                                                                                           |
 | ------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Any                            | `yarn lint`, `yarn typecheck`, `yarn check:guardrails --base origin/master` (`--base upstream/master` from a fork, see `README.md`), `yarn build`                                             |
+| Code                           | `yarn lint`, `yarn typecheck`, `yarn check:guardrails --base origin/master` (`--base upstream/master` from a fork, see `README.md`), `yarn build`                                             |
+| Documentation or guidance only | Prettier on changed files, `yarn check:guardrails --base origin/master` and `git diff --check`; no application build or Playwright run unless the change affects executable configuration      |
 | Visible UI                     | before/after screenshots in the pull request, after checking the page in a browser, including with a non-default provider brand color (section 2 of `.agents/skills/ui-and-styling/SKILL.md`) |
 | Playwright                     | `yarn check:playwright-discovery`, `yarn record` (or ask a maintainer to record the HARs), `yarn test:replay`, the `tests/fixtures/hars` pointer bump                                         |
 | Shared component or `src/api/` | a check of its main consumers, called out in the pull request                                                                                                                                 |
+| New feature or major enhancement | `KEY_DECISIONS.md` in the owning route or feature-area folder, consistent with the implementation, tests and pull request                                                                    |
+| Public artifacts               | a check that descriptions, screenshots, logs, examples, fixtures and HARs contain no non-public or production information                                                                    |
 
 ## Customer-facing vocabulary
 
@@ -83,6 +92,7 @@ Match the page titles in `src/constants/pageTitleMap.ts` and the sidebar: Dashbo
 
 - Asked a question or for a plan? Answer it. Don't edit code until you're told to implement.
 - Stay inside the task: no drive-by refactors, and keep exported names and behavior stable unless the task changes them.
+- Derive pull request descriptions from the final diff, public issues and checks actually run. Start with a proposed pull request title and do not add a Pull Request Type section. Include User Stories only when they describe meaningful user outcomes, permissions, negative paths or edge cases; omit the section instead of filling it with implementation details. Do not copy private conversation or incident context into the repository.
 - Match the surrounding comment density. Write JSDoc only for exported hooks and utils whose behavior isn't obvious from the signature.
 - `src/icons/` and `scripts/build-icons.mjs` are kept in sync with another codebase. Change them only through `yarn icons:build`, and mention any change to the generator in the pull request.
 - When you learn something reusable, propose the guidance change in the pull request rather than editing guidance silently.

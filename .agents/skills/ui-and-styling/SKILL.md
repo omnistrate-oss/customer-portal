@@ -52,6 +52,19 @@ Every table gets a `ColumnPreferenceButton` from `src/components/ColumnPreferenc
 
 If nothing fits, extend the closest wrapper in `src/components/` (a new prop) rather than styling a raw MUI component in a feature file. Say so in the PR description.
 
+## Design and reference fidelity
+
+Treat an accepted prototype, Figma design or screenshot as the presentation specification, not general inspiration.
+
+- Before coding, inventory every visible element in order: exact copy, typography role, container boundary, icon, action and responsive treatment. Record important elements that are intentionally absent; absence is part of the contract.
+- Do not add, remove, reorder or substitute controls, copy, helper text, warnings, cards, chips, fields or sections without an approved requirement. Explicit user decisions override the reference.
+- Map each element to an existing shared component only after inspecting that component's rendered defaults and closest consumers. If a high-level component adds an unapproved title, card, shadow, helper or typography hierarchy, compose the approved layout from lower-level shared wrappers instead of accepting the mismatch.
+- Define the exact trigger and non-trigger states for conditional warnings, helpers, chips, instructions and footer actions. Distinguish persisted server state from an unsaved user transition.
+- Verify representative payloads for relevant statuses, including omitted new fields. Ask before inventing fallback presentation that is not shown by the reference or established behavior.
+- Compare browser screenshots side by side at equivalent viewport sizes and states before handoff. Check both presence and absence, exact copy, order, typography, spacing, borders, shadows, responsive behavior and disabled treatment. If one mismatch appears, audit adjacent elements and related states.
+
+Passing lint, tests or build does not establish visual fidelity. Report intentional differences and any browser-verification gap.
+
 ## 2. Colors and white-label
 
 The brand color is the provider's, not ours. A fork changes it in two places, `styleConfig.primaryColor` in `src/providerConfig.js` and the `--purple-*` variables in `app/globals.css`; a hex literal anywhere else stays in the old brand.

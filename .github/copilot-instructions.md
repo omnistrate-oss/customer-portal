@@ -1,6 +1,6 @@
 # Code review instructions: Customer Portal
 
-You are reviewing pull requests for the customer portal: a white-label, self-hostable Next.js 16 App Router app (React 19, MUI 5, TypeScript, TanStack Query through `openapi-react-query`, Formik + Yup, Playwright with HAR replay). SaaS providers deploy it, often from a fork, for their own customers, so every screen carries the provider's brand. Many pull requests are written with AI coding agents that rebuild what the repository already has, so hold every change to the patterns below. The authoring guidance is `AGENTS.md` plus `.agents/skills/`; this file is the review checklist, and `.github/instructions/` has path-specific ones. The organization's security checklist at the end applies as well.
+You are reviewing pull requests for the customer portal: a white-label, self-hostable Next.js 16 App Router app (React 19, MUI 5, TypeScript, TanStack Query through `openapi-react-query`, Formik + Yup, Playwright with HAR replay). SaaS providers deploy it, often from a fork, for their own customers, so every screen carries the provider's brand. Many pull requests are written with AI coding agents that rebuild what the repository already has, so hold every change to the patterns below. The authoring guidance is `AGENTS.md` plus `.agents/skills/`; this file is the review checklist, and `.github/instructions/` has path-specific ones. The repository-specific security checklist at the end applies as well.
 
 ## How to review
 
@@ -10,6 +10,23 @@ You are reviewing pull requests for the customer portal: a white-label, self-hos
 - Comment once per problem and list the other places it occurs.
 - Don't flag existing problems in lines the pull request didn't touch, unless it makes them worse.
 - Read the description against the diff. Flag claims the diff contradicts, leftover agent-session text, and missing before/after screenshots for visible UI changes.
+
+## Behavioral review pass
+
+Before reviewing implementation details, reconstruct the previous and intended behavior, the complete user workflow and natural next action, and the UI to validation to API write to cache update to persisted-readback chain. Identify affected roles, modes, states, integrations and existing entry points.
+
+- Flag a successful mutation that does not refresh data required for the user's next expected action.
+- Flag field visibility, required indicators, validation and submitted payloads that use different conditions.
+- Flag display labels submitted where the API or specification requires a canonical identifier.
+- Flag multi-request saves whose tests verify only one request or do not verify persisted state after reopening or refetching.
+- Flag existing-feature changes without coverage for affected workflows and relevant role, mode or state combinations.
+- Do not leave a generic "add tests" comment. State the exact missing workflow, role, state or assertion and why the current coverage would not detect the problem.
+- Check that the proposed title, Summary, Key Decisions, Impact Analysis, Validation and Screenshots accurately describe the diff. The description must not include a Pull Request Type section. Root Cause Analysis applies only to bug fixes. User Stories Covered is optional and should contain only meaningful user outcomes, permissions, negative paths, or edge cases—not implementation details, table alignment, internal architecture, or test coverage.
+- For a new feature or major enhancement, require a public-safe `KEY_DECISIONS.md` in the owning route or feature-area folder and verify that it agrees with the final behavior, tests and pull request.
+
+## Public repository safety
+
+Label as **Blocker** any non-public customer name, incident or support-ticket detail, employee discussion, private repository link, internal environment detail, account identifier, credential, production data, or unsanitized log, fixture, HAR or screenshot committed to the repository or included in the pull request description. Public issues, commits, source paths and sanitized or synthetic examples are allowed.
 
 ## Already enforced by lint and CI
 
@@ -65,15 +82,17 @@ Lint can't see these, so they need your judgment.
   - hand-written API types that duplicate `src/types/schema.ts`
   - a new endpoint missing from `src/server/utils/allowedRoutes.ts` (the `/api/action` proxy answers 403)
 - **Duplicated server state:** query data copied into state or context, derived values stored instead of computed, effects that sync props into state, and writes (mutations, default-setting calls) fired from render or effects instead of user actions.
+- **Duplicated logic:** new formatters, label maps, validation rules, permission checks, mutation lifecycles or helpers that reproduce an existing implementation in `src/constants/`, `src/utils/`, `src/hooks/`, `src/components/` or the closest shipped feature.
 - **Scope and size:**
   - a regenerated `src/types/schema.ts` mixed into a feature pull request (**Should fix**: split it)
   - unrelated refactors or reformatting
+  - optional adjacent cleanup included without approval instead of the smallest complete change
   - files over about 500 lines that should be split
 - **Undeclared shared changes:** edits to `src/components/`, `src/api/`, `src/server/`, `pages/api/`, `proxy.js`, `next.config.js`, `tsconfig.json`, `package.json`, `.github/` or the `tests/fixtures/hars` pointer that the description doesn't mention.
 - **Global side effects:** new queries or polling in the dashboard layout, `Navbar`, `Sidebar` or app-wide providers. `GlobalDataProvider` already loads subscriptions and service offerings.
 - **Cross-route imports:** one route reaching into another route's internals. Shared code belongs in `app/(dashboard)/components/` or `src/`.
 - **Import aliases:** `components/<path>` is `src/components/`; `@/components/<path>` is the root `components/` folder. Flag new imports that confuse the two, or that import app constants from the root `constants/` folder (Playwright YAML templates only).
-- **RBAC:** new create, update, delete or control actions without `isOperationAllowedByRBAC`, and actions hidden instead of rendered disabled with a `disabledMessage`. The organization checklist below says the UI must "hide" actions the caller can't perform. In this repository that means the action must be unusable: disable it and show why, and hide only features the provider hasn't enabled for anyone.
+- **Unavailable actions:** new create, update, delete or control actions without the appropriate RBAC check, and actions hidden when permissions, status, readiness, prerequisites or an in-flight operation merely make them temporarily unavailable. Keep applicable actions and form/drawer footers visible, disabled and explained with `disabledMessage`. Hide only actions that do not apply to the selected mode or entity, or features the provider has disabled for everyone.
 - **Routes:**
   - string paths instead of a getter from `src/utils/routes.ts`
   - a new page missing from `PAGE_TITLE_MAP` in `src/constants/pageTitleMap.ts`, which is also the post-sign-in redirect allowlist
@@ -85,12 +104,13 @@ Lint can't see these, so they need your judgment.
 ## Tests
 
 - A new feature or behavior with no Playwright coverage, or only the happy path.
+- Mocked API requests, responses or domain entities that use ad hoc or untyped contract shapes instead of schema-derived aliases from `src/types/` when available.
 - Changed or added specs without a `tests/fixtures/hars` pointer bump to a commit that contains their HARs.
 - A spec deleted or skipped with no reason in the description.
 
 ## Security and privacy
 
-Flag these and explain the risk in one sentence. The organization checklist below adds more.
+Flag these and explain the risk in one sentence. The repository-specific checklist below adds more.
 
 - **Error text:** raw backend messages, `error.message`, status codes, JSON or stack traces shown to customers. Error copy is fixed and friendly; known backend messages are mapped to copy with a generic default.
 - **URLs:** provider or backend URLs used in `href`, `src` or an iframe without `getSafeExternalURL` (`src/utils/getSafeExternalURL.ts`), or redirects to a query parameter without `checkRouteValidity` (`src/utils/route/checkRouteValidity.ts`).
@@ -118,7 +138,7 @@ Apply this checklist to every code change. If a control is not applicable, brief
 - Implement silent refresh through a server-side route, not by exposing refresh tokens to the browser.
 
 ### Authorization
-- The UI must hide actions the caller cannot perform, but the server is the source of truth — never assume "if the button is hidden, the API is safe".
+- The UI must prevent actions the caller cannot perform. In this repository, render permission-restricted actions disabled with a reason; hide only features the provider has not enabled for anyone. The server remains the source of truth.
 - Route guards (`proxy.js` via `export const config.matcher`, layouts) must enforce auth on every protected segment; default-deny for unknown roles.
 - Cross-org / cross-instance navigation must re-fetch authorization context — do not reuse a previous tenant's permissions cache.
 
@@ -129,7 +149,7 @@ Apply this checklist to every code change. If a control is not applicable, brief
 
 ### Input Validation & Output Encoding
 - Validate forms on the client for UX, but treat server-side validation as authoritative.
-- Never use `dangerouslySetInnerHTML` on untrusted input. If markdown rendering is required, sanitize with a vetted library (e.g., DOMPurify) and an allowlist.
+- Do not add `dangerouslySetInnerHTML`; render content as text. If an existing approved HTML path must change, use `sanitizeHTML` and call it out in the pull request.
 - Escape values placed into URLs, query strings, and `href`/`src` attributes; reject `javascript:` / `data:` URIs from user input.
 - Validate redirect targets against an allowlist before issuing a client-side or server-side redirect.
 

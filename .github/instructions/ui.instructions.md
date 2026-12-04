@@ -28,6 +28,10 @@ Lint already rejects raw MUI where a wrapper exists, raw `button`, `select`, `in
 - Flag drawer and dialog forms where the whole panel scrolls instead of only the content between a fixed header and footer.
 - Flag hardcoded ids in hand-written SVG `<defs>` (they need `useId()`).
 
+## Design and reference fidelity
+
+When a prototype, Figma design or screenshot is supplied, flag unapproved changes to exact copy, element order, typography role, container boundaries, controls, helper text, warnings, chips, fields or sections. Check that conditional elements use the specified trigger rather than appearing from an unrelated initial, missing or read-only state. Shared-component defaults do not justify a visible mismatch; the implementation must configure or compose existing wrappers to match the accepted reference. Require comparable browser screenshots and call out both missing elements and elements that should be absent.
+
 ## Icons and assets
 
 - Flag new icon components or inline `<svg>` icons in route folders, and UI icons added to `public/`. For now, new icons are components in `src/components/Icons/` (`.agents/skills/icons/SKILL.md`), not additions to `src/icons/`.

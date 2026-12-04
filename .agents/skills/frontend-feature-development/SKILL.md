@@ -11,6 +11,32 @@ Stack: Next.js 16 App Router (plus `pages/api` routes), React 19, MUI 5, TanStac
 
 Related skills: `.agents/skills/ui-and-styling/SKILL.md`, `.agents/skills/forms/SKILL.md`, `.agents/skills/data-fetching/SKILL.md`, `.agents/skills/icons/SKILL.md`, `.agents/skills/playwright-tests/SKILL.md`. Lint guardrails are named in brackets, for example `[no-axios]`; the message of a failing lint rule starts with that name.
 
+## Quality impact analysis
+
+Before implementation, record a compact analysis of the behavior being changed:
+
+- **Change type:** new feature, enhancement, implementation bug or regression.
+- **User flow:** how the user reaches the behavior, what is saved, what data must update and the natural next action.
+- **Affected behavior:** existing workflows, integrations, modes, states and RBAC roles that may be affected.
+- **Contract alignment:** confirm that field visibility, required indicators, Yup validation, submitted payloads, canonical values and backend capabilities agree.
+- **Persistence:** identify every API write, cache or query update, and the expected state after refetching or reopening the UI.
+- **Coverage:** identify relevant Playwright tests, what they actually prove, uncovered scenarios and the exact coverage being added or updated.
+
+After a successful mutation, refresh or update every query required for the user's natural next action. For workflows that save through multiple requests, verify every request and the final persisted state. Do not submit display labels where an API or specification requires a canonical identifier. Conditional field visibility, required markers, validation and payload construction must use the same underlying rule.
+
+Before adding a formatter, label map, validation rule, permission check, mutation lifecycle or helper, inspect the closest shipped feature and search `src/constants/`, `src/utils/`, `src/hooks/` and `src/components/`. Reuse the existing implementation when it expresses the same contract. Keep the change to the smallest complete scope: explain required adjacent work, and propose optional cleanup separately instead of implementing it without confirmation.
+
+For a prototype, Figma design or screenshot-backed change, follow the **Design and reference fidelity** section in `.agents/skills/ui-and-styling/SKILL.md` before writing JSX. Resolve material gaps or intentional differences before implementation rather than inventing familiar UI.
+
+## Feature decision record
+
+For a new feature or major feature enhancement, create or update `KEY_DECISIONS.md` in the owning route folder. When the implementation has a dedicated feature-area folder, keep the decision file there with the code.
+
+- Record confirmed product, business-logic and technical decisions that materially shape scope, user flows, state rules, RBAC, payloads, compatibility, lifecycle boundaries, error handling or testing strategy.
+- Give each decision a short reason. Keep it easy to scan.
+- Describe the current approved contract, not conversations, rejected alternatives, implementation history or private context. Rewrite superseded guidance instead of accumulating contradictions.
+- Review it during implementation and before handoff. Update it whenever the final behavior or technical approach changes.
+
 ## 1. Start from a route that already works
 
 Read the closest existing route end to end before writing code. Copy its structure, not its legacy parts.
@@ -115,12 +141,11 @@ New backend call:
 
 ## 6. Permissions (RBAC): disable with a reason, never hide
 
-| Helper                                                                                                         | Use                                                               |
-| -------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------- |
-| `getEnumFromUserRoleString(subscription?.roleType)` from `src/utils/isAllowedByRBAC.js`                        | Converts the subscription role string to a role enum              |
-| `isOperationAllowedByRBAC(operationEnum.X, role, viewEnum.Y, { consumptionSubscriptionAdminRBAC })`            | Whether the role may perform the operation                        |
-| `isSubscriptionWriteRole`, `isManageableSubscriptionRole` from `src/utils/consumptionSubscriptionAdminRBAC.ts` | Subscription-level write and manage checks                        |
-| `useFeatureFlags()` from `src/hooks/useFeatureFlags.ts`                                                        | Provider feature flags such as `consumptionSubscriptionAdminRBAC` |
+| Helper                                                     | Use                                                                                                  |
+| ---------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| `getEnumFromUserRoleString(subscription?.roleType)`        | Converts the subscription role string to a role enum                                                  |
+| `isOperationAllowedByRBAC(...)`                            | Whether the role may perform the operation; follow the closest current consumer's supported signature |
+| `isSubscriptionWriteRole`, `isManageableSubscriptionRole` | Subscription-level write and manage checks; import them from the current subscription RBAC utility    |
 
 Render the action disabled and say why:
 
@@ -139,7 +164,7 @@ const canDelete = isOperationAllowedByRBAC(operationEnum.Delete, role, viewEnum.
 ```
 
 - `Button` wraps a disabled button in a `Tooltip` when `disabledMessage` is set. `ActionMenu` items take `isDisabled` and `disabledMessage`. Examples: `app/(dashboard)/instances/components/InstanceActionMenu.tsx`, `app/(dashboard)/access-control/page.tsx`.
-- Hide only what the provider has not enabled for anyone (the sidebar hides Billing when billing is off). A permission gap is always a disabled control with a reason.
+- Actions that exist for the current workflow remain visible when permissions, status, readiness, prerequisites or an in-flight operation temporarily prevent them. Disable them with a reason, including footer actions in read-only forms and drawers. Hide an action only when it does not apply to the selected mode or entity; provider-disabled features may remain hidden for everyone.
 - The backend enforces permissions. The UI check exists so customers understand why they cannot act.
 
 ## 7. Success and error messages
@@ -213,6 +238,10 @@ The Verify workflow (`.github/workflows/verify.yml`) runs `yarn lint`, `yarn typ
 
 ## 11. Pull request checklist
 
+When preparing a pull request description, use the single template at `.github/pull_request_template.md` and derive its contents from the final diff and checks actually run. Start with a concise proposed pull request title; do not add a Pull Request Type section. Keep Root Cause Analysis only for bug fixes. User Stories Covered is optional: include it only when each item describes a meaningful user outcome, permission, negative path, or edge case. Omit the section instead of filling it with implementation details, table alignment, internal architecture, or test coverage.
+
+This repository is public. Use only public issues, pull requests and commits as references. Do not include private customer or incident details, support tickets, employee discussions, private repository links, internal environment details, credentials, production data, or unsanitized logs and screenshots.
+
 - [ ] One concern per PR: no regenerated `src/types/schema.ts`, no drive-by refactors, no formatting of files you did not change.
 - [ ] Started from an existing route; reused `src/components/` wrappers instead of adding a near-duplicate.
 - [ ] Backend calls use `$api`; new endpoints are in `src/server/utils/allowedRoutes.ts`; types come from `src/types/`.
@@ -220,6 +249,9 @@ The Verify workflow (`.github/workflows/verify.yml`) runs `yarn lint`, `yarn typ
 - [ ] Permission-restricted actions are disabled with a `disabledMessage`, not hidden.
 - [ ] No hex colors, no Tailwind arbitrary hex, no `fontSize`, `fontWeight` or `lineHeight` overrides on `Text`.
 - [ ] Playwright coverage for the new behavior, with HAR files recorded and the `tests/fixtures/hars` pointer bumped.
-- [ ] `yarn lint`, `yarn typecheck`, `yarn check:guardrails --base origin/master`, `yarn check:playwright-discovery` and `yarn build` pass.
+- [ ] For code changes, `yarn lint`, `yarn typecheck`, `yarn check:guardrails --base origin/master`, `yarn check:playwright-discovery` and `yarn build` pass.
 - [ ] Before and after screenshots for UI changes.
+- [ ] A new feature or major enhancement has a public-safe `KEY_DECISIONS.md` that agrees with the final implementation and pull request.
 - [ ] No new entries in `eslint.migration-allowlists.cjs` and no `eslint-disable` for a guardrail rule. When you fix an allowlisted file, delete its entry.
+
+Documentation-only guidance updates need formatting, reference and guardrail checks; they do not require an application build or Playwright run unless executable configuration changed.

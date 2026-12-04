@@ -14,7 +14,10 @@ CI runs Playwright in HAR replay: browser API responses come from the `tests/fix
 - Flag `page.waitForResponse` registered after the action that triggers the request. Use `Promise.all([page.waitForResponse(...), action()])`, because replay answers instantly.
 - Flag assertions on data the backend fills in asynchronously without first waiting for the resource's ready state.
 - Flag positive-only coverage: no validation errors, no permission-disabled actions, no empty or error states.
+- Flag tests that exercise only the changed control instead of the complete affected workflow, including every write in a multi-request save, persisted state after reopening or refetching, and dependent data required for the natural next action.
+- Flag coverage that omits relevant role, mode or state combinations. The existence of a nearby test does not establish that the changed behavior is covered.
+- Flag mocked API requests, responses or domain entities that duplicate generated contracts with ad hoc interfaces or untyped object shapes. Use schema-derived aliases from `src/types/` when available; a local type may describe only a transport envelope that has no generated contract.
 - Flag tests skipped in replay mode; pull request CI runs only replay, so they never run.
 - Flag new or renamed specs and tests without a `tests/fixtures/hars` pointer bump to a commit that contains their HARs.
 - Flag utilities that return a single field instead of the full response, and polling that treats an error or missing data as success.
-- Flag real credentials, tokens or personal data in test data or fixtures. This repository is public.
+- Flag real credentials, tokens, personal data, non-public customer names, production identifiers, internal environment details or private URLs in test data, HARs, fixtures, screenshots or reports. This repository is public, and automated HAR redaction is not a substitute for sanitized test data.
