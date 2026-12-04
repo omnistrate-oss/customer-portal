@@ -29,9 +29,9 @@ type EndpointRow = {
 
 const endpointLabel = (name: string) => name.charAt(0).toUpperCase() + name.slice(1);
 
-/** The statement for a private deployment, as the networking design (omnistrate/nebius-poc#46) words it */
+/** The statement for a cluster with private network access (omnistrate/nebius-poc#46) */
 export const PRIVATE_ENDPOINTS_TEXT =
-  "This deployment has private endpoints. Their addresses are inside the Omnistrate-managed network of the deployment, and only workloads that run there can connect. Nebius does not offer network peering or private endpoints between accounts, so applications in your own Nebius project or elsewhere cannot reach a private endpoint. To connect from your applications, create a deployment with public access and list the source addresses of those applications. All connections use TLS.";
+  "This cluster has private endpoints. Their addresses are private to the network that runs the cluster, and only workloads in that network can connect. To connect from your applications, create a cluster with public access and list the source addresses of those applications. All connections use TLS.";
 
 /** Collects the endpoints of the main resource: its cluster endpoint and named endpoints such as writer and reader. */
 export const getEndpointRows = (

@@ -60,7 +60,7 @@ const InstanceUsageSection: FC<InstanceUsageSectionProps> = ({ service, instance
       <PropertyList title="Metered resources" rows={rows} />
       <Text size="small" weight="regular" color={consoleColors.textSecondary} sx={{ mt: "-20px", mb: "32px" }}>
         You are billed for the vCPU-hours and memory GiB-hours of these VMs while the instance runs, and for the storage
-        at all times, also while it is stopped. Omnistrate reports usage and cost per service, not per instance.{" "}
+        at all times, also while it is stopped. Usage and cost are reported per service, not per cluster.{" "}
         <Link href={getConsoleBillingRoute(undefined, subscriptionId)}>
           <Text component="span" size="small" weight="regular" color={consoleColors.link}>
             View this month&apos;s usage and cost of {service.navLabel}

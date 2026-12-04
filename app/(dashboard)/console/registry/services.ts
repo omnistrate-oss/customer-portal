@@ -76,6 +76,10 @@ const deploymentModeField = (optionCards: Record<string, ConsoleOptionCard>): Co
 });
 
 // The member count is superseded by the deployment mode on plans that have it
+// The plan specs describe this parameter in terms of the infrastructure, so the console describes it for customers.
+const PRESET_DESCRIPTION =
+  "The vCPUs and memory of each VM. Every member of the cluster runs on its own VM of this size.";
+
 const legacyMemberCount = (field: ConsoleFieldOverride): ConsoleFieldOverride => ({
   ...field,
   hiddenWhenParamPresent: "deploymentMode",
@@ -131,7 +135,7 @@ const mysql: ConsoleServiceDefinition = {
   createTitle: "Create Managed MySQL cluster",
   entity: { singular: "cluster", plural: "clusters" },
   description:
-    "A Managed MySQL cluster runs Percona XtraDB Cluster with HAProxy in front of it. One host suits development; three hosts replicate synchronously for high availability.",
+    "A Managed MySQL cluster runs MySQL with a connection proxy in front of it. One host suits development; three hosts replicate synchronously for high availability.",
   match: { serviceNamePattern: /mysql/i },
   resourceKey: "pxc",
   nameTagKey: "name",
@@ -175,7 +179,12 @@ const mysql: ConsoleServiceDefinition = {
         optionLabels: MYSQL_IMAGE_LABELS,
         description: "You can upgrade to a later version after creation. Downgrades are not supported.",
       },
-      karpenterNodePool: { label: "Preset", widget: "select", optionLabels: NODE_POOL_LABELS },
+      karpenterNodePool: {
+        label: "Preset",
+        widget: "select",
+        optionLabels: NODE_POOL_LABELS,
+        description: PRESET_DESCRIPTION,
+      },
       storageGiB: {
         label: "Disk size",
         widget: "number",
@@ -243,7 +252,7 @@ const mysql: ConsoleServiceDefinition = {
       periodHours: 1,
       retentionDays: 7,
       storageDescription:
-        "Each backup is a full Percona XtraBackup copy stored in this cluster's own object storage bucket.",
+        "Each backup is a full copy of the cluster's data, stored in this cluster's own object storage bucket.",
     },
     deploymentModes: {
       param: "deploymentMode",
@@ -342,7 +351,12 @@ const postgresql: ConsoleServiceDefinition = {
       { title: "Database", params: ["postgresqlDatabase", "postgresqlUsername", "postgresqlPassword"] },
     ],
     fields: {
-      karpenterNodePool: { label: "Preset", widget: "select", optionLabels: NODE_POOL_LABELS },
+      karpenterNodePool: {
+        label: "Preset",
+        widget: "select",
+        optionLabels: NODE_POOL_LABELS,
+        description: PRESET_DESCRIPTION,
+      },
       storageGiB: {
         label: "Disk size",
         widget: "number",
@@ -577,7 +591,12 @@ const kafka: ConsoleServiceDefinition = {
         transitions: { single: ["single"], ha: ["ha"] },
         description: "The deployment mode is fixed at creation.",
       },
-      karpenterNodePool: { label: "Preset", widget: "select", optionLabels: NODE_POOL_LABELS },
+      karpenterNodePool: {
+        label: "Preset",
+        widget: "select",
+        optionLabels: NODE_POOL_LABELS,
+        description: PRESET_DESCRIPTION,
+      },
       // Nebius allocates NETWORK_SSD_IO_M3 disks in steps of 93 GiB, so the plan offers fixed sizes
       storageGiB: {
         label: "Disk size",
@@ -800,7 +819,12 @@ const clickhouse: ConsoleServiceDefinition = {
         description:
           "The number of replicas that must have an insert before ClickHouse acknowledges it. With 3, every acknowledged insert reaches all 3 replicas, and inserts fail while a replica is down.",
       },
-      karpenterNodePool: { label: "Preset", widget: "select", optionLabels: NODE_POOL_LABELS },
+      karpenterNodePool: {
+        label: "Preset",
+        widget: "select",
+        optionLabels: NODE_POOL_LABELS,
+        description: PRESET_DESCRIPTION,
+      },
       storageGiB: {
         label: "Disk size",
         widget: "number",
@@ -840,7 +864,8 @@ const clickhouse: ConsoleServiceDefinition = {
     backups: {
       periodHours: 1,
       retentionDays: 7,
-      storageDescription: "Each backup is a clickhouse-backup copy stored in this cluster's own object storage bucket.",
+      storageDescription:
+        "Each backup is a full copy of the cluster's databases, stored in this cluster's own object storage bucket.",
     },
     extraTabs: [
       { id: "tables", label: "Databases & tables", when: () => true, component: ClickHouseTablesTab },
@@ -999,7 +1024,12 @@ const cassandra: ConsoleServiceDefinition = {
         description:
           "Syncs the commit log to disk before a node acknowledges each write. Without it, the commit log is synced every 10 seconds, and the replicas on the other VMs protect recent writes. A single node always syncs, because it has no replica.",
       },
-      karpenterNodePool: { label: "Preset", widget: "select", optionLabels: NODE_POOL_LABELS },
+      karpenterNodePool: {
+        label: "Preset",
+        widget: "select",
+        optionLabels: NODE_POOL_LABELS,
+        description: PRESET_DESCRIPTION,
+      },
       // Nebius allocates NETWORK_SSD_IO_M3 disks in steps of 93 GiB, so the plan offers the Kafka sizes
       storageGiB: {
         label: "Disk size",
@@ -1041,7 +1071,7 @@ const cassandra: ConsoleServiceDefinition = {
       periodHours: 1,
       retentionDays: 7,
       storageDescription:
-        "Each backup is a Medusa copy of every node's data, stored in this cluster's own object storage bucket.",
+        "Each backup is a copy of every node's data, stored in this cluster's own object storage bucket.",
     },
     extraTabs: [
       { id: "keyspaces", label: "Keyspaces", when: () => true, component: CassandraKeyspacesTab },

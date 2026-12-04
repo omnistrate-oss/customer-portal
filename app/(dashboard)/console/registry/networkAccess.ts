@@ -70,7 +70,7 @@ export const NETWORK_ACCESS_FIELD: ConsoleFieldOverride = {
   // The mode is fixed at creation; settings show it read-only
   transitions: { private: ["private"], public: ["public"] },
   description:
-    "Private endpoints are reachable only from inside the Omnistrate-managed network of the deployment. Public endpoints accept connections from the allowed source ranges only. Network access cannot change after creation, and every connection uses TLS.",
+    "Private endpoints have private addresses in the network that runs the cluster, and only workloads in that network can connect. Public endpoints accept connections from the allowed source ranges only. Network access cannot change after creation, and every connection uses TLS.",
 };
 
 export const ALLOWED_SOURCE_RANGES_FIELD: ConsoleFieldOverride = {

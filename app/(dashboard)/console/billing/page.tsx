@@ -326,7 +326,7 @@ const ConsoleBillingPage = () => {
   const endCustomerOnly = (
     <TabPlaceholder
       title="Invoices are issued to customer accounts"
-      description="Omnistrate issues invoices and keeps payment methods only for customers outside the provider's organization. This account belongs to the provider's organization, so the usage and estimated costs above are not invoiced."
+      description="Invoices and payment methods apply only to customer accounts outside the provider's organization. This account belongs to the provider's organization, so the usage and estimated costs above are not invoiced."
     />
   );
 

@@ -83,7 +83,7 @@ const ConsoleLogsTab: FC<ConsoleLogsTabProps> = ({
 
   if (podNodes.length === 0) {
     const reason = !verb
-      ? `This ${service.entity.singular} reports no pods to show logs for.`
+      ? `This ${service.entity.singular} reports no servers to show logs for.`
       : !permission.allowed
         ? permission.reason
         : instance.status !== "RUNNING"
@@ -96,8 +96,8 @@ const ConsoleLogsTab: FC<ConsoleLogsTabProps> = ({
         </Text>
         <Text size="small" color={consoleColors.textSecondary} sx={{ mt: "4px", mb: "12px" }}>
           {loading
-            ? "Reading the pods of this cluster. This takes about 15 seconds."
-            : "Read the pods of this cluster to choose one and stream its logs."}
+            ? "Finding the servers of this cluster. This takes about 15 seconds."
+            : "List the servers of this cluster to choose one and stream its logs."}
         </Text>
         <Stack direction="row">
           <ConsoleButton
@@ -105,7 +105,7 @@ const ConsoleLogsTab: FC<ConsoleLogsTabProps> = ({
             disabled={!verb || !!reason || loading || members.isPending}
             disabledMessage={reason}
           >
-            Read pods
+            List servers
           </ConsoleButton>
         </Stack>
       </Box>
