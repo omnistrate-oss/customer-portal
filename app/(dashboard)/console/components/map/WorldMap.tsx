@@ -1,6 +1,6 @@
 "use client";
 
-import { FC, KeyboardEvent, MouseEvent, useEffect, useMemo, useState } from "react";
+import { FC, KeyboardEvent, MouseEvent, useEffect, useMemo, useRef, useState } from "react";
 import { Box } from "@mui/material";
 import { geoNaturalEarth1, geoPath } from "d3-geo";
 import type { Feature, FeatureCollection, Geometry, MultiLineString } from "geojson";
@@ -15,10 +15,15 @@ import type { MapRegion } from "./useMapData";
 const MAP_WIDTH = 960;
 const MAP_HEIGHT = 440;
 const PADDING = 8;
-// Every region has the same marker, whatever its status, cluster count or load. Status and load
-// change only its colors and stroke, so the map never suggests that one region is bigger.
-const MARKER_RADIUS = 7;
-const HIT_RADIUS = 12;
+// Every region has the same marker, whatever its status, cluster count or load, and at every map
+// width and zoom level. The sizes below are screen pixels: the SVG scales its viewBox to the
+// container, so the drawing divides them by that scale. Status and load change only colors.
+const MARKER_PX = 4.5;
+const HIT_PX = 10;
+const EDGE_PX = 1.5;
+const GLOW_PX = 4;
+const FOCUS_PX = 2;
+const LABEL_PX = 11;
 
 type LandShapes = { countries: Feature<Geometry>[]; borders: MultiLineString | null };
 
@@ -42,21 +47,25 @@ export type RegionLoadSummary = {
   cpuPercent: number | null;
   hasData: boolean;
   isLoading: boolean;
+  /** True while a running cluster's metrics have not arrived and have not failed */
+  isPending: boolean;
 };
 
 export const summarizeRegionLoad = (
   region: MapRegion,
-  loads: Map<string, { load?: ClusterLoad; isLoading: boolean }>
+  loads: Map<string, { load?: ClusterLoad; isLoading: boolean; isError?: boolean }>
 ): RegionLoadSummary => {
   let cpuPercent: number | null = null;
   let isLoading = false;
+  let isPending = false;
   region.clusters.forEach((cluster) => {
     const entry = loads.get(cluster.id);
     if (entry?.isLoading) isLoading = true;
+    if (cluster.status === "RUNNING" && !entry?.load && !entry?.isError) isPending = true;
     const value = entry?.load?.cpu.percent;
     if (value !== null && value !== undefined) cpuPercent = Math.max(cpuPercent ?? 0, value);
   });
-  return { cpuPercent, hasData: cpuPercent !== null, isLoading };
+  return { cpuPercent, hasData: cpuPercent !== null, isLoading, isPending };
 };
 
 /** Severity color of a utilization percentage: the accent below 80 percent, then warning and critical */
@@ -67,7 +76,7 @@ type MarkerGeometry = { region: MapRegion; x: number; y: number };
 
 type WorldMapProps = {
   regions: MapRegion[];
-  loads: Map<string, { load?: ClusterLoad; isLoading: boolean }>;
+  loads: Map<string, { load?: ClusterLoad; isLoading: boolean; isError?: boolean }>;
   /** "active" zooms to the regions that have clusters */
   fit: "world" | "active";
   selectedRegion: string | null;
@@ -85,6 +94,20 @@ type WorldMapProps = {
  */
 const WorldMap: FC<WorldMapProps> = ({ regions, loads, fit, selectedRegion, hoveredRegion, onHover, onSelect }) => {
   const [land, setLand] = useState<LandShapes | null>(null);
+  // Screen pixels per viewBox unit, from the SVG's rendered width
+  const svgRef = useRef<SVGSVGElement | null>(null);
+  const [pixelScale, setPixelScale] = useState(1);
+  useEffect(() => {
+    const svg = svgRef.current;
+    if (!svg) return undefined;
+    const observer = new ResizeObserver((entries) => {
+      const width = entries[0]?.contentRect.width;
+      if (width) setPixelScale(width / MAP_WIDTH);
+    });
+    observer.observe(svg);
+    return () => observer.disconnect();
+  }, []);
+  const px = (pixels: number) => pixels / pixelScale;
 
   useEffect(() => {
     let active = true;
@@ -197,6 +220,7 @@ const WorldMap: FC<WorldMapProps> = ({ regions, loads, fit, selectedRegion, hove
       }}
     >
       <svg
+        ref={svgRef}
         viewBox={`0 0 ${MAP_WIDTH} ${MAP_HEIGHT}`}
         role="img"
         aria-label="World map of Nebius regions and your clusters"
@@ -230,9 +254,12 @@ const WorldMap: FC<WorldMapProps> = ({ regions, loads, fit, selectedRegion, hove
 
           const cpu = Math.max(0, Math.min(100, load.cpuPercent ?? 0));
           // The fill stays the Nebius lime; the edge takes the severity color of the region's
-          // highest CPU use. Before metrics arrive, or without them, the edge is dashed.
+          // highest CPU use. While metrics load the edge is the plain dark green, and only a
+          // region whose metrics are known to be missing gets the dotted edge.
           let stroke: string = consoleColors.mapOcean;
-          if (isActive) stroke = load.hasData ? loadColor(cpu) : consoleColors.mapIdle;
+          if (isActive) stroke = load.hasData ? loadColor(cpu) : consoleColors.mapActiveEdge;
+          const noMetrics = isActive && !load.hasData && !load.isPending && !load.isLoading;
+          if (noMetrics) stroke = consoleColors.mapIdle;
           // A region with clusters that need attention glows in the critical color
           const pulses = isActive && region.attention > 0;
           const label = `${region.region}, ${region.location.label}: ${
@@ -261,46 +288,52 @@ const WorldMap: FC<WorldMapProps> = ({ regions, loads, fit, selectedRegion, hove
               }}
             >
               {/* The same transparent hit target for every region, larger than the mark */}
-              <circle cx={x} cy={y} r={HIT_RADIUS} fill="transparent" />
+              <circle cx={x} cy={y} r={px(HIT_PX)} fill="transparent" />
               {!!pulses && (
                 <circle
                   className="console-map-pulse"
                   cx={x}
                   cy={y}
-                  r={MARKER_RADIUS - 1}
+                  r={px(MARKER_PX)}
                   fill="none"
                   stroke={consoleColors.mapCritical}
-                  strokeWidth={5}
+                  strokeWidth={GLOW_PX}
+                  vectorEffect="non-scaling-stroke"
                 />
               )}
               <circle
                 cx={x}
                 cy={y}
-                r={MARKER_RADIUS}
+                r={px(MARKER_PX)}
                 fill={isActive ? consoleColors.mapActive : consoleColors.mapIdle}
                 stroke={stroke}
-                strokeWidth={2}
-                strokeDasharray={isActive && !load.hasData ? "2 2" : undefined}
+                strokeWidth={EDGE_PX}
+                vectorEffect="non-scaling-stroke"
+                // Eight evenly spaced round dots, so the edge stays round at this size
+                pathLength={noMetrics ? 16 : undefined}
+                strokeDasharray={noMetrics ? "1 1" : undefined}
+                strokeLinecap={noMetrics ? "round" : undefined}
               />
               {!!isFocused && (
                 <circle
                   cx={x}
                   cy={y}
-                  r={MARKER_RADIUS}
+                  r={px(MARKER_PX + 2)}
                   fill="none"
                   stroke={consoleColors.textPrimary}
-                  strokeWidth={2.5}
+                  strokeWidth={FOCUS_PX}
+                  vectorEffect="non-scaling-stroke"
                 />
               )}
               {!!isActive && (
                 <text
-                  x={x + MARKER_RADIUS + 6}
-                  y={y + 4}
-                  fontSize={12}
+                  x={x + px(MARKER_PX + 5)}
+                  y={y + px(LABEL_PX * 0.35)}
+                  fontSize={px(LABEL_PX)}
                   fontWeight={600}
                   fill={consoleColors.textPrimary}
                   stroke={consoleColors.mapOcean}
-                  strokeWidth={3}
+                  strokeWidth={px(3)}
                   paintOrder="stroke"
                   style={{ pointerEvents: "none" }}
                 >

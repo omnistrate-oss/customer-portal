@@ -79,17 +79,20 @@ const LegendItem: FC<{ swatch: ReactNode; label: string }> = ({ swatch, label })
   </Stack>
 );
 
-const Dot: FC<{ fill: string; stroke: string; dashed?: boolean; glow?: string }> = ({ fill, stroke, dashed, glow }) => (
-  <svg width={20} height={20} aria-hidden>
-    {!!glow && <circle cx={10} cy={10} r={6} fill="none" stroke={glow} strokeOpacity={0.45} strokeWidth={6} />}
+/** A legend swatch drawn exactly like a map marker: 4.5 px radius and a 1.5 px edge */
+const Dot: FC<{ fill: string; stroke: string; dotted?: boolean; glow?: string }> = ({ fill, stroke, dotted, glow }) => (
+  <svg width={16} height={16} aria-hidden>
+    {!!glow && <circle cx={8} cy={8} r={4.5} fill="none" stroke={glow} strokeOpacity={0.5} strokeWidth={4} />}
     <circle
-      cx={10}
-      cy={10}
-      r={6}
+      cx={8}
+      cy={8}
+      r={4.5}
       fill={fill}
       stroke={stroke}
-      strokeWidth={2}
-      strokeDasharray={dashed ? "2 2" : undefined}
+      strokeWidth={1.5}
+      pathLength={dotted ? 16 : undefined}
+      strokeDasharray={dotted ? "1 1" : undefined}
+      strokeLinecap={dotted ? "round" : undefined}
     />
   </svg>
 );
@@ -109,7 +112,7 @@ const MapLegend = () => (
       label="CPU 90% and above"
     />
     <LegendItem
-      swatch={<Dot fill={consoleColors.mapActive} stroke={consoleColors.mapIdle} dashed />}
+      swatch={<Dot fill={consoleColors.mapActive} stroke={consoleColors.mapIdle} dotted />}
       label="Clusters without metrics"
     />
     <LegendItem
