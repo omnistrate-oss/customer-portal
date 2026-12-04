@@ -165,6 +165,10 @@ export const getConsoleRoute = (): string => {
   return "/console";
 };
 
+export const getConsoleMapRoute = (): string => {
+  return "/console/map";
+};
+
 export const getConsoleRegionRoute = (region: string): string => {
   return `/console/${encodeURIComponent(region)}`;
 };

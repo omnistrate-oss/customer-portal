@@ -119,6 +119,14 @@ body,
     --console-chart-grid: #e7e7e7;
     --console-chart-axis: #c2c2c2;
     --console-chart-event: #8a93a3;
+    /* World map. Lime is the Nebius brand color; on light land it needs the dark green edge. */
+    --console-map-ocean: #f7f8f9;
+    --console-map-land: #e4e7ec;
+    --console-map-border: #ffffff;
+    --console-map-idle: #6f7889;
+    --console-map-active: #e0ff4f;
+    --console-map-active-edge: #3d5a00;
+    --console-map-track: #d4d8df;
 
     /* Default color of the shared Text component */
     --text-default: #101828;
@@ -180,6 +188,13 @@ body,
     --console-chart-grid: #303035;
     --console-chart-axis: #4a4a52;
     --console-chart-event: #7c7c86;
+    --console-map-ocean: #18181b;
+    --console-map-land: #2e2e34;
+    --console-map-border: #1c1c1f;
+    --console-map-idle: #8d8d96;
+    --console-map-active: #e0ff4f;
+    --console-map-active-edge: #c6e63a;
+    --console-map-track: #45454d;
 
     --text-default: #f2f2f5;
     --white: #1c1c1f;

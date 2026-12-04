@@ -59,6 +59,7 @@
     "buffer": "^6.0.3",
     "clipboardy": "^3.0.0",
     "clsx": "^2.1.1",
+    "d3-geo": "3.1.1",
     "date-fns": "^2.29.3",
     "dayjs": "^1.11.11",
     "dompurify": "3.4.17",
@@ -98,6 +99,8 @@
     "swagger-ui-react": "^5.29.5",
     "tailwind-merge": "^2.6.0",
     "tailwindcss-animate": "^1.0.7",
+    "topojson-client": "3.1.0",
+    "world-atlas": "2.0.2",
     "yup": "^0.32.11"
   },
   "devDependencies": {
@@ -105,9 +108,11 @@
     "@inquirer/prompts": "^8.3.0",
     "@playwright/test": "^1.60.0",
     "@tailwindcss/typography": "^0.5.16",
+    "@types/d3-geo": "3.1.0",
     "@types/node": "20.14.11",
     "@types/react-date-range": "1.4.0",
     "@types/react-google-recaptcha": "^2.1.9",
+    "@types/topojson-client": "3.1.5",
     "autoprefixer": "^10.4.20",
     "eslint": "^8.56.0",
     "eslint-config-next": "^15.0.1",

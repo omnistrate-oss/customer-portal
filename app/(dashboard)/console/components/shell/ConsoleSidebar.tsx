@@ -9,6 +9,7 @@ import useBillingStatus from "app/(dashboard)/billing/hooks/useBillingStatus";
 import AdminShieldIcon from "src/components/Icons/AdminShield/AdminShieldIcon";
 import ChevronDownIcon from "src/components/Icons/ChevronDown/ChevronDownIcon";
 import CreditCardIcon from "src/components/Icons/CreditCard/CreditCardIcon";
+import GlobeIcon from "src/components/Icons/Globe/GlobeIcon";
 import HomeIcon from "src/components/Icons/Home/HomeIcon";
 import { useProviderOrgDetails } from "src/providers/ProviderOrgDetailsProvider";
 import { consoleColors } from "src/themeConfig";
@@ -17,6 +18,7 @@ import {
   ConsoleBillingTab,
   getAccessControlRoute,
   getConsoleBillingRoute,
+  getConsoleMapRoute,
   getConsoleRegionRoute,
   getConsoleRoute,
   getConsoleServiceRoute,
@@ -165,8 +167,8 @@ const ConsoleSidebar = () => {
         </Box>
       </Link>
 
-      {!!navRegion && (
-        <Stack gap="2px" sx={{ mt: "4px" }}>
+      <Stack gap="2px" sx={{ mt: "4px" }}>
+        {!!navRegion && (
           <NavLink
             href={getConsoleRegionRoute(navRegion)}
             data-active={currentPath === getConsoleRegionRoute(navRegion)}
@@ -174,8 +176,12 @@ const ConsoleSidebar = () => {
             <HomeIcon color={consoleColors.sidebarText} />
             <NavText>Home</NavText>
           </NavLink>
-        </Stack>
-      )}
+        )}
+        <NavLink href={getConsoleMapRoute()} data-active={currentPath === getConsoleMapRoute()}>
+          <GlobeIcon color={consoleColors.sidebarText} />
+          <NavText>Global overview</NavText>
+        </NavLink>
+      </Stack>
 
       {CONSOLE_NAV_SECTIONS.map((section) => {
         const services = CONSOLE_SERVICES.filter((service) => service.navSection === section.id);

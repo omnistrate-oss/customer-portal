@@ -84,6 +84,17 @@ export const consoleColors = {
   infoText: "var(--console-info-text)",
   neutralBg: "var(--console-neutral-bg)",
   neutralText: "var(--console-neutral-text)",
+  // World map on the console overview: land, the Nebius lime for regions with clusters and its
+  // dark edge, which gives the lime marks contrast on light land
+  mapOcean: "var(--console-map-ocean)",
+  mapLand: "var(--console-map-land)",
+  mapBorder: "var(--console-map-border)",
+  mapIdle: "var(--console-map-idle)",
+  mapActive: "var(--console-map-active)",
+  mapActiveEdge: "var(--console-map-active-edge)",
+  mapTrack: "var(--console-map-track)",
+  mapWarning: "var(--console-chart-warning)",
+  mapCritical: "var(--console-chart-critical)",
 };
 
 export const colors = themeConfig.colors;
