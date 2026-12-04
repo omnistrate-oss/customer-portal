@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 
 import { COLUMN_PREFERENCE_TABLE_IDS } from "src/components/ColumnPreference/tableIds";
 import { DateRange } from "src/components/DateRangePicker/DateTimeRangePickerStatic";
+import { useConsoleLayout } from "src/context/ConsoleLayoutContext";
 import { useGlobalData } from "src/providers/GlobalDataProvider";
 import { EventType } from "src/types/event";
 import { initialRangeState } from "components/DateRangePicker/DateTimeRangePickerStatic";
@@ -13,10 +14,11 @@ import AuditLogsIcon from "../components/Icons/AuditLogsIcon";
 import PageContainer from "../components/Layout/PageContainer";
 import PageTitle from "../components/Layout/PageTitle";
 
+import ConsoleAuditLogsPage from "./components/ConsoleAuditLogsPage";
 import EventsTableHeader from "./components/EventsTableHeader";
 import useAuditLogs from "./hooks/useAuditLogs";
 
-const EventsPage = () => {
+const DefaultEventsPage = () => {
   const [pageIndex, setPageIndex] = useState(0);
   const [selectedDateRange, setSelectedDateRange] = useState<DateRange>(initialRangeState);
   const [selectedServiceId, setSelectedServiceId] = useState<string>("");
@@ -96,6 +98,12 @@ const EventsPage = () => {
       </div>
     </PageContainer>
   );
+};
+
+// Inside the console shell the audit log uses the console table; elsewhere it keeps the default data grid.
+const EventsPage = () => {
+  const { enabled: isConsoleLayout } = useConsoleLayout();
+  return isConsoleLayout ? <ConsoleAuditLogsPage /> : <DefaultEventsPage />;
 };
 
 export default EventsPage;
