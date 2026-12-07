@@ -59,6 +59,9 @@ test("an exception missing a reason or a valid date is rejected and covers nothi
   for (const bad of [
     exception({ reason: "" }),
     exception({ expires: "next month" }),
+    exception({ expires: "2027-02-29" }),
+    exception({ expires: "2027-99-99" }),
+    exception({ expires: "2027-1-5" }),
     exception({ expires: undefined }),
   ]) {
     const result = evaluate(report, [bad], TODAY);

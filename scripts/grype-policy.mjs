@@ -29,6 +29,13 @@ const describe = (match) => {
   return `${vulnerability.severity} ${artifact.name}@${artifact.version} ${vulnerability.id} (${fix})`;
 };
 
+// True only for a calendar date written as YYYY-MM-DD. The round trip rejects
+// dates that do not exist, such as 2027-02-30, which would otherwise never expire.
+const isRealDate = (value) => {
+  const date = new Date(`${value}T00:00:00Z`);
+  return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === value;
+};
+
 /**
  * Sorts a report's High and Critical findings into those that fail the scan,
  * those with no fix, and those covered by an exception. `today` is YYYY-MM-DD.
@@ -37,7 +44,7 @@ export const evaluate = (report, exceptions, today) => {
   const invalidExceptions = exceptions.filter(
     (entry) =>
       EXCEPTION_FIELDS.some((field) => typeof entry?.[field] !== "string" || !entry[field].trim()) ||
-      !/^\d{4}-\d{2}-\d{2}$/.test(entry.expires)
+      !isRealDate(entry.expires)
   );
   const usable = exceptions.filter((entry) => !invalidExceptions.includes(entry));
 

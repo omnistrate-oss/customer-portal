@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { IconButton } from "@mui/material";
 
+import { copyToClipboard } from "src/utils/copyToClipboard";
 import CopyIcon from "components/Icons/CopyIcon/DataGridCopyIcon";
 
 import Tooltip from "../Tooltip/Tooltip";
@@ -16,8 +17,7 @@ const CopyButton = ({
   const [tooltipText, setTooltipText] = useState(defaultTooltipText);
 
   function handleClick() {
-    navigator.clipboard
-      .writeText(text)
+    copyToClipboard(text)
       .then(() => setTooltipText("Copied"))
       .catch(() => setTooltipText("Unable to copy to clipboard"))
       .finally(() => setTimeout(() => setTooltipText(defaultTooltipText), 1500)); // Reset the tooltip text after copying
