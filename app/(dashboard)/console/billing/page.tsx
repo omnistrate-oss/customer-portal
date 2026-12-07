@@ -31,13 +31,18 @@ import { consoleTabSx } from "../components/ui/consoleTabStyles";
 import { ConsoleCard, ConsoleLinkButton, ConsolePage, ConsolePageHeader } from "../components/ui/ConsoleUI";
 
 import {
+  BILLING_DIMENSIONS,
   BillingLine,
+  BillingTotal,
   formatMoney,
   formatQuantity,
   formatRate,
+  formatRateAmount,
   getDailySeries,
+  HOURS_PER_MONTH,
   summarizeSubscriptionMonth,
   summarizeUsage,
+  totalSummaries,
 } from "./billingModel";
 import DailyUsageCharts from "./DailyUsageCharts";
 
@@ -200,7 +205,14 @@ const UsageLinesTable = ({ lines, ariaLabel }: { lines: BillingLine[]; ariaLabel
       {
         header: "Rate",
         width: "minmax(0, 1.4fr)",
-        render: (line) => <CellValue secondary>{formatRate(line.rate, line.dimension.rateUnit)}</CellValue>,
+        render: (line) => (
+          <CellValue secondary>
+            {formatRate(line.rate, line.dimension.rateUnit)}
+            {line.dimension.showMonthlyRate && !!line.rate
+              ? ` (${formatRateAmount(line.rate.amount * HOURS_PER_MONTH, line.rate.currency)} per GiB-month)`
+              : ""}
+          </CellValue>
+        ),
       },
       {
         header: "Estimated cost",
@@ -209,6 +221,39 @@ const UsageLinesTable = ({ lines, ariaLabel }: { lines: BillingLine[]; ariaLabel
       },
     ]}
   />
+);
+
+/** Estimated cost and metered hours of all the services in view, above the per-service tables. */
+const UsageTotalCard = ({ total, title }: { total: BillingTotal; title: string }) => (
+  <ConsoleCard sx={{ padding: "16px 20px" }} data-testid="console-billing-usage-total">
+    <Stack direction="row" alignItems="baseline" justifyContent="space-between" gap="16px" flexWrap="wrap">
+      <Text size="medium" weight="semibold" color={consoleColors.textPrimary}>
+        {title}
+      </Text>
+      <Text size="medium" weight="semibold" color={consoleColors.textPrimary}>
+        {total.isPriced ? formatMoney(total.cost, total.currency) : "Not priced"}
+      </Text>
+    </Stack>
+    <Box
+      sx={{
+        mt: "12px",
+        display: "grid",
+        gridTemplateColumns: "repeat(auto-fit, minmax(160px, 1fr))",
+        gap: "8px 24px",
+      }}
+    >
+      {BILLING_DIMENSIONS.map((dimension) => (
+        <Box key={dimension.key}>
+          <Text size="small" weight="regular" color={consoleColors.textSecondary}>
+            {dimension.label}
+          </Text>
+          <Text size="small" weight="semibold" color={consoleColors.textPrimary}>
+            {formatQuantity(total.quantities[dimension.key])} {dimension.unit}
+          </Text>
+        </Box>
+      ))}
+    </Box>
+  </ConsoleCard>
 );
 
 const ServiceUsageCard = ({ subscription }: { subscription: ConsoleBillingSubscriptionUsage }) => {
@@ -289,9 +334,8 @@ const ConsoleBillingPage = () => {
   const visibleSubscriptions = subscriptions.filter(
     (subscription) => selectedSubscription === ALL_SERVICES || subscription.subscriptionId === selectedSubscription
   );
-  const monthSummaries = subscriptions.map((subscription) => summarizeSubscriptionMonth(subscription));
-  const monthCost = monthSummaries.reduce((total, summary) => total + summary.cost, 0);
-  const monthCurrency = monthSummaries.find((summary) => summary.isPriced)?.currency || "USD";
+  // The month total is the sum of the service cards' totals below it.
+  const monthTotal = totalSummaries(subscriptions.map((subscription) => summarizeSubscriptionMonth(subscription)));
   const meteredThrough = subscriptions
     .map((subscription) => subscription.month.endTime)
     .filter((value): value is string => Boolean(value))
@@ -301,6 +345,11 @@ const ConsoleBillingPage = () => {
     () => getDailySeries(visibleSubscriptions, usageRange),
     [visibleSubscriptions, usageRange]
   );
+  const rangeSummaries = visibleSubscriptions.map((subscription) => ({
+    subscription,
+    summary: summarizeUsage(subscription.daily, subscription.prices),
+  }));
+  const rangeTotal = totalSummaries(rangeSummaries.map(({ summary }) => summary));
 
   const invoices: Invoice[] = useMemo(() => invoicesQuery.data?.invoices || [], [invoicesQuery.data]);
   const openInvoices = invoices.filter(
@@ -383,7 +432,7 @@ const ConsoleBillingPage = () => {
           <Box sx={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(240px, 1fr))", gap: "16px" }}>
             <SummaryTile
               label="Estimated cost this month"
-              value={formatMoney(monthCost, monthCurrency)}
+              value={formatMoney(monthTotal.cost, monthTotal.currency)}
               hint={meteredThrough ? `Metered through ${formatDateTime(meteredThrough)}` : "No usage metered yet"}
             />
             {isStripe ? (
@@ -505,26 +554,34 @@ const ConsoleBillingPage = () => {
             </Stack>
           </Stack>
           <DailyUsageCharts points={dailyPoints} />
-          <Text size="medium" weight="semibold" color={consoleColors.textSecondary} sx={{ mt: "32px", mb: "4px" }}>
+          <Text size="small" weight="regular" color={consoleColors.textSecondary} sx={{ mt: "12px" }}>
+            Storage is billed on provisioned disk size, including the disks of stopped clusters.
+          </Text>
+          <Text size="medium" weight="semibold" color={consoleColors.textSecondary} sx={{ mt: "32px", mb: "12px" }}>
             {rangeLabel} by service
           </Text>
           <Stack gap="16px">
-            {visibleSubscriptions.map((subscription) => {
-              const summary = summarizeUsage(subscription.daily, subscription.prices);
-              return (
-                <ConsoleCard key={subscription.subscriptionId} sx={{ padding: "16px 20px" }}>
-                  <Stack direction="row" alignItems="baseline" justifyContent="space-between" gap="16px">
-                    <Text size="medium" weight="semibold" color={consoleColors.textPrimary}>
-                      {serviceTitle(subscription)}
-                    </Text>
-                    <Text size="medium" weight="semibold" color={consoleColors.textPrimary}>
-                      {summary.isPriced ? formatMoney(summary.cost, summary.currency) : "Not priced"}
-                    </Text>
-                  </Stack>
-                  <UsageLinesTable lines={summary.lines} ariaLabel={`${rangeLabel} of ${serviceTitle(subscription)}`} />
-                </ConsoleCard>
-              );
-            })}
+            <UsageTotalCard
+              total={rangeTotal}
+              title={
+                selectedSubscription === ALL_SERVICES || rangeSummaries.length !== 1
+                  ? "Total of all services"
+                  : `Total of ${serviceTitle(rangeSummaries[0].subscription)}`
+              }
+            />
+            {rangeSummaries.map(({ subscription, summary }) => (
+              <ConsoleCard key={subscription.subscriptionId} sx={{ padding: "16px 20px" }}>
+                <Stack direction="row" alignItems="baseline" justifyContent="space-between" gap="16px">
+                  <Text size="medium" weight="semibold" color={consoleColors.textPrimary}>
+                    {serviceTitle(subscription)}
+                  </Text>
+                  <Text size="medium" weight="semibold" color={consoleColors.textPrimary}>
+                    {summary.isPriced ? formatMoney(summary.cost, summary.currency) : "Not priced"}
+                  </Text>
+                </Stack>
+                <UsageLinesTable lines={summary.lines} ariaLabel={`${rangeLabel} of ${serviceTitle(subscription)}`} />
+              </ConsoleCard>
+            ))}
           </Stack>
         </Box>
       )}

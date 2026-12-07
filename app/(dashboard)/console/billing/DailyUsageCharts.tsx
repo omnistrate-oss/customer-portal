@@ -24,7 +24,7 @@ const ChartTooltip = ({
   dimension,
 }: {
   active?: boolean;
-  payload?: { value?: number }[];
+  payload?: { value?: number; payload?: DailyPoint }[];
   label?: string;
   dimension: BillingDimension;
 }) => {
@@ -43,15 +43,17 @@ const ChartTooltip = ({
         {formatDay(label)}
       </Text>
       <Text size="small" weight="semibold" color={consoleColors.textPrimary}>
-        {formatQuantity(payload[0].value || 0)} {dimension.unit}
+        {formatQuantity(payload[0].value || 0)} {dimension.averageUnit} on average ·{" "}
+        {formatQuantity(payload[0].payload?.hours[dimension.key] || 0)} {dimension.unit}
       </Text>
     </Box>
   );
 };
 
 /**
- * One bar chart per billed dimension. Each dimension has its own unit, so the charts are small
- * multiples with their own y-axis instead of one chart with mixed units.
+ * One bar chart per billed dimension. Each bar is the average amount provisioned that day, which
+ * is the day's metered hours divided by 24. Each dimension has its own unit, so the charts are
+ * small multiples with their own y-axis instead of one chart with mixed units.
  */
 const DailyUsageCharts: FC<{ points: DailyPoint[] }> = ({ points }) => (
   <Box
@@ -64,7 +66,7 @@ const DailyUsageCharts: FC<{ points: DailyPoint[] }> = ({ points }) => (
           {dimension.label}
         </Text>
         <Text size="xsmall" weight="regular" color={consoleColors.textSecondary} sx={{ mb: "8px" }}>
-          {dimension.unit} per day
+          {dimension.dailyAverageLabel}
         </Text>
         <Box sx={{ height: 180 }}>
           <ResponsiveContainer width="100%" height="100%">
