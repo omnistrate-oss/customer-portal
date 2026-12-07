@@ -52,6 +52,11 @@ export default defineConfig({
       use: { trace: "off" },
     },
     {
+      name: "mocked-tests",
+      testDir: "./tests/mocked",
+      use: { ...devices["Desktop Chrome"] },
+    },
+    {
       name: "deployment-tests",
       testDir: "./tests/deployments",
       use: {

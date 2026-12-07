@@ -15,6 +15,7 @@ const HAR_SUBMODULE = "tests/fixtures/hars";
 const MODULE_TO_PROJECT: Record<string, string> = {
   auth: "auth-tests",
   deployments: "deployment-tests",
+  mocked: "mocked-tests",
 };
 
 // ─── Helpers ───
@@ -262,7 +263,7 @@ const buildPlaywrightArgs = (opts: Options): string[] => {
 
     // Always include user-setup when running non-auth projects
     const projectList = Array.from(projects);
-    const needsUserSetup = projectList.some((p) => p !== "auth-tests");
+    const needsUserSetup = projectList.some((p) => p !== "auth-tests" && p !== "mocked-tests");
 
     if (needsUserSetup) args.push("--project", "user-setup");
 
