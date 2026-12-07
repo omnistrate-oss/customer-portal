@@ -27,11 +27,18 @@ type ConsoleResourceTableProps = {
   getDeleteDisabledReason: (instance: ResourceInstance) => string;
 };
 
+const columnMinWidth = (column: ConsoleListColumn) =>
+  column.kind === "name" ? 260 : column.kind === "status" ? 120 : 110;
+
 const columnWidth = (column: ConsoleListColumn) => {
   if (column.kind === "name") return "minmax(260px, 2.4fr)";
   if (column.kind === "status") return "minmax(120px, 0.9fr)";
   return "minmax(110px, 1fr)";
 };
+
+// Width of the actions column and of the rows' horizontal padding
+const ACTIONS_WIDTH = 48;
+const ROW_PADDING = 32;
 
 const CellText: FC<{ children: React.ReactNode; secondary?: boolean }> = ({ children, secondary }) => (
   <Text
@@ -46,7 +53,9 @@ const CellText: FC<{ children: React.ReactNode; secondary?: boolean }> = ({ chil
 
 /**
  * Instance table in the Nebius console style: a header row followed by bordered rows in
- * one rounded container. The columns come from the service's registry entry.
+ * one rounded container. The columns come from the service's registry entry. From the tablet
+ * breakpoint up, a table wider than its container scrolls horizontally inside it. Below the
+ * tablet breakpoint each row becomes a stacked card with the name on top.
  */
 const ConsoleResourceTable: FC<ConsoleResourceTableProps> = ({
   service,
@@ -57,7 +66,9 @@ const ConsoleResourceTable: FC<ConsoleResourceTableProps> = ({
 }) => {
   const { subscriptionsObj } = useGlobalData();
   const [menu, setMenu] = useState<{ anchor: HTMLElement; instance: ResourceInstance } | null>(null);
-  const gridTemplateColumns = `${service.list.columns.map(columnWidth).join(" ")} 48px`;
+  const gridTemplateColumns = `${service.list.columns.map(columnWidth).join(" ")} ${ACTIONS_WIDTH}px`;
+  const tableMinWidth =
+    service.list.columns.reduce((total, column) => total + columnMinWidth(column), 0) + ACTIONS_WIDTH + ROW_PADDING;
 
   const renderCell = (column: ConsoleListColumn, instance: ResourceInstance) => {
     switch (column.kind) {
@@ -116,53 +127,102 @@ const ConsoleResourceTable: FC<ConsoleResourceTableProps> = ({
   };
 
   return (
-    <Box role="table" aria-label={service.entity.plural} data-testid="console-resource-table">
-      <Box
-        role="row"
-        sx={{ display: "grid", gridTemplateColumns, alignItems: "center", padding: "0 16px", height: "40px" }}
-      >
-        {service.list.columns.map((column) => (
-          <Box role="columnheader" key={`${column.kind}-${column.header}`}>
-            <Text component="span" size="small" weight="regular" color={consoleColors.textSecondary}>
-              {column.header}
-            </Text>
-          </Box>
-        ))}
-        <Box role="columnheader" aria-label="Actions" />
-      </Box>
-      <Box sx={{ border: `1px solid ${consoleColors.line}`, borderRadius: "10px", overflow: "hidden" }}>
-        {instances.map((instance, index) => (
-          <Box
-            role="row"
-            key={instance.id}
-            data-testid={`console-row-${instance.id}`}
-            sx={{
-              display: "grid",
-              gridTemplateColumns,
-              alignItems: "center",
-              padding: "12px 16px",
-              minHeight: "64px",
-              borderTop: index === 0 ? "none" : `1px solid ${consoleColors.line}`,
-              backgroundColor: consoleColors.surface,
-              "&:hover": { backgroundColor: consoleColors.surfaceMuted },
-            }}
-          >
-            {service.list.columns.map((column) => (
-              <Box role="cell" key={`${column.kind}-${column.header}`} sx={{ minWidth: 0, pr: "12px" }}>
-                {renderCell(column, instance)}
-              </Box>
-            ))}
-            <Box role="cell" sx={{ display: "flex", justifyContent: "flex-end" }}>
-              <IconButton
-                aria-label={`Actions for ${getInstanceName(instance, service)}`}
-                size="small"
-                onClick={(event) => setMenu({ anchor: event.currentTarget, instance })}
-              >
-                <DotsVerticalIcon color={consoleColors.textSecondary} />
-              </IconButton>
+    <Box
+      role="table"
+      aria-label={service.entity.plural}
+      data-testid="console-resource-table"
+      sx={{ overflowX: { xs: "visible", tablet: "auto" } }}
+    >
+      <Box sx={{ minWidth: { xs: 0, tablet: tableMinWidth } }}>
+        <Box
+          role="row"
+          sx={{
+            display: { xs: "none", tablet: "grid" },
+            gridTemplateColumns,
+            alignItems: "center",
+            padding: "0 16px",
+            height: "40px",
+          }}
+        >
+          {service.list.columns.map((column) => (
+            <Box role="columnheader" key={`${column.kind}-${column.header}`}>
+              <Text component="span" size="small" weight="regular" color={consoleColors.textSecondary}>
+                {column.header}
+              </Text>
             </Box>
-          </Box>
-        ))}
+          ))}
+          <Box role="columnheader" aria-label="Actions" />
+        </Box>
+        <Box sx={{ border: `1px solid ${consoleColors.line}`, borderRadius: "10px", overflow: "hidden" }}>
+          {instances.map((instance, index) => (
+            <Box
+              role="row"
+              key={instance.id}
+              data-testid={`console-row-${instance.id}`}
+              sx={{
+                display: { xs: "flex", tablet: "grid" },
+                flexDirection: "column",
+                gap: { xs: "6px", tablet: 0 },
+                position: "relative",
+                gridTemplateColumns,
+                alignItems: { xs: "stretch", tablet: "center" },
+                padding: "12px 16px",
+                minHeight: "64px",
+                borderTop: index === 0 ? "none" : `1px solid ${consoleColors.line}`,
+                backgroundColor: consoleColors.surface,
+                "&:hover": { backgroundColor: consoleColors.surfaceMuted },
+              }}
+            >
+              {service.list.columns.map((column) => {
+                const isName = column.kind === "name";
+                return (
+                  <Box
+                    role="cell"
+                    key={`${column.kind}-${column.header}`}
+                    sx={{
+                      minWidth: 0,
+                      // On phones the name leaves room for the actions button in the top right corner
+                      pr: { xs: isName ? "44px" : 0, tablet: "12px" },
+                      mb: { xs: isName ? "4px" : 0, tablet: 0 },
+                      display: { xs: isName ? "block" : "grid", tablet: "block" },
+                      gridTemplateColumns: "minmax(88px, 38%) minmax(0, 1fr)",
+                      columnGap: "12px",
+                      alignItems: "center",
+                    }}
+                  >
+                    {!isName && (
+                      <Box aria-hidden sx={{ display: { xs: "block", tablet: "none" } }}>
+                        <Text component="span" size="small" weight="regular" color={consoleColors.textSecondary}>
+                          {column.header}
+                        </Text>
+                      </Box>
+                    )}
+                    <Box sx={{ minWidth: 0 }}>{renderCell(column, instance)}</Box>
+                  </Box>
+                );
+              })}
+              <Box
+                role="cell"
+                sx={{
+                  display: "flex",
+                  justifyContent: "flex-end",
+                  position: { xs: "absolute", tablet: "static" },
+                  top: "8px",
+                  right: "8px",
+                }}
+              >
+                <IconButton
+                  aria-label={`Actions for ${getInstanceName(instance, service)}`}
+                  size="small"
+                  sx={{ width: { xs: 40, md: "auto" }, height: { xs: 40, md: "auto" } }}
+                  onClick={(event) => setMenu({ anchor: event.currentTarget, instance })}
+                >
+                  <DotsVerticalIcon color={consoleColors.textSecondary} />
+                </IconButton>
+              </Box>
+            </Box>
+          ))}
+        </Box>
       </Box>
 
       <Menu

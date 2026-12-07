@@ -118,7 +118,7 @@ const ConsoleServiceListPage = ({ params }: { params: Promise<{ region: string; 
       ) : (
         <>
           <Stack direction="row" alignItems="center" gap="8px" sx={{ mb: "16px" }}>
-            <Box sx={{ width: 290 }}>
+            <Box sx={{ width: { xs: "auto", tablet: 290 }, flex: { xs: 1, tablet: "none" }, minWidth: 0 }}>
               <TextField
                 fullWidth
                 size="small"

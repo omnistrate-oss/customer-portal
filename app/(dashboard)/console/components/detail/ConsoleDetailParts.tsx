@@ -23,10 +23,12 @@ export const PropertyList: FC<{ title?: string; rows: PropertyRow[]; testId?: st
           key={row.label}
           sx={{
             display: "grid",
-            gridTemplateColumns: "220px minmax(0, 1fr)",
+            // Phones stack the label above the value
+            gridTemplateColumns: { xs: "minmax(0, 1fr)", tablet: "220px minmax(0, 1fr)" },
             alignItems: "center",
             minHeight: "36px",
-            gap: "16px",
+            gap: { xs: "2px", tablet: "16px" },
+            py: { xs: "6px", tablet: 0 },
           }}
         >
           <Box component="dt">
@@ -61,7 +63,10 @@ export const PropertyList: FC<{ title?: string; rows: PropertyRow[]; testId?: st
 
 type SimpleColumn<T> = { header: string; width?: string; render: (row: T) => ReactNode };
 
-/** Small read-only grid table for hosts and endpoints, styled like the list page table. */
+/**
+ * Small read-only grid table for hosts and endpoints, styled like the list page table. Below the
+ * tablet breakpoint each row becomes a stacked card of label and value pairs.
+ */
 export const SimpleTable = <T,>({
   columns,
   rows,
@@ -80,7 +85,13 @@ export const SimpleTable = <T,>({
     <Box role="table" aria-label={ariaLabel}>
       <Box
         role="row"
-        sx={{ display: "grid", gridTemplateColumns, padding: "0 16px", height: "36px", alignItems: "center" }}
+        sx={{
+          display: { xs: "none", tablet: "grid" },
+          gridTemplateColumns,
+          padding: "0 16px",
+          height: "36px",
+          alignItems: "center",
+        }}
       >
         {columns.map((column, columnIndex) => (
           <Box role="columnheader" key={`${columnIndex}-${column.header}`}>
@@ -97,17 +108,37 @@ export const SimpleTable = <T,>({
               role="row"
               key={getRowKey(row)}
               sx={{
-                display: "grid",
+                display: { xs: "flex", tablet: "grid" },
+                flexDirection: "column",
+                gap: { xs: "6px", tablet: 0 },
                 gridTemplateColumns,
-                alignItems: "center",
-                padding: "10px 16px",
+                alignItems: { xs: "stretch", tablet: "center" },
+                padding: { xs: "12px 16px", tablet: "10px 16px" },
                 minHeight: "48px",
                 borderTop: index === 0 ? "none" : `1px solid ${consoleColors.line}`,
               }}
             >
               {columns.map((column, columnIndex) => (
-                <Box role="cell" key={`${columnIndex}-${column.header}`} sx={{ minWidth: 0, pr: "12px" }}>
-                  {column.render(row)}
+                <Box
+                  role="cell"
+                  key={`${columnIndex}-${column.header}`}
+                  sx={{
+                    minWidth: 0,
+                    pr: { xs: 0, tablet: "12px" },
+                    display: { xs: column.header ? "grid" : "block", tablet: "block" },
+                    gridTemplateColumns: "minmax(88px, 38%) minmax(0, 1fr)",
+                    columnGap: "12px",
+                    alignItems: "center",
+                  }}
+                >
+                  {!!column.header && (
+                    <Box aria-hidden sx={{ display: { xs: "block", tablet: "none" } }}>
+                      <Text component="span" size="small" weight="regular" color={consoleColors.textSecondary}>
+                        {column.header}
+                      </Text>
+                    </Box>
+                  )}
+                  <Box sx={{ minWidth: 0 }}>{column.render(row)}</Box>
                 </Box>
               ))}
             </Box>
@@ -134,7 +165,12 @@ export const CellValue: FC<{ children: ReactNode; secondary?: boolean; mono?: bo
     size="small"
     weight="regular"
     color={secondary ? consoleColors.textSecondary : consoleColors.textPrimary}
-    sx={{ wordBreak: "break-all", fontFamily: mono ? "monospace" : undefined }}
+    // Phones stack the cells, so words wrap whole there and only long tokens such as hosts break
+    sx={{
+      wordBreak: { xs: "normal", tablet: "break-all" },
+      overflowWrap: "anywhere",
+      fontFamily: mono ? "monospace" : undefined,
+    }}
   >
     {children}
   </Text>
