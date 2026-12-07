@@ -73,7 +73,8 @@ const RegionSelector = () => {
         aria-label="Select region"
         data-testid="console-region-selector"
         sx={{
-          height: "32px",
+          height: { xs: "40px", md: "32px" },
+          minWidth: 0,
           padding: "0 8px",
           gap: "6px",
           borderRadius: "6px",
@@ -103,7 +104,9 @@ const RegionSelector = () => {
         }}
         anchorOrigin={{ vertical: "bottom", horizontal: "left" }}
         transformOrigin={{ vertical: "top", horizontal: "left" }}
-        slotProps={{ paper: { sx: { width: 396, mt: "4px", borderRadius: "10px" } } }}
+        slotProps={{
+          paper: { sx: { width: 396, maxWidth: "calc(100vw - 16px)", mt: "4px", borderRadius: "10px" } },
+        }}
       >
         <Box sx={{ padding: "8px", borderBottom: `1px solid ${consoleColors.line}` }}>
           <TextField
@@ -117,7 +120,11 @@ const RegionSelector = () => {
             sx={consoleInputSx}
           />
         </Box>
-        <Box role="listbox" aria-label="Regions" sx={{ maxHeight: 420, overflowY: "auto", padding: "4px" }}>
+        <Box
+          role="listbox"
+          aria-label="Regions"
+          sx={{ maxHeight: { xs: "min(420px, calc(100dvh - 160px))", md: 420 }, overflowY: "auto", padding: "4px" }}
+        >
           {filteredRegions.map((name) => {
             const metadata = REGION_METADATA[name];
             const isSelected = name === currentRegion;
@@ -130,6 +137,7 @@ const RegionSelector = () => {
                 sx={{
                   borderRadius: "6px",
                   padding: "8px 12px",
+                  minHeight: { xs: "44px", md: "auto" },
                   backgroundColor: isSelected ? primaryTint(theme.palette.primary.main) : "transparent",
                 }}
               >

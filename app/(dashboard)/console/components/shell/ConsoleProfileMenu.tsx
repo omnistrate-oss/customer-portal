@@ -45,7 +45,7 @@ const ConsoleProfileMenu = () => {
         aria-expanded={!!anchorEl}
         onClick={(event) => setAnchorEl(event.currentTarget)}
         data-testid="console-profile-button"
-        sx={{ padding: "2px" }}
+        sx={{ padding: { xs: "4px", md: "2px" } }}
       >
         <Box
           sx={{
@@ -71,7 +71,7 @@ const ConsoleProfileMenu = () => {
         onClose={() => setAnchorEl(null)}
         anchorOrigin={{ vertical: "bottom", horizontal: "right" }}
         transformOrigin={{ vertical: "top", horizontal: "right" }}
-        slotProps={{ paper: { sx: { width: 280, mt: "6px", borderRadius: "10px" } } }}
+        slotProps={{ paper: { sx: { width: 280, maxWidth: "calc(100vw - 16px)", mt: "6px", borderRadius: "10px" } } }}
       >
         <Box sx={{ padding: "14px 16px" }}>
           <Text size="small" weight="semibold" color={consoleColors.textPrimary}>
@@ -103,7 +103,7 @@ const ConsoleProfileMenu = () => {
                   onClick={() => setThemePreference(option.value)}
                   sx={{
                     flex: 1,
-                    height: "30px",
+                    height: { xs: "40px", md: "30px" },
                     borderRadius: 0,
                     fontWeight: 400,
                     borderLeft: index === 0 ? "none" : `1px solid ${consoleColors.inputBorder}`,
@@ -122,9 +122,9 @@ const ConsoleProfileMenu = () => {
         <Divider />
         <Box sx={{ padding: "4px" }}>
           <Link href={getSettingsRoute()} onClick={() => setAnchorEl(null)}>
-            <MenuItem sx={{ borderRadius: "6px" }}>Profile settings</MenuItem>
+            <MenuItem sx={{ borderRadius: "6px", minHeight: { xs: "44px", md: "auto" } }}>Profile settings</MenuItem>
           </Link>
-          <MenuItem sx={{ borderRadius: "6px" }} onClick={logout}>
+          <MenuItem sx={{ borderRadius: "6px", minHeight: { xs: "44px", md: "auto" } }} onClick={logout}>
             Sign out
           </MenuItem>
         </Box>

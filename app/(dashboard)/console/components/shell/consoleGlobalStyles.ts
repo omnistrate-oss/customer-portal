@@ -5,6 +5,9 @@ import { consoleColors } from "src/themeConfig";
 const LAYOUT = 'html[data-console-layout="nebius"]';
 const DARK = 'html[data-console-theme="dark"]';
 
+/** Phones: below the theme's tablet breakpoint of 600 px. */
+const PHONE = "@media (max-width: 599.95px)";
+
 /**
  * Global overrides that give the shared portal components the console look while the
  * console shell is mounted. Every selector starts with an attribute that only the console
@@ -87,6 +90,24 @@ export const getConsoleGlobalStyles = (primary: string) => ({
   },
   [`${LAYOUT} .MuiTableCell-root`]: {
     borderColor: `${consoleColors.line} !important`,
+  },
+
+  // Phones: dialogs fill the screen and scroll their content, as in the Nebius console
+  [PHONE]: {
+    [`${LAYOUT} .MuiDialog-container > .MuiDialog-paper`]: {
+      margin: "0 !important",
+      width: "100% !important",
+      maxWidth: "100% !important",
+      height: "100%",
+      maxHeight: "100% !important",
+      borderRadius: "0 !important",
+      overflowY: "auto",
+    },
+    // Tab rows that are not set to scroll, such as those of the shared Settings page, scroll sideways
+    [`${LAYOUT} .MuiTabs-scroller.MuiTabs-fixed`]: {
+      overflowX: "auto !important",
+      scrollbarWidth: "none",
+    },
   },
 
   // Dark theme surfaces for shared components that hard-code light colors

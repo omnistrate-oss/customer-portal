@@ -15,6 +15,9 @@ import { getConsoleStatus, STATUS_TONE_COLORS } from "../../utils";
 const pillStyles = {
   borderRadius: "999px",
   height: "36px",
+  // Touch screens below md get the 40 px tap height. A media query keeps a caller's own height,
+  // such as the 28 px row buttons, in effect from md up.
+  "@media (max-width: 899.95px)": { height: "40px" },
   padding: "0 16px",
   gap: "8px",
   boxShadow: "none",
@@ -68,8 +71,10 @@ export const ConsoleButton: FC<ConsoleButtonProps> = ({ tone = "primary", sx, ..
 export const ConsoleLinkButton = styled(Link)(({ theme }) => ({
   display: "inline-flex",
   alignItems: "center",
+  justifyContent: "center",
   gap: "8px",
   height: "36px",
+  [theme.breakpoints.down("md")]: { height: "40px" },
   padding: "0 16px",
   borderRadius: "999px",
   backgroundColor: theme.palette.primary.main,
@@ -115,9 +120,16 @@ export const ConsoleStatusBadge: FC<{ status?: string }> = ({ status }) => {
 export type BreadcrumbItem = { label: string; href?: string };
 
 export const ConsoleBreadcrumbs: FC<{ items: BreadcrumbItem[] }> = ({ items }) => (
-  <Stack direction="row" alignItems="center" gap="6px" component="nav" aria-label="Breadcrumbs" sx={{ mb: "8px" }}>
+  <Stack
+    direction="row"
+    alignItems="center"
+    gap="6px"
+    component="nav"
+    aria-label="Breadcrumbs"
+    sx={{ mb: "8px", flexWrap: { xs: "wrap", md: "nowrap" }, minWidth: 0 }}
+  >
     {items.map((item, index) => (
-      <Stack key={`${item.label}-${index}`} direction="row" alignItems="center" gap="6px">
+      <Stack key={`${item.label}-${index}`} direction="row" alignItems="center" gap="6px" sx={{ minWidth: 0 }}>
         {index > 0 && (
           <Text component="span" size="small" weight="regular" color={consoleColors.textHint}>
             /
@@ -136,7 +148,13 @@ export const ConsoleBreadcrumbs: FC<{ items: BreadcrumbItem[] }> = ({ items }) =
             </Text>
           </Link>
         ) : (
-          <Text component="span" size="small" weight="regular" color={consoleColors.textPrimary}>
+          <Text
+            component="span"
+            size="small"
+            weight="regular"
+            color={consoleColors.textPrimary}
+            sx={{ minWidth: 0, overflowWrap: "anywhere" }}
+          >
             {item.label}
           </Text>
         )}
@@ -156,10 +174,21 @@ type ConsolePageHeaderProps = {
 export const ConsolePageHeader: FC<ConsolePageHeaderProps> = ({ title, count, subtitle, actions, breadcrumbs }) => (
   <Box sx={{ mb: "20px" }}>
     {!!breadcrumbs?.length && <ConsoleBreadcrumbs items={breadcrumbs} />}
-    <Stack direction="row" alignItems="flex-start" justifyContent="space-between" gap="16px">
+    <Stack
+      direction={{ xs: "column", md: "row" }}
+      alignItems={{ xs: "stretch", md: "flex-start" }}
+      justifyContent="space-between"
+      gap={{ xs: "12px", md: "16px" }}
+    >
       <Box sx={{ minWidth: 0, color: consoleColors.textPrimary }}>
         <Stack direction="row" alignItems="baseline" gap="10px">
-          <Text component="h1" size="heading" weight="semibold" color={consoleColors.textPrimary} sx={{ py: "5px" }}>
+          <Text
+            component="h1"
+            size="heading"
+            weight="semibold"
+            color={consoleColors.textPrimary}
+            sx={{ py: "5px", minWidth: 0, overflowWrap: "anywhere" }}
+          >
             {title}
           </Text>
           {count !== undefined && (
@@ -171,7 +200,14 @@ export const ConsolePageHeader: FC<ConsolePageHeaderProps> = ({ title, count, su
         {subtitle}
       </Box>
       {!!actions && (
-        <Stack direction="row" alignItems="center" gap="8px" flexShrink={0}>
+        <Stack
+          direction="row"
+          alignItems="center"
+          gap="8px"
+          flexShrink={0}
+          sx={{ flexWrap: { xs: "wrap", md: "nowrap" } }}
+          data-testid="console-page-actions"
+        >
           {actions}
         </Stack>
       )}
@@ -180,7 +216,7 @@ export const ConsolePageHeader: FC<ConsolePageHeaderProps> = ({ title, count, su
 );
 
 export const ConsolePage: FC<{ children: ReactNode; maxWidth?: number | string }> = ({ children, maxWidth }) => (
-  <Box sx={{ padding: "20px 24px 48px", maxWidth: maxWidth || "none" }}>{children}</Box>
+  <Box sx={{ padding: { xs: "16px 16px 40px", md: "20px 24px 48px" }, maxWidth: maxWidth || "none" }}>{children}</Box>
 );
 
 export const ConsoleCard = styled(Box)({

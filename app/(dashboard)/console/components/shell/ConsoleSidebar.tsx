@@ -3,7 +3,8 @@
 import { FC, ReactNode, useState } from "react";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
-import { Box, Collapse, Stack, styled } from "@mui/material";
+import CloseIcon from "@mui/icons-material/Close";
+import { Box, Collapse, IconButton, Stack, styled } from "@mui/material";
 import useBillingStatus from "app/(dashboard)/billing/hooks/useBillingStatus";
 
 import AdminShieldIcon from "src/components/Icons/AdminShield/AdminShieldIcon";
@@ -34,6 +35,9 @@ import useConsoleRegionCounts, { pickDefaultRegion } from "../../hooks/useConsol
 import { CONSOLE_NAV_SECTIONS, CONSOLE_SERVICES } from "../../registry/services";
 
 export const CONSOLE_SIDEBAR_WIDTH = 236;
+
+/** Width of the navigation drawer below md, where the rows are taller for touch. */
+export const CONSOLE_DRAWER_WIDTH = 280;
 
 const BILLING_TABS: { id: ConsoleBillingTab; label: string }[] = [
   { id: "overview", label: "Overview" },
@@ -126,7 +130,14 @@ const NavGroup: FC<{ name: string; icon: ReactNode; items: GroupItem[] }> = ({ n
   );
 };
 
-const ConsoleSidebar = () => {
+type ConsoleSidebarProps = {
+  /** Renders the sidebar inside the navigation drawer below md, with a close button and taller rows. */
+  inDrawer?: boolean;
+  /** Called when a link in the drawer is followed, so the drawer can close. */
+  onNavigate?: () => void;
+};
+
+const ConsoleSidebar = ({ inDrawer = false, onNavigate }: ConsoleSidebarProps) => {
   const currentPath = usePathname() || "";
   const searchParams = useSearchParams();
   const billingTab = (searchParams?.get("tab") as ConsoleBillingTab | null) || "overview";
@@ -145,27 +156,54 @@ const ConsoleSidebar = () => {
   return (
     <Box
       component="aside"
-      sx={{
-        width: CONSOLE_SIDEBAR_WIDTH,
-        flexShrink: 0,
-        height: "100%",
-        overflowY: "auto",
-        backgroundColor: consoleColors.sidebarBg,
-        padding: "0 6px 24px",
+      sx={
+        inDrawer
+          ? {
+              width: "100%",
+              minHeight: "100%",
+              backgroundColor: consoleColors.sidebarBg,
+              padding: "0 8px 24px",
+              // Rows of at least 40 px are easier to tap
+              "& a[data-active], & [role='button']": { height: "40px" },
+            }
+          : {
+              display: { xs: "none", md: "block" },
+              width: CONSOLE_SIDEBAR_WIDTH,
+              flexShrink: 0,
+              height: "100%",
+              overflowY: "auto",
+              backgroundColor: consoleColors.sidebarBg,
+              padding: "0 6px 24px",
+            }
+      }
+      onClick={(event) => {
+        if (onNavigate && (event.target as HTMLElement).closest("a")) onNavigate();
       }}
-      data-testid="console-sidebar"
+      data-testid={inDrawer ? "console-sidebar-drawer" : "console-sidebar"}
     >
-      <Link href={getConsoleRoute()} aria-label={orgName || "Home"}>
-        <Box sx={{ height: "56px", display: "flex", alignItems: "center", padding: "0 14px" }}>
-          {logoURL ? (
-            <LogoImage src={logoURL} alt={orgName} />
-          ) : (
-            <Text size="large" weight="bold" color={consoleColors.sidebarText}>
-              {orgName}
-            </Text>
-          )}
-        </Box>
-      </Link>
+      <Stack direction="row" alignItems="center" justifyContent="space-between">
+        <Link href={getConsoleRoute()} aria-label={orgName || "Home"}>
+          <Box sx={{ height: "56px", display: "flex", alignItems: "center", padding: "0 14px" }}>
+            {logoURL ? (
+              <LogoImage src={logoURL} alt={orgName} />
+            ) : (
+              <Text size="large" weight="bold" color={consoleColors.sidebarText}>
+                {orgName}
+              </Text>
+            )}
+          </Box>
+        </Link>
+        {inDrawer ? (
+          <IconButton
+            aria-label="Close navigation"
+            onClick={onNavigate}
+            sx={{ width: 40, height: 40, color: consoleColors.sidebarText }}
+            data-testid="console-nav-close"
+          >
+            <CloseIcon fontSize="small" />
+          </IconButton>
+        ) : null}
+      </Stack>
 
       <Stack gap="2px" sx={{ mt: "4px" }}>
         {!!navRegion && (
