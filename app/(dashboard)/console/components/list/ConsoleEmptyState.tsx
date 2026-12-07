@@ -17,25 +17,28 @@ type ConsoleEmptyStateProps = {
   action?: ReactNode;
 };
 
-/** Empty state laid out like the Nebius console: an illustration on the left and the text on the right. */
+/**
+ * Empty state laid out like the Nebius console: an illustration on the left and the text on the
+ * right. Phones stack a smaller illustration above the text.
+ */
 const ConsoleEmptyState: FC<ConsoleEmptyStateProps> = ({ title, description, icon: Icon, action }) => {
   const theme = useTheme();
 
   return (
     <Stack
-      direction="row"
-      alignItems="center"
+      direction={{ xs: "column", tablet: "row" }}
+      alignItems={{ xs: "flex-start", tablet: "center" }}
       justifyContent="center"
-      gap="40px"
-      sx={{ padding: "72px 24px" }}
+      gap={{ xs: "20px", tablet: "40px" }}
+      sx={{ padding: { xs: "32px 0", tablet: "72px 24px" } }}
       data-testid="console-empty-state"
     >
       {!!Icon && (
         <Box
           sx={{
-            width: 132,
-            height: 132,
-            borderRadius: "36px",
+            width: { xs: 88, tablet: 132 },
+            height: { xs: 88, tablet: 132 },
+            borderRadius: { xs: "24px", tablet: "36px" },
             display: "flex",
             alignItems: "center",
             justifyContent: "center",
@@ -44,7 +47,12 @@ const ConsoleEmptyState: FC<ConsoleEmptyStateProps> = ({ title, description, ico
             flexShrink: 0,
           }}
         >
-          <Icon width={64} height={64} />
+          <Box
+            component="span"
+            sx={{ display: "flex", "& svg": { width: { xs: 44, tablet: 64 }, height: { xs: 44, tablet: 64 } } }}
+          >
+            <Icon width={64} height={64} />
+          </Box>
         </Box>
       )}
       <Box sx={{ maxWidth: 320 }}>
