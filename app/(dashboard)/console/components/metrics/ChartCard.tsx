@@ -230,7 +230,7 @@ const ChartCard: FC<ChartCardProps> = ({
           <ButtonBase
             onClick={() => setExpanded(false)}
             aria-label="Close"
-            sx={{ borderRadius: "6px", padding: "4px" }}
+            sx={{ borderRadius: "6px", padding: { xs: "10px", md: "4px" } }}
           >
             <CloseIcon color={consoleColors.textSecondary} width="20" height="20" />
           </ButtonBase>
@@ -240,7 +240,14 @@ const ChartCard: FC<ChartCardProps> = ({
           onClick={() => setExpanded(true)}
           aria-label={`Open ${chart.title} full width`}
           title="Open full width"
-          sx={{ borderRadius: "6px", padding: "4px", color: consoleColors.textSecondary, flexShrink: 0 }}
+          sx={{
+            borderRadius: "6px",
+            // A 40 px tap target on touch screens; the negative margin keeps the header height
+            padding: { xs: "12px", md: "4px" },
+            margin: { xs: "-8px -8px 0 0", md: 0 },
+            color: consoleColors.textSecondary,
+            flexShrink: 0,
+          }}
         >
           <FullscreenIcon width={16} height={16} />
         </ButtonBase>
@@ -313,7 +320,13 @@ const ChartCard: FC<ChartCardProps> = ({
         fullWidth
         maxWidth="xl"
         aria-label={chart.title}
-        PaperProps={{ sx: { backgroundColor: consoleColors.surface, padding: "20px 24px", borderRadius: "10px" } }}
+        PaperProps={{
+          sx: {
+            backgroundColor: consoleColors.surface,
+            padding: { xs: "16px", md: "20px 24px" },
+            borderRadius: "10px",
+          },
+        }}
       >
         {header(true)}
         <Box sx={{ mt: "12px", maxHeight: "70vh", overflowY: "auto" }}>{body(420, true)}</Box>

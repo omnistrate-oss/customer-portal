@@ -80,7 +80,7 @@ type MetricsDashboardProps = {
 type BodyProps = Omit<MetricsDashboardProps, "createdAt"> & { mode: string | undefined; createdAt: number | undefined };
 
 const presetButtonSx = (selected: boolean) => ({
-  height: "32px",
+  height: { xs: "40px", md: "32px" },
   padding: "0 12px",
   borderRadius: "6px",
   backgroundColor: selected ? consoleColors.surface : "transparent",
