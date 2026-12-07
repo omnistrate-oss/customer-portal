@@ -153,7 +153,7 @@ const RegionTooltip: FC<RegionTooltipProps> = ({ region, loads, x, y, above }) =
         left: `max(8px, min(${x + 16}px, calc(100% - ${width + 8}px)))`,
         top: above ? y - 16 : y + 16,
         transform: above ? "translateY(-100%)" : "none",
-        width,
+        width: `min(${width}px, calc(100% - 16px))`,
         pointerEvents: "none",
         backgroundColor: consoleColors.surfaceRaised,
         border: `1px solid ${consoleColors.line}`,
@@ -400,7 +400,18 @@ const ConsoleMapPage = () => {
               selectedRegion={selectedRegion}
               hoveredRegion={hover?.region ?? null}
               onHover={(region, point) => setHover(region && point ? { region, ...point } : region ? hover : null)}
-              onSelect={(region) => setSelectedRegion(region === selectedRegion ? null : region)}
+              onSelect={(region) => {
+                const next = region === selectedRegion ? null : region;
+                setSelectedRegion(next);
+                // Below the desktop width the panel sits under the map, so it is scrolled into view
+                if (next && window.matchMedia("(max-width: 1135.95px)").matches) {
+                  window.requestAnimationFrame(() =>
+                    document
+                      .querySelector('[data-testid="console-map-region-panel"]')
+                      ?.scrollIntoView({ behavior: "smooth", block: "start" })
+                  );
+                }
+              }}
             />
             {!!hoveredRegion && !!hover && (
               <RegionTooltip

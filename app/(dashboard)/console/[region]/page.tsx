@@ -205,7 +205,7 @@ const ConsoleRegionHomePage = () => {
         <LoadingSpinner />
       ) : (
         <Box
-          sx={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(320px, 1fr))", gap: "16px" }}
+          sx={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(min(320px, 100%), 1fr))", gap: "16px" }}
           data-testid="console-home-resources"
         >
           {summaries.map(({ service, total, statusCounts, available }) => (
@@ -244,7 +244,12 @@ const ConsoleRegionHomePage = () => {
                     <IconButton
                       component="span"
                       size="small"
-                      sx={{ border: `1px solid ${consoleColors.inputBorder}`, color: consoleColors.textPrimary }}
+                      sx={{
+                        border: `1px solid ${consoleColors.inputBorder}`,
+                        color: consoleColors.textPrimary,
+                        width: { xs: 40, md: "auto" },
+                        height: { xs: 40, md: "auto" },
+                      }}
                     >
                       <PlusIcon />
                     </IconButton>
@@ -281,7 +286,13 @@ const ConsoleRegionHomePage = () => {
       {!!availableSummaries.length && (
         <>
           <SectionTitle>Featured</SectionTitle>
-          <Box sx={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(320px, 1fr))", gap: "16px" }}>
+          <Box
+            sx={{
+              display: "grid",
+              gridTemplateColumns: "repeat(auto-fill, minmax(min(320px, 100%), 1fr))",
+              gap: "16px",
+            }}
+          >
             {availableSummaries.map(({ service }) => (
               <ConsoleCard key={service.slug} sx={{ overflow: "hidden" }}>
                 <Box
@@ -352,18 +363,20 @@ const ConsoleRegionHomePage = () => {
                 key={event.id}
                 direction="row"
                 alignItems="center"
-                gap="16px"
+                gap={{ xs: "4px 12px", tablet: "16px" }}
                 sx={{
-                  padding: "12px 20px",
+                  // Phones put the message on its own line above the time, instance and user
+                  flexWrap: { xs: "wrap", tablet: "nowrap" },
+                  padding: { xs: "12px 16px", tablet: "12px 20px" },
                   borderTop: index === 0 ? "none" : `1px solid ${consoleColors.line}`,
                 }}
               >
-                <Box sx={{ width: 110, flexShrink: 0 }}>
+                <Box sx={{ width: { xs: "auto", tablet: 110 }, flexShrink: 0 }}>
                   <Text size="small" weight="regular" color={consoleColors.textSecondary}>
                     {formatRelativeTime(event.time)}
                   </Text>
                 </Box>
-                <Box sx={{ flex: 1, minWidth: 0 }}>
+                <Box sx={{ flex: { xs: "1 0 100%", tablet: 1 }, order: { xs: -1, tablet: 0 }, minWidth: 0 }}>
                   <Text size="small" weight="regular" color={consoleColors.textPrimary}>
                     {event.message}
                   </Text>
@@ -379,7 +392,14 @@ const ConsoleRegionHomePage = () => {
                     {event.resourceInstanceId}
                   </Text>
                 )}
-                <Box sx={{ width: 120, flexShrink: 0, textAlign: "right" }}>
+                <Box
+                  sx={{
+                    width: { xs: "auto", tablet: 120 },
+                    ml: { xs: "auto", tablet: 0 },
+                    flexShrink: 0,
+                    textAlign: "right",
+                  }}
+                >
                   <Text size="small" weight="regular" color={consoleColors.textSecondary}>
                     {event.userName || (event.eventSource === "Infra" ? "System" : event.eventSource || "-")}
                   </Text>
