@@ -1,5 +1,4 @@
 import { InputAdornment, Stack } from "@mui/material";
-import clipboard from "clipboardy";
 import { FC, useEffect, useRef, useState } from "react";
 
 import { $api } from "src/api/query";
@@ -152,7 +151,7 @@ const LogsDashboard: FC<LogsDashboardProps> = ({ dashboardEndpoint, id, subscrip
               disabled={!token || !dashboardUrl}
               variant="contained"
               onClick={() => {
-                clipboard.write(token);
+                navigator.clipboard.writeText(token);
                 window.open(dashboardUrl, "_blank");
               }}
             >

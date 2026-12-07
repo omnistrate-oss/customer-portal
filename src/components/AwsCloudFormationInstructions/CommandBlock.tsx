@@ -1,5 +1,4 @@
 import { Box, IconButton } from "@mui/material";
-import clipboard from "clipboardy";
 import { FC, useState } from "react";
 
 import CopyIcon from "src/components/CodeEditor/CopyIcon";
@@ -100,8 +99,8 @@ const CommandBlock: FC<CommandBlockProps> = ({
               }}
               onClick={() => {
                 if (copyDisabledReason) return;
-                clipboard
-                  .write(command)
+                navigator.clipboard
+                  .writeText(command)
                   .then(() => setTooltipText("Copied"))
                   .catch(() => setTooltipText("Unable to copy to clipboard"))
                   .finally(() => setTimeout(() => setTooltipText(DEFAULT_TOOLTIP_TEXT), 1500));

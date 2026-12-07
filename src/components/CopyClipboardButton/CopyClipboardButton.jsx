@@ -1,6 +1,5 @@
 import { useState } from "react";
 import { IconButton } from "@mui/material";
-import clipboard from "clipboardy";
 
 import DataGridCopyIcon from "../Icons/CopyIcon/DataGridCopyIcon";
 import Tooltip from "../Tooltip/Tooltip";
@@ -13,8 +12,8 @@ const CopyToClipboardButton = (props) => {
     e.stopPropagation();
     e.preventDefault();
     if (text) {
-      clipboard
-        .write(text)
+      navigator.clipboard
+        .writeText(text)
         .then(() => {
           setTooltipText("Copied");
         })
