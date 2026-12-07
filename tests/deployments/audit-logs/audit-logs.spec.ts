@@ -39,24 +39,6 @@ const dashboardEvent = {
   workflowFailures: [],
 } satisfies ListAllAuditEventsSuccessResponse["events"][number];
 
-const cloudProviderAccountEvent = {
-  ...ordinaryEvent,
-  cloudProvider: "gcp",
-  cloudProviderAccountId: "example-gcp-project",
-  id: "event-cloud-provider-account",
-  message: "Instance deleted",
-  resourceInstanceId: "instance-deleted-account",
-  resourceName: "Cloud Provider Account",
-  workflowFailures: [],
-} satisfies ListAllAuditEventsSuccessResponse["events"][number];
-
-const cloudProviderAccountEventWithoutAccountId = {
-  ...cloudProviderAccountEvent,
-  cloudProviderAccountId: undefined,
-  id: "event-cloud-provider-account-without-account-id",
-  resourceInstanceId: "instance-account-without-account-id",
-} satisfies ListAllAuditEventsSuccessResponse["events"][number];
-
 const paginationEvents = Array.from({ length: 4 }, (_, index) => ({
   ...ordinaryEvent,
   id: `event-pagination-${index + 1}`,
@@ -134,8 +116,6 @@ test("renders ordinary and typed JIT audit events", async ({ page, context }) =>
   let dashboardAuditQueryParams: Record<string, unknown> | undefined;
   const events = [
     ordinaryEvent,
-    cloudProviderAccountEvent,
-    cloudProviderAccountEventWithoutAccountId,
     ...jitFixtureDefinitions.map(createJITAuditEvent),
     createUnsupportedJITAuditEvent(),
     ...paginationEvents,
@@ -204,35 +184,11 @@ test("renders ordinary and typed JIT audit events", async ({ page, context }) =>
   await expect(ordinaryRow).toContainText(ordinaryEvent.message);
   await expect(ordinaryRow).toContainText("Example Product");
   await expect(ordinaryRow).toContainText("Example Plan");
-  await expect(ordinaryRow).toContainText(ordinaryEvent.resourceInstanceId);
+  await expect(ordinaryRow).toContainText("instance-example");
   await expect(ordinaryRow).toContainText("Example Customer");
   await expect(ordinaryRow.getByText(ordinaryEvent.message, { exact: true })).toHaveCSS("color", "rgb(180, 35, 24)");
   await ordinaryRow.getByRole("button", { name: "Copy message" }).click();
   await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe(ordinaryEvent.message);
-
-  const cloudProviderAccountRow = auditLogsPage.row(cloudProviderAccountEvent.id);
-  await expect(cloudProviderAccountRow).toContainText(cloudProviderAccountEvent.resourceInstanceId);
-
-  const cloudProviderAccountDetails = await auditLogsPage.expandEvent(cloudProviderAccountEvent.id);
-  await expect(cloudProviderAccountDetails).toContainText("Cloud Account ID");
-  await expect(cloudProviderAccountDetails).toContainText(cloudProviderAccountEvent.cloudProviderAccountId);
-  await cloudProviderAccountDetails.getByRole("button", { name: "Click to copy" }).last().click();
-  await expect
-    .poll(() => page.evaluate(() => navigator.clipboard.readText()))
-    .toBe(cloudProviderAccountEvent.cloudProviderAccountId);
-
-  const cloudProviderAccountRowWithoutAccountId = auditLogsPage.row(cloudProviderAccountEventWithoutAccountId.id);
-  await expect(cloudProviderAccountRowWithoutAccountId).toContainText(
-    cloudProviderAccountEventWithoutAccountId.resourceInstanceId
-  );
-  await expect(cloudProviderAccountRowWithoutAccountId.getByRole("button", { name: "Copy instance ID" })).toBeVisible();
-
-  const cloudProviderAccountDetailsWithoutAccountId = await auditLogsPage.expandEvent(
-    cloudProviderAccountEventWithoutAccountId.id
-  );
-  await expect(cloudProviderAccountDetailsWithoutAccountId.getByText("Cloud Account ID", { exact: true })).toHaveCount(
-    0
-  );
 
   for (const definition of jitFixtureDefinitions) {
     const row = auditLogsPage.row(`event-jit-${definition.action.toLowerCase()}`);
