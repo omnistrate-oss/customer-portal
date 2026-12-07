@@ -31,4 +31,11 @@ updates:
   - package-ecosystem: "docker" 
     directory: "/" # Location of package manifests
     schedule:
-      interval: "weekly"
+      # Daily, so a patched base image reaches the Dockerfile soon after the
+      # Grype scan starts flagging the old one.
+      interval: "daily"
+    ignore:
+      # The Dockerfile names its Node major on purpose; moving to the next one
+      # is a deliberate change, not a routine bump.
+      - dependency-name: "node"
+        update-types: ["version-update:semver-major"]

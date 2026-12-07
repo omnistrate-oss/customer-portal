@@ -1,7 +1,11 @@
 # syntax = docker/dockerfile:1
 
-# ---------- base: shared Node Alpine image ----------
-FROM node:22.21.0-alpine@sha256:bd26af08779f746650d95a2e4d653b0fd3c8030c44284b6b98d701c9b5eb66b9 AS base
+# ---------- base: shared Node image for the build stages ----------
+# Debian, not Alpine: the runner below is distroless Debian (glibc), so native
+# modules must be built against glibc. Both images are pinned by digest on a
+# floating major tag; Dependabot bumps the digests, which is how the image
+# picks up new Node 24 minor and patch releases.
+FROM node:24-trixie-slim@sha256:83079001d4ca6bf276035aa1c7b819b9542fc87a858a4fdc52ccc014bbf92143 AS base
 WORKDIR /app
 ENV NODE_ENV="production"
 ENV NEXT_TELEMETRY_DISABLED=1
@@ -17,12 +21,16 @@ RUN corepack enable && corepack prepare yarn@4.5.0 --activate
 #   sharp                                       — libvips native binary
 #   tree-sitter, tree-sitter-json,
 #   @tree-sitter-grammars/tree-sitter-yaml      — native parsers used by swagger-ui-react
+# CXXFLAGS: tree-sitter 0.21 ships no linux-arm64 prebuilt binary, so it
+# compiles there, and its build file asks for C++17 while Node 24's headers
+# need C++20. The flag is appended last, so it wins.
 FROM base AS deps
-RUN apk add --no-cache python3 make g++
+RUN apt-get update && apt-get install -y --no-install-recommends python3 make g++ \
+ && rm -rf /var/lib/apt/lists/*
 COPY --link package.json yarn.lock .yarnrc.yml ./
 COPY --link .yarn .yarn
 RUN YARN_ENABLE_SCRIPTS=false yarn install --immutable --network-timeout 1000000 \
- && yarn rebuild sharp tree-sitter tree-sitter-json @tree-sitter-grammars/tree-sitter-yaml
+ && CXXFLAGS="-std=c++20" yarn rebuild sharp tree-sitter tree-sitter-json @tree-sitter-grammars/tree-sitter-yaml
 
 # ---------- build: compile the Next.js application ----------
 FROM deps AS build
@@ -35,30 +43,38 @@ RUN yarn run build
 # place and prune nothing. From a clean state, --production installs only the
 # `dependencies` field of package.json (skipping devDependencies entirely).
 FROM base AS prod-deps
-RUN apk add --no-cache python3 make g++
+RUN apt-get update && apt-get install -y --no-install-recommends python3 make g++ \
+ && rm -rf /var/lib/apt/lists/*
 COPY --link package.json yarn.lock .yarnrc.yml ./
 COPY --link .yarn .yarn
 RUN YARN_ENABLE_SCRIPTS=false yarn workspaces focus --all --production \
- && npm rebuild sharp tree-sitter tree-sitter-json @tree-sitter-grammars/tree-sitter-yaml
+ && CXXFLAGS="-std=c++20" npm rebuild sharp tree-sitter tree-sitter-json @tree-sitter-grammars/tree-sitter-yaml \
+ # node-gyp (and tar, which only node-gyp uses) compiles native modules. That
+ # is finished by now, so keep the build tooling out of the runtime image.
+ && rm -rf node_modules/node-gyp node_modules/tar node_modules/.bin/node-gyp
 
 # ---------- runner: minimal production image ----------
-FROM base AS runner
+# Distroless: Node, glibc, OpenSSL and CA certificates only. No shell, no
+# package manager, no npm or yarn. It runs as the built-in `nonroot` user
+# (uid 65532) and its entrypoint is already `node`, so CMD is just the script.
+FROM gcr.io/distroless/nodejs24-debian13:nonroot@sha256:205ca5a5517c7c6177471aa27774daa918e87e291796688877eded3b01e3f8b6 AS runner
+WORKDIR /app
+ENV NODE_ENV="production"
+ENV NEXT_TELEMETRY_DISABLED=1
 
 ARG APP_VERSION="dev"
 ENV APP_VERSION=$APP_VERSION
 
-RUN adduser -S -u 1001 nextjs
+COPY --from=prod-deps --chown=65532:65532 /app/node_modules ./node_modules
+COPY --from=build     --chown=65532:65532 /app/.next ./.next
+COPY --from=build     --chown=65532:65532 /app/public ./public
+COPY --from=build     --chown=65532:65532 /app/server.js ./server.js
+COPY --from=build     --chown=65532:65532 /app/next.config.js ./next.config.js
+COPY --from=build     --chown=65532:65532 /app/src/server ./src/server
+COPY --from=build     --chown=65532:65532 /app/src/axios.js ./src/axios.js
+COPY --from=build     --chown=65532:65532 /app/package.json ./package.json
 
-COPY --from=prod-deps --chown=nextjs:nodejs /app/node_modules ./node_modules
-COPY --from=build     --chown=nextjs:nodejs /app/.next ./.next
-COPY --from=build     --chown=nextjs:nodejs /app/public ./public
-COPY --from=build     --chown=nextjs:nodejs /app/server.js ./server.js
-COPY --from=build     --chown=nextjs:nodejs /app/next.config.js ./next.config.js
-COPY --from=build     --chown=nextjs:nodejs /app/src/server ./src/server
-COPY --from=build     --chown=nextjs:nodejs /app/src/axios.js ./src/axios.js
-COPY --from=build     --chown=nextjs:nodejs /app/package.json ./package.json
-
-USER nextjs
+USER nonroot
 EXPOSE 8080
 
-CMD [ "node", "server.js" ]
+CMD [ "server.js" ]

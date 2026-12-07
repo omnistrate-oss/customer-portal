@@ -1,0 +1,145 @@
+name: Grype Image Scan
+
+# Scans the container image for known vulnerabilities and fails on a High or
+# Critical finding that has a fix available (see scripts/grype-policy.mjs).
+# The daily run exists because new vulnerabilities are published against
+# images that have not changed; it also scans the published `latest` image.
+
+on:
+  pull_request:
+    branches: ["master"]
+  push:
+    branches: ["master"]
+  schedule:
+    - cron: "0 3 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.head_ref || github.run_id }}
+  cancel-in-progress: true
+
+jobs:
+  scan:
+    name: Scan image (${{ matrix.target }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      # Scan both images even when one fails, so one does not hide the other.
+      fail-fast: false
+      matrix:
+        # build: the image built from this commit.
+        # published: the released `latest` image, on the daily and manual runs.
+        target: ${{ fromJSON((github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && '["build", "published"]' || '["build"]') }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+
+      - name: Test the vulnerability policy
+        run: node --test scripts/grype-policy.test.mjs
+
+      - name: Resolve image to scan
+        id: image
+        env:
+          TARGET: ${{ matrix.target }}
+        run: |
+          if [ "$TARGET" = "published" ]; then
+            echo "ref=ghcr.io/${GITHUB_REPOSITORY,,}:latest" >> "$GITHUB_OUTPUT"
+          else
+            echo "ref=localbuild/customer-portal:${GITHUB_SHA}" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Set up Docker Buildx
+        if: matrix.target == 'build'
+        uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3.12.0
+
+      - name: Build image for scan
+        if: matrix.target == 'build'
+        timeout-minutes: 30
+        uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6.19.2
+        with:
+          context: .
+          file: ./Dockerfile
+          platforms: linux/amd64
+          push: false
+          load: true
+          tags: ${{ steps.image.outputs.ref }}
+          # Reads the cache the Package workflow writes for the same Dockerfile.
+          cache-from: type=gha
+
+      - name: Smoke test the image
+        if: matrix.target == 'build'
+        env:
+          IMAGE: ${{ steps.image.outputs.ref }}
+        run: |
+          docker run -d --name portal -p 8080:8080 "$IMAGE"
+          for attempt in $(seq 1 30); do
+            if curl -fsS -o /dev/null http://localhost:8080/signin; then
+              echo "The sign-in page is served."
+              exit 0
+            fi
+            sleep 2
+          done
+          docker logs portal
+          exit 1
+
+      - name: Scan image for vulnerabilities
+        uses: anchore/scan-action@11983a512817154c80a9db660c1a184be7513ed6 # v7.4.3
+        with:
+          image: ${{ steps.image.outputs.ref }}
+          # The policy step below decides pass or fail from the JSON report.
+          fail-build: false
+          output-format: json
+          output-file: grype-results.json
+
+      - name: Apply the vulnerability policy
+        env:
+          LABEL: ${{ matrix.target == 'published' && 'Published latest image' || 'Image built from this commit' }}
+        run: |
+          node scripts/grype-policy.mjs \
+            --report grype-results.json \
+            --exceptions .github/grype-exceptions.json \
+            --label "$LABEL" \
+            --html grype-results.html \
+            --summary grype-summary.md
+
+      - name: Upload Grype vulnerability report
+        if: always()
+        uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5.0.0
+        with:
+          name: grype-vulnerability-report-${{ matrix.target }}
+          path: |
+            grype-results.html
+            grype-results.json
+          if-no-files-found: ignore
+
+      - name: Notify Mattermost
+        if: ${{ failure() && github.event_name == 'schedule' }}
+        env:
+          MATTERMOST_UI_TEAM_WEBHOOK: ${{ secrets.MATTERMOST_UI_TEAM_WEBHOOK }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          TARGET: ${{ matrix.target }}
+        run: |
+          if [ -z "$MATTERMOST_UI_TEAM_WEBHOOK" ]; then
+            echo "No Mattermost webhook is configured; skipping."
+            exit 0
+          fi
+
+          if [ "$TARGET" = "published" ]; then
+            NEXT_STEP="Cut a release once the scan of master is green."
+          else
+            NEXT_STEP="Fix it on master (merge the Dependabot PR or bump the package), then cut a release."
+          fi
+          DETAILS="$(cat grype-summary.md 2>/dev/null || echo "The scan did not produce a report.")"
+
+          printf -v TEXT '#### :red_circle: Customer Portal image scan failed\n@channel %s\n\n%s\n\n:link: [View full run](%s)' "$NEXT_STEP" "$DETAILS" "$RUN_URL"
+
+          PAYLOAD=$(jq -n --arg text "$TEXT" '{"username": "Grype Image Scan", "text": $text}')
+
+          curl -fsS -o /dev/null -X POST \
+            -H "Content-Type: application/json" \
+            -d "$PAYLOAD" \
+            "$MATTERMOST_UI_TEAM_WEBHOOK"
