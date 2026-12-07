@@ -240,13 +240,14 @@ const ConsoleCreatePage = ({ params }: { params: Promise<{ region: string; servi
   ];
 
   return (
-    <Box sx={{ padding: "20px 24px 64px" }}>
+    <Box sx={{ padding: { xs: "16px 16px 48px", md: "20px 24px 64px" } }}>
       <Box
         sx={{
           maxWidth: 1060,
           margin: "0 auto",
           display: "grid",
-          gridTemplateColumns: "minmax(0, 530px) minmax(280px, 360px)",
+          // Below md the summary moves under the form
+          gridTemplateColumns: { xs: "minmax(0, 1fr)", md: "minmax(0, 530px) minmax(280px, 360px)" },
           justifyContent: "space-between",
           columnGap: "64px",
         }}
@@ -375,7 +376,7 @@ const ConsoleCreatePage = ({ params }: { params: Promise<{ region: string; servi
             <ConsoleFieldHelp error="The configuration options could not be loaded. Refresh the page to try again." />
           )}
 
-          <Stack direction="row" gap="8px" sx={{ mt: "32px" }}>
+          <Stack direction="row" gap="8px" sx={{ mt: "32px", flexWrap: "wrap" }}>
             <ConsoleButton
               type="submit"
               disabled={!!createDisabledReason || createMutation.isPending || !fields.length}
@@ -391,14 +392,14 @@ const ConsoleCreatePage = ({ params }: { params: Promise<{ region: string; servi
           </Stack>
         </Box>
 
-        <Box component="aside" sx={{ pt: "56px" }}>
-          <Box sx={{ position: "sticky", top: 24 }}>
+        <Box component="aside" sx={{ pt: { xs: "32px", md: "56px" } }}>
+          <Box sx={{ position: { xs: "static", md: "sticky" }, top: 24 }}>
             <Box
               sx={{
+                display: { xs: "none", md: "flex" },
                 width: 120,
                 height: 120,
                 borderRadius: "32px",
-                display: "flex",
                 alignItems: "center",
                 justifyContent: "center",
                 backgroundColor: primaryTint(theme.palette.primary.main, 0.07),

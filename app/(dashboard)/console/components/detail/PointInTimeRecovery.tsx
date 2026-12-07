@@ -138,7 +138,14 @@ const PointInTimeRecovery: FC<PointInTimeRecoveryProps> = ({ service, instance, 
           ]}
         />
       )}
-      <Box sx={{ display: "grid", gridTemplateColumns: "minmax(0, 320px) auto", columnGap: "12px", mt: "12px" }}>
+      <Box
+        sx={{
+          display: "grid",
+          gridTemplateColumns: { xs: "minmax(0, 1fr)", tablet: "minmax(0, 320px) auto" },
+          gap: "12px",
+          mt: "12px",
+        }}
+      >
         <Box>
           <ConsoleFieldLabel id="console-pitr-time-label">Recover to (UTC)</ConsoleFieldLabel>
           <TextField
@@ -154,7 +161,12 @@ const PointInTimeRecovery: FC<PointInTimeRecoveryProps> = ({ service, instance, 
           />
           <ConsoleFieldHelp error={touched ? targetError : undefined} />
         </Box>
-        <Stack direction="row" alignItems="flex-start" gap="8px" sx={{ mt: "22px" }}>
+        <Stack
+          direction="row"
+          alignItems="flex-start"
+          gap="8px"
+          sx={{ mt: { xs: 0, tablet: "22px" }, flexWrap: "wrap" }}
+        >
           {!!latest && (
             <ConsoleButton tone="secondary" onClick={() => setTarget(toUtcSeconds(latest))}>
               Use latest

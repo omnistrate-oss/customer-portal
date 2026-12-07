@@ -266,7 +266,14 @@ const VectorIndexActions: FC<ConsoleExtraTabProps> = ({ service, instance }) => 
         access to the database. A run takes about 15 seconds.
       </Text>
 
-      <Box sx={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr) minmax(0, 1fr)", gap: "16px", mt: "12px" }}>
+      <Box
+        sx={{
+          display: "grid",
+          gridTemplateColumns: { xs: "minmax(0, 1fr)", tablet: "minmax(0, 1fr) minmax(0, 1fr)" },
+          gap: "16px",
+          mt: "12px",
+        }}
+      >
         <ConsoleCard sx={{ padding: "16px 20px" }}>
           <Text size="small" weight="semibold" color={consoleColors.textPrimary}>
             List vector columns and indexes
@@ -290,12 +297,25 @@ const VectorIndexActions: FC<ConsoleExtraTabProps> = ({ service, instance }) => 
             <Text size="small" weight="semibold" color={consoleColors.textPrimary}>
               Create vector index
             </Text>
-            <Box sx={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", columnGap: "12px", mt: "12px" }}>
+            <Box
+              sx={{
+                display: "grid",
+                gridTemplateColumns: { xs: "minmax(0, 1fr)", tablet: "1fr 1fr 1fr" },
+                columnGap: "12px",
+                mt: "12px",
+              }}
+            >
               {textField("schemaName", "Schema")}
               {textField("tableName", "Table")}
               {textField("columnName", "Column")}
             </Box>
-            <Box sx={{ display: "grid", gridTemplateColumns: "1fr 1fr", columnGap: "12px" }}>
+            <Box
+              sx={{
+                display: "grid",
+                gridTemplateColumns: { xs: "minmax(0, 1fr)", tablet: "1fr 1fr" },
+                columnGap: "12px",
+              }}
+            >
               <Box sx={{ mb: "12px" }}>
                 <ConsoleFieldLabel id="vector-index-method-label">Method</ConsoleFieldLabel>
                 <Select

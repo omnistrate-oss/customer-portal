@@ -222,7 +222,13 @@ const ClickHouseQueryTab: FC<ConsoleExtraTabProps> = ({ service, instance }) => 
               One statement, such as SELECT, SHOW, DESCRIBE or EXPLAIN. A FORMAT clause returns the result as text.
             </ConsoleFieldHelp>
           </Box>
-          <Box sx={{ display: "grid", gridTemplateColumns: "200px 200px", columnGap: "12px" }}>
+          <Box
+            sx={{
+              display: "grid",
+              gridTemplateColumns: { xs: "minmax(0, 1fr) minmax(0, 1fr)", tablet: "200px 200px" },
+              columnGap: "12px",
+            }}
+          >
             <Box sx={{ mb: "12px" }}>
               <ConsoleFieldLabel htmlFor="clickhouse-query-max-rows" required>
                 Row limit

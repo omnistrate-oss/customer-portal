@@ -93,7 +93,8 @@ export const SegmentedControl: FC<SegmentedControlProps> = ({
             disabled={disabled}
             onClick={() => onChange(String(option))}
             sx={{
-              height: "34px",
+              height: { xs: "40px", md: "34px" },
+              minWidth: 0,
               borderRadius: 0,
               fontWeight: 400,
               "&&": { color: isSelected ? consoleColors.link : consoleColors.textPrimary },
@@ -131,7 +132,11 @@ export const OptionCards: FC<OptionCardsProps> = ({ name, labelledBy, field, val
     aria-labelledby={labelledBy}
     sx={{
       display: "grid",
-      gridTemplateColumns: `repeat(${Math.min(field.options.length, 3)}, minmax(0, 1fr))`,
+      // Cards stack on phones
+      gridTemplateColumns: {
+        xs: "minmax(0, 1fr)",
+        tablet: `repeat(${Math.min(field.options.length, 3)}, minmax(0, 1fr))`,
+      },
       gap: "8px",
     }}
     data-testid={`cards-${name}`}

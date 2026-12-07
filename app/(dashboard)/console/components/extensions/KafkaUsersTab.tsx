@@ -244,11 +244,23 @@ const KafkaUsersTab: FC<ConsoleExtraTabProps> = ({ service, instance }) => {
               create the user and cannot show it again.
             </Text>
             {textField("username", "User name", "Lowercase letters, digits and hyphens, up to 63 characters.")}
-            <Box sx={{ display: "grid", gridTemplateColumns: "1fr 1fr", columnGap: "12px" }}>
+            <Box
+              sx={{
+                display: "grid",
+                gridTemplateColumns: { xs: "minmax(0, 1fr)", tablet: "1fr 1fr" },
+                columnGap: "12px",
+              }}
+            >
               {passwordField("password", "Password", "12 to 128 characters from letters, digits and !#%+,./:=?@^_~-")}
               {passwordField("passwordConfirm", "Repeat password")}
             </Box>
-            <Box sx={{ display: "grid", gridTemplateColumns: "1fr 1fr", columnGap: "12px" }}>
+            <Box
+              sx={{
+                display: "grid",
+                gridTemplateColumns: { xs: "minmax(0, 1fr)", tablet: "1fr 1fr" },
+                columnGap: "12px",
+              }}
+            >
               {textField("topics", "Topics", "* for all topics, a topic name, or a prefix that ends with *.")}
               <Box sx={{ mb: "12px" }}>
                 <ConsoleFieldLabel id="kafka-user-access-label">Access</ConsoleFieldLabel>

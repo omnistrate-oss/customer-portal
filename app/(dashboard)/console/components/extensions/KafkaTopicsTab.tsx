@@ -215,7 +215,13 @@ const KafkaTopicsTab: FC<ConsoleExtraTabProps> = ({ service, instance }) => {
                 Lowercase letters, digits, dots and hyphens, up to 63 characters.
               </ConsoleFieldHelp>
             </Box>
-            <Box sx={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", columnGap: "12px" }}>
+            <Box
+              sx={{
+                display: "grid",
+                gridTemplateColumns: { xs: "minmax(0, 1fr)", tablet: "1fr 1fr 1fr" },
+                columnGap: "12px",
+              }}
+            >
               <Box sx={{ mb: "12px" }}>
                 <ConsoleFieldLabel htmlFor="kafka-topic-partitions" required>
                   Partitions

@@ -220,7 +220,13 @@ const CassandraKeyspacesTab: FC<ConsoleExtraTabProps> = ({ service, instance }) 
             <Text size="small" weight="semibold" color={consoleColors.textPrimary} sx={{ mb: "12px" }}>
               Create keyspace
             </Text>
-            <Box sx={{ display: "grid", gridTemplateColumns: "2fr 1fr", columnGap: "12px" }}>
+            <Box
+              sx={{
+                display: "grid",
+                gridTemplateColumns: { xs: "minmax(0, 1fr)", tablet: "2fr 1fr" },
+                columnGap: "12px",
+              }}
+            >
               <Box sx={{ mb: "12px" }}>
                 <ConsoleFieldLabel htmlFor="cassandra-keyspace-name" required>
                   Keyspace name
