@@ -30,6 +30,7 @@ import LoadingSpinner from "components/LoadingSpinner/LoadingSpinner";
 import { Text } from "components/Typography/Typography";
 
 import { REQUEST_PARAMS_FIELDS_TO_FILTER } from "../constants";
+import useAccountConfigDeploymentReadiness from "../hooks/useAccountConfigDeploymentReadiness";
 import useCustomerVersionSets from "../hooks/useCustomerVersionSets";
 import useInstancesDescribe from "../hooks/useInstancesDescribe";
 import useResources from "../hooks/useResources";
@@ -41,6 +42,7 @@ import {
   getSubscriptionDeploymentOffering,
   getSubscriptionDeploymentValues,
 } from "../utils";
+import { getPendingUpdateAccountConfigIds, isCloudAccountDeploymentEligible } from "../utils/cloudAccountEligibility";
 import { isExistingVpcSupported } from "../vpcCapabilities";
 
 import {
@@ -952,7 +954,7 @@ const InstanceForm = ({
     });
   }, [customAvailabilityZoneData]);
 
-  const cloudAccountInstances = useMemo(
+  const providerCloudAccountInstances = useMemo(
     () =>
       instances
         .filter((instance) => isCloudAccountInstance(instance))
@@ -969,8 +971,22 @@ const InstanceForm = ({
           } else if (resultParams?.cluster_name) {
             return values.cloudProvider === "byoc-onprem";
           }
-        })
-        .filter((instance) => ["READY", "RUNNING"].includes(instance.status))
+          return false;
+        }),
+    [instances, values.cloudProvider]
+  );
+
+  const pendingUpdateAccountConfigIds = useMemo(
+    () => getPendingUpdateAccountConfigIds(providerCloudAccountInstances),
+    [providerCloudAccountInstances]
+  );
+
+  const deploymentReadinessByAccountConfigId = useAccountConfigDeploymentReadiness(pendingUpdateAccountConfigIds);
+
+  const cloudAccountInstances = useMemo(
+    () =>
+      providerCloudAccountInstances
+        .filter((instance) => isCloudAccountDeploymentEligible(instance, deploymentReadinessByAccountConfigId))
         .map((instance) => {
           const resultParams = getResultParams(instance);
           return {
@@ -986,7 +1002,7 @@ const InstanceForm = ({
                     : `${instance.id} (Subscription ID - ${resultParams?.azure_subscription_id})`,
           };
         }),
-    [instances, values.cloudProvider]
+    [deploymentReadinessByAccountConfigId, providerCloudAccountInstances]
   );
 
   const selectedCloudAccountInstanceId = (values.requestParams as Record<string, any>)
