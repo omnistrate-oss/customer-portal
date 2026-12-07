@@ -122,9 +122,10 @@ const renderHtml = (report, label) => {
   .card strong { display: block; font-size: 26px; }
   table { width: 100%; border-collapse: collapse; }
   th, td { padding: 10px 12px; border-bottom: 1px solid lightgray; text-align: left; vertical-align: top; }
+  /* Each of these is at least 4.5:1 against the white page (WCAG AA). */
   .critical { color: darkred; font-weight: 700; }
-  .high { color: orangered; font-weight: 700; }
-  .medium { color: darkgoldenrod; font-weight: 700; }
+  .high { color: firebrick; font-weight: 700; }
+  .medium { color: sienna; font-weight: 700; }
 </style>
 </head>
 <body>
