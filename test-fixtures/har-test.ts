@@ -118,7 +118,10 @@ export const test = base.extend<HarFixtures>({
     // Always run live (no HAR):
     // - user-setup project: its HAR contains a JWT that expires after 24h, breaking the middleware check
     // - signin.spec.ts: performs real logins; replaying stale JWTs causes the same 24h expiry issue
-    const isAlwaysLive = testInfo.project.name === "user-setup" || path.basename(testInfo.file) === "signin.spec.ts";
+    const isAlwaysLive =
+      testInfo.project.name === "user-setup" ||
+      testInfo.project.name === "mocked-tests" ||
+      path.basename(testInfo.file) === "signin.spec.ts";
     const effectiveHarMode = isAlwaysLive ? "off" : harMode;
 
     if (effectiveHarMode === "off") {

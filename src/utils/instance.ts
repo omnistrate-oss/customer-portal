@@ -9,22 +9,21 @@ function checkBYOADeploymentInstance(instance: ResourceInstance) {
 
 export { checkBYOADeploymentInstance };
 
+const getParameterMap = (params: unknown): Record<string, unknown> =>
+  params !== null && typeof params === "object" && !Array.isArray(params) ? (params as Record<string, unknown>) : {};
+
 /**
- * Returns result_params if non-empty, otherwise falls back to launch_input_params.
- * result_params can be an empty object `{}` which is truthy,
- * so a simple `||` check doesn't work.
+ * Combines launch-time inputs with rendered results.
+ * Rendered results take precedence when both sources contain the same key.
  */
 
 export const getResultParams = (instance?: {
   result_params?: Record<string, any> | unknown;
   launch_input_params?: Record<string, any> | unknown;
 }): Record<string, any> => {
-  const resultParams = instance?.result_params as Record<string, any> | undefined;
-  if (resultParams && typeof resultParams === "object" && Object.keys(resultParams).length > 0) {
-    return { ...resultParams };
-  }
-  const launchParams = (instance?.launch_input_params as Record<string, any>) ?? {};
-  return { ...launchParams };
+  const launchParams = getParameterMap(instance?.launch_input_params);
+  const resultParams = getParameterMap(instance?.result_params);
+  return { ...launchParams, ...resultParams };
 };
 
 export const isPrivateLinkEnabled = (resultParams?: Record<string, any> | null): boolean =>

@@ -27,9 +27,17 @@ type SetupPrivateClusterDialogProps = {
   subscriptionId?: string;
 };
 
-type PrivateClusterResultParams = {
+export type PrivateClusterResultParams = {
   cluster_name?: string;
   byoc_onprem_install_command?: string;
+};
+
+export const getPrivateClusterSetupResultParams = (instance: {
+  launch_input_params?: unknown;
+  result_params?: unknown;
+}): PrivateClusterResultParams | null => {
+  const params = getResultParams(instance) as PrivateClusterResultParams;
+  return params.byoc_onprem_install_command ? params : null;
 };
 
 const POLLING_INTERVAL_MS = 5000;
@@ -122,9 +130,9 @@ const SetupPrivateClusterDialog: React.FC<SetupPrivateClusterDialogProps> = ({
       );
 
       const instance = response.data;
-      const params = getResultParams(instance);
+      const params = getPrivateClusterSetupResultParams(instance);
 
-      if (params?.byoc_onprem_install_command) {
+      if (params) {
         setResultParams(params);
         setIsPolling(false);
         stopPolling();
