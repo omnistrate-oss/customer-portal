@@ -513,11 +513,17 @@ const ConsoleBillingPage = () => {
 
       {currentTab === "usage" && (
         <Box data-testid="console-billing-usage">
-          <Stack direction="row" alignItems="center" justifyContent="space-between" gap="12px" sx={{ mb: "16px" }}>
+          <Stack
+            direction={{ xs: "column", tablet: "row" }}
+            alignItems={{ xs: "stretch", tablet: "center" }}
+            justifyContent="space-between"
+            gap="12px"
+            sx={{ mb: "16px" }}
+          >
             <Text size="small" weight="regular" color={consoleColors.textSecondary}>
               Daily usage, in UTC days
             </Text>
-            <Stack direction="row" gap="12px">
+            <Stack direction="row" gap="12px" sx={{ "& > *": { flex: { xs: 1, tablet: "none" }, minWidth: 0 } }}>
               <Select
                 size="small"
                 fullWidth={false}
@@ -528,7 +534,7 @@ const ConsoleBillingPage = () => {
                 }
                 onChange={(event) => setSelectedSubscription(String(event.target.value))}
                 inputProps={{ "aria-label": "Service" }}
-                sx={[consoleSelectSx, { minWidth: 200 }]}
+                sx={[consoleSelectSx, { minWidth: { xs: 0, tablet: 200 } }]}
               >
                 <MenuItem value={ALL_SERVICES}>All services</MenuItem>
                 {subscriptions.map((subscription) => (
@@ -543,7 +549,7 @@ const ConsoleBillingPage = () => {
                 value={rangeDays}
                 onChange={(event) => setRangeDays(Number(event.target.value))}
                 inputProps={{ "aria-label": "Time range" }}
-                sx={[consoleSelectSx, { minWidth: 160 }]}
+                sx={[consoleSelectSx, { minWidth: { xs: 0, tablet: 160 } }]}
               >
                 {RANGES.map((range) => (
                   <MenuItem key={range.days} value={range.days}>
@@ -571,7 +577,7 @@ const ConsoleBillingPage = () => {
             />
             {rangeSummaries.map(({ subscription, summary }) => (
               <ConsoleCard key={subscription.subscriptionId} sx={{ padding: "16px 20px" }}>
-                <Stack direction="row" alignItems="baseline" justifyContent="space-between" gap="16px">
+                <Stack direction="row" alignItems="baseline" justifyContent="space-between" gap="16px" flexWrap="wrap">
                   <Text size="medium" weight="semibold" color={consoleColors.textPrimary}>
                     {serviceTitle(subscription)}
                   </Text>
@@ -610,7 +616,13 @@ const ConsoleBillingPage = () => {
             {paymentMethodsQuery.isPending ? (
               <LoadingSpinner />
             ) : paymentMethods.length ? (
-              <Box sx={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(300px, 1fr))", gap: "16px" }}>
+              <Box
+                sx={{
+                  display: "grid",
+                  gridTemplateColumns: "repeat(auto-fill, minmax(min(300px, 100%), 1fr))",
+                  gap: "16px",
+                }}
+              >
                 {paymentMethods.map((method) => (
                   <ConsoleCard key={method.id} sx={{ padding: "16px 20px" }}>
                     <Stack direction="row" alignItems="center" gap="12px">

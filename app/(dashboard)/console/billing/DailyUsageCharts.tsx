@@ -57,7 +57,7 @@ const ChartTooltip = ({
  */
 const DailyUsageCharts: FC<{ points: DailyPoint[] }> = ({ points }) => (
   <Box
-    sx={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(300px, 1fr))", gap: "16px" }}
+    sx={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(min(300px, 100%), 1fr))", gap: "16px" }}
     data-testid="console-billing-daily-charts"
   >
     {BILLING_DIMENSIONS.map((dimension) => (

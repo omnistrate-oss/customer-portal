@@ -36,6 +36,28 @@ const EVENT_TYPES: { value: EventType; label: string; tone: keyof typeof STATUS_
 const gridTemplateColumns =
   "minmax(170px, 1.1fr) minmax(240px, 2.4fr) minmax(120px, 0.8fr) minmax(200px, 1.4fr) minmax(110px, 0.9fr) 48px";
 
+// Sum of the columns' minimum widths and the rows' horizontal padding. From the tablet
+// breakpoint up, a narrower container scrolls the table horizontally.
+const TABLE_MIN_WIDTH = 170 + 240 + 120 + 200 + 110 + 48 + 32;
+
+// Below the tablet breakpoint each row is a stacked card, and each cell shows its column name.
+const cellSx = {
+  minWidth: 0,
+  pr: { xs: 0, tablet: "12px" },
+  display: { xs: "grid", tablet: "block" },
+  gridTemplateColumns: "minmax(72px, 30%) minmax(0, 1fr)",
+  columnGap: "12px",
+  alignItems: "baseline",
+};
+
+const PhoneLabel: FC<{ children: React.ReactNode }> = ({ children }) => (
+  <Box aria-hidden sx={{ display: { xs: "block", tablet: "none" } }}>
+    <Text component="span" size="small" weight="regular" color={consoleColors.textSecondary}>
+      {children}
+    </Text>
+  </Box>
+);
+
 const CellText: FC<{ children: React.ReactNode; secondary?: boolean }> = ({ children, secondary }) => (
   <Text
     component="span"
@@ -203,118 +225,159 @@ const ConsoleAuditLogsPage = () => {
         />
       </Stack>
 
-      <Box role="table" aria-label="Audit logs" data-testid="console-audit-logs-table">
-        <Box
-          role="row"
-          sx={{ display: "grid", gridTemplateColumns, alignItems: "center", padding: "0 16px", height: "40px" }}
-        >
-          {["Time", "Event", "Type", "Cluster", "User"].map((header) => (
-            <Box role="columnheader" key={header}>
-              <Text component="span" size="small" weight="regular" color={consoleColors.textSecondary}>
-                {header}
-              </Text>
-            </Box>
-          ))}
-          <Box role="columnheader" aria-label="Details" />
-        </Box>
+      <Box
+        role="table"
+        aria-label="Audit logs"
+        data-testid="console-audit-logs-table"
+        sx={{ overflowX: { xs: "visible", tablet: "auto" } }}
+      >
+        <Box sx={{ minWidth: { xs: 0, tablet: TABLE_MIN_WIDTH } }}>
+          <Box
+            role="row"
+            sx={{
+              display: { xs: "none", tablet: "grid" },
+              gridTemplateColumns,
+              alignItems: "center",
+              padding: "0 16px",
+              height: "40px",
+            }}
+          >
+            {["Time", "Event", "Type", "Cluster", "User"].map((header) => (
+              <Box role="columnheader" key={header}>
+                <Text component="span" size="small" weight="regular" color={consoleColors.textSecondary}>
+                  {header}
+                </Text>
+              </Box>
+            ))}
+            <Box role="columnheader" aria-label="Details" />
+          </Box>
 
-        <Box sx={{ border: `1px solid ${consoleColors.line}`, borderRadius: "10px", overflow: "hidden" }}>
-          {isLoading ? (
-            <Box sx={{ padding: "48px 0" }}>
-              <LoadingSpinner />
-            </Box>
-          ) : pageRows.length === 0 ? (
-            <Box sx={{ padding: "48px 0", textAlign: "center" }}>
-              <Text size="small" weight="regular" color={consoleColors.textSecondary}>
-                {isFilterApplied ? "No audit logs match the filters" : "No audit logs"}
-              </Text>
-            </Box>
-          ) : (
-            pageRows.map((event, index) => {
-              const subscription = subscriptionsObj[event.subscriptionId as string];
-              const canExpand = Number(event.workflowFailures?.length) > 0;
-              const isExpanded = canExpand && expandedId === event.id;
-              const isSystem = !event.userName || (event.userName === "System" && event.orgName === "System");
-              return (
-                <Fragment key={event.id}>
-                  <Box
-                    role="row"
-                    sx={{
-                      display: "grid",
-                      gridTemplateColumns,
-                      alignItems: "center",
-                      padding: "12px 16px",
-                      minHeight: "64px",
-                      borderTop: index === 0 ? "none" : `1px solid ${consoleColors.line}`,
-                      backgroundColor: consoleColors.surface,
-                      "&:hover": { backgroundColor: consoleColors.surfaceMuted },
-                    }}
-                  >
-                    <Box role="cell" sx={{ minWidth: 0, pr: "12px" }}>
-                      <Stack>
-                        <CellText>{formatDateTime(event.time)}</CellText>
-                        <CellText secondary>{formatRelativeTime(event.time)}</CellText>
-                      </Stack>
-                    </Box>
-                    <Box role="cell" sx={{ minWidth: 0, pr: "12px", wordBreak: "break-word" }}>
-                      <CellText>{event.message || "-"}</CellText>
-                    </Box>
-                    <Box role="cell" sx={{ minWidth: 0, pr: "12px" }}>
-                      <EventTypeBadge eventType={event.eventSource} />
-                    </Box>
-                    <Box role="cell" sx={{ minWidth: 0, pr: "12px" }}>
-                      <CellText>{subscription?.serviceName || event.resourceName || "-"}</CellText>
-                      {!!event.resourceInstanceId && (
-                        <Stack direction="row" alignItems="center" gap="2px" sx={{ minWidth: 0 }}>
-                          <Box sx={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-                            <CellText secondary>{event.resourceInstanceId}</CellText>
-                          </Box>
-                          <CopyButton
-                            text={event.resourceInstanceId}
-                            iconButtonProps={{ padding: "2px" }}
-                            iconProps={{ color: consoleColors.textHint }}
-                            iconStyle={{ width: "13px", height: "13px" }}
-                          />
-                        </Stack>
-                      )}
-                    </Box>
-                    <Box role="cell" sx={{ minWidth: 0, pr: "12px" }}>
-                      <CellText secondary={isSystem}>{isSystem ? "System" : event.userName}</CellText>
-                    </Box>
-                    <Box role="cell" sx={{ display: "flex", justifyContent: "flex-end" }}>
-                      {!!canExpand && (
-                        <Tooltip title={isExpanded ? "Hide failure details" : "Show failure details"} placement="left">
-                          <IconButton
-                            size="small"
-                            aria-label={isExpanded ? "Hide failure details" : "Show failure details"}
-                            aria-expanded={isExpanded}
-                            onClick={() => setExpandedId(isExpanded ? null : (event.id as string))}
-                          >
-                            <Box
-                              sx={{
-                                display: "flex",
-                                transform: isExpanded ? "rotate(180deg)" : "none",
-                                transition: "transform 0.15s",
-                              }}
-                            >
-                              <ChevronDown color={consoleColors.textSecondary} />
-                            </Box>
-                          </IconButton>
-                        </Tooltip>
-                      )}
-                    </Box>
-                  </Box>
-                  {!!isExpanded && (
+          <Box sx={{ border: `1px solid ${consoleColors.line}`, borderRadius: "10px", overflow: "hidden" }}>
+            {isLoading ? (
+              <Box sx={{ padding: "48px 0" }}>
+                <LoadingSpinner />
+              </Box>
+            ) : pageRows.length === 0 ? (
+              <Box sx={{ padding: "48px 0", textAlign: "center" }}>
+                <Text size="small" weight="regular" color={consoleColors.textSecondary}>
+                  {isFilterApplied ? "No audit logs match the filters" : "No audit logs"}
+                </Text>
+              </Box>
+            ) : (
+              pageRows.map((event, index) => {
+                const subscription = subscriptionsObj[event.subscriptionId as string];
+                const canExpand = Number(event.workflowFailures?.length) > 0;
+                const isExpanded = canExpand && expandedId === event.id;
+                const isSystem = !event.userName || (event.userName === "System" && event.orgName === "System");
+                return (
+                  <Fragment key={event.id}>
                     <Box
-                      sx={{ borderTop: `1px solid ${consoleColors.line}`, backgroundColor: consoleColors.surfaceMuted }}
+                      role="row"
+                      sx={{
+                        display: { xs: "flex", tablet: "grid" },
+                        flexDirection: "column",
+                        gap: { xs: "6px", tablet: 0 },
+                        position: "relative",
+                        gridTemplateColumns,
+                        alignItems: { xs: "stretch", tablet: "center" },
+                        padding: "12px 16px",
+                        minHeight: "64px",
+                        borderTop: index === 0 ? "none" : `1px solid ${consoleColors.line}`,
+                        backgroundColor: consoleColors.surface,
+                        "&:hover": { backgroundColor: consoleColors.surfaceMuted },
+                      }}
                     >
-                      <EventDetailsView rowData={event} />
+                      <Box role="cell" sx={[cellSx, { pr: { xs: canExpand ? "44px" : 0, tablet: "12px" } }]}>
+                        <PhoneLabel>Time</PhoneLabel>
+                        <Stack>
+                          <CellText>{formatDateTime(event.time)}</CellText>
+                          <CellText secondary>{formatRelativeTime(event.time)}</CellText>
+                        </Stack>
+                      </Box>
+                      <Box role="cell" sx={[cellSx, { wordBreak: "break-word" }]}>
+                        <PhoneLabel>Event</PhoneLabel>
+                        <CellText>{event.message || "-"}</CellText>
+                      </Box>
+                      <Box role="cell" sx={cellSx}>
+                        <PhoneLabel>Type</PhoneLabel>
+                        <Box>
+                          <EventTypeBadge eventType={event.eventSource} />
+                        </Box>
+                      </Box>
+                      <Box role="cell" sx={cellSx}>
+                        <PhoneLabel>Cluster</PhoneLabel>
+                        <Box sx={{ minWidth: 0 }}>
+                          <CellText>{subscription?.serviceName || event.resourceName || "-"}</CellText>
+                          {!!event.resourceInstanceId && (
+                            <Stack direction="row" alignItems="center" gap="2px" sx={{ minWidth: 0 }}>
+                              <Box sx={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                                <CellText secondary>{event.resourceInstanceId}</CellText>
+                              </Box>
+                              <CopyButton
+                                text={event.resourceInstanceId}
+                                iconButtonProps={{ padding: "2px" }}
+                                iconProps={{ color: consoleColors.textHint }}
+                                iconStyle={{ width: "13px", height: "13px" }}
+                              />
+                            </Stack>
+                          )}
+                        </Box>
+                      </Box>
+                      <Box role="cell" sx={cellSx}>
+                        <PhoneLabel>User</PhoneLabel>
+                        <CellText secondary={isSystem}>{isSystem ? "System" : event.userName}</CellText>
+                      </Box>
+                      <Box
+                        role="cell"
+                        sx={{
+                          display: "flex",
+                          justifyContent: "flex-end",
+                          position: { xs: "absolute", tablet: "static" },
+                          top: "8px",
+                          right: "8px",
+                        }}
+                      >
+                        {!!canExpand && (
+                          <Tooltip
+                            title={isExpanded ? "Hide failure details" : "Show failure details"}
+                            placement="left"
+                          >
+                            <IconButton
+                              size="small"
+                              sx={{ width: { xs: 40, md: "auto" }, height: { xs: 40, md: "auto" } }}
+                              aria-label={isExpanded ? "Hide failure details" : "Show failure details"}
+                              aria-expanded={isExpanded}
+                              onClick={() => setExpandedId(isExpanded ? null : (event.id as string))}
+                            >
+                              <Box
+                                sx={{
+                                  display: "flex",
+                                  transform: isExpanded ? "rotate(180deg)" : "none",
+                                  transition: "transform 0.15s",
+                                }}
+                              >
+                                <ChevronDown color={consoleColors.textSecondary} />
+                              </Box>
+                            </IconButton>
+                          </Tooltip>
+                        )}
+                      </Box>
                     </Box>
-                  )}
-                </Fragment>
-              );
-            })
-          )}
+                    {!!isExpanded && (
+                      <Box
+                        sx={{
+                          borderTop: `1px solid ${consoleColors.line}`,
+                          backgroundColor: consoleColors.surfaceMuted,
+                        }}
+                      >
+                        <EventDetailsView rowData={event} />
+                      </Box>
+                    )}
+                  </Fragment>
+                );
+              })
+            )}
+          </Box>
         </Box>
       </Box>
 
