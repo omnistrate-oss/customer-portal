@@ -18,17 +18,19 @@ import { consoleInputSx, consoleSelectSx } from "../ui/consoleInputStyles";
 import { ConsoleButton } from "../ui/ConsoleUI";
 
 import {
+  clampToRetention,
   createHoverStore,
   DashboardContext,
   DashboardContextValue,
   getWindow,
+  nowSeconds,
   RANGE_PRESETS,
   rangeKey,
   TimeRange,
   useMetricsQuery,
 } from "./dashboardState";
 import { withWriterChanges } from "./events";
-import { formatTime, TimeZoneMode, zoneLabel } from "./format";
+import { TimeZoneMode, zoneLabel } from "./format";
 import MetricsSection from "./MetricsSection";
 import { buildMembers } from "./model";
 
@@ -61,8 +63,11 @@ const saveTimeZone = (zone: TimeZoneMode) => {
   }
 };
 
-const MAX_CUSTOM_RANGE_SECONDS = 8 * 24 * 3600;
 const INPUT_FORMAT = "YYYY-MM-DDTHH:mm";
+
+// The pickers work in whole minutes, so a start or end up to a minute outside the retained
+// 24 hours is clamped instead of rejected.
+const PICKER_TOLERANCE_SECONDS = 60;
 
 type MetricsDashboardProps = {
   dashboard: ServiceDashboard;
@@ -97,16 +102,25 @@ const Toolbar: FC<{
   const initial = getWindow(range);
   const [from, setFrom] = useState(dayjs.unix(initial.start).format(INPUT_FORMAT));
   const [to, setTo] = useState(dayjs.unix(initial.end).format(INPUT_FORMAT));
-  const start = dayjs(from).unix();
-  const end = dayjs(to).unix();
+  const now = nowSeconds();
+  const earliest = now - METRICS_RETENTION_SECONDS;
+  const pickedStart = dayjs(from).unix();
+  const pickedEnd = dayjs(to).unix();
+  const { start, end } = clampToRetention({ start: pickedStart, end: pickedEnd }, now);
   const customError =
-    !from || !to || Number.isNaN(start) || Number.isNaN(end)
+    !from || !to || Number.isNaN(pickedStart) || Number.isNaN(pickedEnd)
       ? "Enter a start and an end."
-      : end <= start
-        ? "The end must be after the start."
-        : end - start > MAX_CUSTOM_RANGE_SECONDS
-          ? "Choose a range of 8 days or less."
-          : "";
+      : pickedStart < earliest - PICKER_TOLERANCE_SECONDS
+        ? "Choose a start within the last 24 hours."
+        : pickedEnd > now + PICKER_TOLERANCE_SECONDS
+          ? "Choose an end no later than now."
+          : pickedEnd <= pickedStart || end <= start
+            ? "The end must be after the start."
+            : "";
+  const pickerLimits = {
+    min: dayjs.unix(earliest).format(INPUT_FORMAT),
+    max: dayjs.unix(now).format(INPUT_FORMAT),
+  };
 
   return (
     <Box sx={{ mb: "16px" }}>
@@ -145,6 +159,14 @@ const Toolbar: FC<{
             </Text>
           </ButtonBase>
         </Stack>
+        <Text
+          size="xsmall"
+          weight="regular"
+          color={consoleColors.textSecondary}
+          data-testid="console-metrics-retention"
+        >
+          Metrics are kept for 24 hours.
+        </Text>
         <Stack direction="row" alignItems="center" gap="8px">
           <Text size="xsmall" weight="medium" color={consoleColors.textSecondary}>
             Auto-refresh
@@ -196,6 +218,7 @@ const Toolbar: FC<{
             value={from}
             onChange={(event: { target: { value: string } }) => setFrom(event.target.value)}
             InputLabelProps={{ shrink: true }}
+            inputProps={pickerLimits}
             sx={[consoleInputSx, { width: 230 }]}
           />
           <TextField
@@ -205,6 +228,7 @@ const Toolbar: FC<{
             value={to}
             onChange={(event: { target: { value: string } }) => setTo(event.target.value)}
             InputLabelProps={{ shrink: true }}
+            inputProps={pickerLimits}
             sx={[consoleInputSx, { width: 230 }]}
           />
           <ConsoleButton
@@ -227,7 +251,7 @@ const Toolbar: FC<{
 
 /** Loads the members, their roles and the lifecycle events once per range, for every section */
 const DashboardData: FC<{ base: DashboardContextValue; children: ReactNode }> = ({ base, children }) => {
-  const { dashboard, instanceId, range, refreshMs, mode, createdAt } = base;
+  const { dashboard, instanceId, range, refreshMs, mode } = base;
   const membersQuery = useMetricsQuery({
     key: "members",
     queries: [],
@@ -257,20 +281,7 @@ const DashboardData: FC<{ base: DashboardContextValue; children: ReactNode }> = 
     }),
     [base, dashboard.members, serverMembers, events, snapshots, mode, instanceId]
   );
-  // The current window ends at the time of the latest render of the range
-  const window = getWindow(range);
-  const retentionStart = window.end - METRICS_RETENTION_SECONDS;
-
-  return (
-    <DashboardContext.Provider value={value}>
-      {children}
-      {window.start < retentionStart && (
-        <Text size="xsmall" weight="regular" color={consoleColors.textSecondary} sx={{ mt: "12px" }}>
-          {`Metrics are kept for 24 hours, so the charts are empty before ${formatTime(Math.max(retentionStart, createdAt || 0), true, base.timeZone)}.`}
-        </Text>
-      )}
-    </DashboardContext.Provider>
-  );
+  return <DashboardContext.Provider value={value}>{children}</DashboardContext.Provider>;
 };
 
 const DashboardBody: FC<BodyProps> = ({ dashboard, instanceId, status, createdAt, params, mode }) => {
