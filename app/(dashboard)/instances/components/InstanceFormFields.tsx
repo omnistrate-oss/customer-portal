@@ -65,6 +65,7 @@ export const getStandardInformationFields = (
   isFetchingVersionSets: boolean,
   isFetchingResourceInstanceIds: boolean,
   cloudAccountInstances: CloudAccountInstanceOption[],
+  isCheckingCloudAccountReadiness: boolean,
   cloudNativeNetworks: Array<{
     id: string;
     cloudNativeNetworkId?: string;
@@ -499,7 +500,7 @@ export const getStandardInformationFields = (
       disabled: formMode !== "create",
       previewValue: cloudAccountInstances.find((config) => config.id === requestParams[accountConfigParam.key])?.label,
       emptyMenuText: "No cloud accounts available",
-      isLoading: isFetchingResourceInstanceIds,
+      isLoading: isFetchingResourceInstanceIds || isCheckingCloudAccountReadiness,
       onChange: (e) => {
         const selectedCloudAccountConfig = cloudAccountInstances.find((config) => config.id === e.target.value);
         const isCreateNewVpcAllowed =
