@@ -9,6 +9,7 @@ import * as yup from "yup";
 
 import { $api } from "src/api/query";
 import { productTierTypes } from "src/constants/servicePlan";
+import useAccountConfigsByIds from "src/hooks/query/useAccountConfigByIds";
 import useAvailabilityZone from "src/hooks/query/useAvailabilityZone";
 import useResourcesInstanceIds from "src/hooks/useResourcesInstanceIds";
 import useSnackbar from "src/hooks/useSnackbar";
@@ -30,7 +31,6 @@ import LoadingSpinner from "components/LoadingSpinner/LoadingSpinner";
 import { Text } from "components/Typography/Typography";
 
 import { REQUEST_PARAMS_FIELDS_TO_FILTER } from "../constants";
-import useAccountConfigDeploymentReadiness from "../hooks/useAccountConfigDeploymentReadiness";
 import useCustomerVersionSets from "../hooks/useCustomerVersionSets";
 import useInstancesDescribe from "../hooks/useInstancesDescribe";
 import useResources from "../hooks/useResources";
@@ -981,12 +981,12 @@ const InstanceForm = ({
     [providerCloudAccountInstances]
   );
 
-  const deploymentReadinessByAccountConfigId = useAccountConfigDeploymentReadiness(pendingUpdateAccountConfigIds);
+  const { data: accountConfigsById } = useAccountConfigsByIds(pendingUpdateAccountConfigIds);
 
   const cloudAccountInstances = useMemo(
     () =>
       providerCloudAccountInstances
-        .filter((instance) => isCloudAccountDeploymentEligible(instance, deploymentReadinessByAccountConfigId))
+        .filter((instance) => isCloudAccountDeploymentEligible(instance, accountConfigsById))
         .map((instance) => {
           const resultParams = getResultParams(instance);
           return {
@@ -1002,7 +1002,7 @@ const InstanceForm = ({
                     : `${instance.id} (Subscription ID - ${resultParams?.azure_subscription_id})`,
           };
         }),
-    [deploymentReadinessByAccountConfigId, providerCloudAccountInstances]
+    [accountConfigsById, providerCloudAccountInstances]
   );
 
   const selectedCloudAccountInstanceId = (values.requestParams as Record<string, any>)
