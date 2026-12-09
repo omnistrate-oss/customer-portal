@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import { useQueries } from "@tanstack/react-query";
 import useCustomNetworks from "app/(dashboard)/custom-networks/hooks/useCustomNetworks";
 import { useFormik } from "formik";
 import _, { cloneDeep } from "lodash";
@@ -29,6 +30,11 @@ import Form from "components/FormElementsv2/Form/Form";
 import LoadingSpinner from "components/LoadingSpinner/LoadingSpinner";
 import { Text } from "components/Typography/Typography";
 
+import {
+  type AccountConfigsById,
+  getPendingUpdateAccountConfigIds,
+  isCloudAccountDeploymentEligible,
+} from "../cloudAccountEligibility";
 import { REQUEST_PARAMS_FIELDS_TO_FILTER } from "../constants";
 import useCustomerVersionSets from "../hooks/useCustomerVersionSets";
 import useInstancesDescribe from "../hooks/useInstancesDescribe";
@@ -952,7 +958,7 @@ const InstanceForm = ({
     });
   }, [customAvailabilityZoneData]);
 
-  const cloudAccountInstances = useMemo(
+  const providerCloudAccountInstances = useMemo(
     () =>
       instances
         .filter((instance) => isCloudAccountInstance(instance))
@@ -969,8 +975,47 @@ const InstanceForm = ({
           } else if (resultParams?.cluster_name) {
             return values.cloudProvider === "byoc-onprem";
           }
-        })
-        .filter((instance) => ["READY", "RUNNING"].includes(instance.status))
+          return false;
+        }),
+    [instances, values.cloudProvider]
+  );
+
+  // Scoped like the dropdown's menu items: the selected cloud provider's accounts in the selected Subscription.
+  const pendingUpdateAccountConfigIds = useMemo(
+    () =>
+      getPendingUpdateAccountConfigIds(
+        providerCloudAccountInstances.filter((instance) => instance.subscriptionId === values.subscriptionId)
+      ),
+    [providerCloudAccountInstances, values.subscriptionId]
+  );
+
+  // Each PENDING_UPDATE account configuration is read once per form open: no polling or
+  // refetch on focus. GovernanceControlsTab polls the same query key and keeps it cached, so
+  // refetchOnMount "always" makes every form open check readiness again instead of reusing it.
+  // isAccountConfigReadinessPending shows the field's spinner while any check loads.
+  const { accountConfigsById, isAccountConfigReadinessPending } = useQueries({
+    queries: pendingUpdateAccountConfigIds.map((id) =>
+      $api.queryOptions(
+        "get",
+        "/2022-09-01-00/accountconfig/{id}",
+        { params: { path: { id } }, headers: { "x-ignore-global-error": true } },
+        { staleTime: Infinity, refetchOnMount: "always", retry: false, refetchOnWindowFocus: false }
+      )
+    ),
+    combine: (results): { accountConfigsById: AccountConfigsById; isAccountConfigReadinessPending: boolean } => ({
+      accountConfigsById: Object.fromEntries(
+        results.flatMap((result, index) =>
+          result.isSuccess ? [[pendingUpdateAccountConfigIds[index], result.data] as const] : []
+        )
+      ),
+      isAccountConfigReadinessPending: results.some((result) => result.isFetching),
+    }),
+  });
+
+  const cloudAccountInstances = useMemo(
+    () =>
+      providerCloudAccountInstances
+        .filter((instance) => isCloudAccountDeploymentEligible(instance, accountConfigsById))
         .map((instance) => {
           const resultParams = getResultParams(instance);
           return {
@@ -986,7 +1031,7 @@ const InstanceForm = ({
                     : `${instance.id} (Subscription ID - ${resultParams?.azure_subscription_id})`,
           };
         }),
-    [instances, values.cloudProvider]
+    [accountConfigsById, providerCloudAccountInstances]
   );
 
   const selectedCloudAccountInstanceId = (values.requestParams as Record<string, any>)
@@ -1132,6 +1177,7 @@ const InstanceForm = ({
       isFetchingVersionSets,
       isFetchingResourceInstanceIds,
       effectiveCloudAccountInstances,
+      isAccountConfigReadinessPending,
       cloudNativeNetworks,
       selectedCloudAccountDescribeQuery.isFetching,
       orgName
@@ -1147,6 +1193,7 @@ const InstanceForm = ({
     customerVersionSets,
     isFetchingVersionSets,
     effectiveCloudAccountInstances,
+    isAccountConfigReadinessPending,
     isFetchingResourceInstanceIds,
     cloudNativeNetworks,
     selectedCloudAccountDescribeQuery.isFetching,

@@ -5348,7 +5348,7 @@ export interface components {
        */
       publicSubnets?: components["schemas"]["SubnetDetail"][];
       /**
-       * @description The cloud region where the network resides
+       * @description The deployment region represented by this registration. For GCP, a global VPC can have one registration per region, each containing that region's subnetworks and host clusters.
        * @example us-east-1
        */
       region: string;
@@ -9325,6 +9325,7 @@ export interface components {
     /**
      * @description Account configuration including the role required to access
      * @example {
+     *       "accountRole": "DATA_PLANE|CONTROL_PLANE|CONTROL_PLANE_AND_DATA_PLANE",
      *       "awsAccessKey": "Hic vel ut nisi harum.",
      *       "awsAccountID": "123456789012",
      *       "awsBootstrapRoleARN": "arn:aws:iam::<ACCOUNT_ID>:role/<ROLE_NAME>",
@@ -9379,6 +9380,11 @@ export interface components {
      *     }
      */
     CreateAccountConfigRequest: {
+      /**
+       * @description The workloads that an account configuration is permitted to host. CONTROL_PLANE and CONTROL_PLANE_AND_DATA_PLANE are supported only for non-BYOC AWS, GCP, and Azure accounts. BYOC/BYOA accounts and accounts for all other cloud providers support DATA_PLANE only.
+       * @example DATA_PLANE|CONTROL_PLANE|CONTROL_PLANE_AND_DATA_PLANE
+       */
+      accountRole?: string;
       /**
        * @description The AWS access key
        * @example Sed nam sunt recusandae eum.
@@ -9510,6 +9516,7 @@ export interface components {
     };
     /**
      * @example {
+     *       "accountRole": "DATA_PLANE|CONTROL_PLANE|CONTROL_PLANE_AND_DATA_PLANE",
      *       "awsAccessKey": "Autem quia optio mollitia nihil.",
      *       "awsAccountID": "123456789012",
      *       "awsBootstrapRoleARN": "arn:aws:iam::<ACCOUNT_ID>:role/<ROLE_NAME>",
@@ -9567,6 +9574,11 @@ export interface components {
      *     }
      */
     CreateAccountConfigRequest2: {
+      /**
+       * @description The workloads this account may host. CONTROL_PLANE and CONTROL_PLANE_AND_DATA_PLANE are accepted only for non-BYOC AWS, GCP, and Azure accounts. BYOC/BYOA accounts and accounts for all other cloud providers accept DATA_PLANE only. Omission uses the applicable default for the account type and cloud provider.
+       * @example DATA_PLANE|CONTROL_PLANE|CONTROL_PLANE_AND_DATA_PLANE
+       */
+      accountRole?: string;
       /**
        * @description The AWS access key
        * @example Quod incidunt occaecati voluptatibus et.
@@ -10012,6 +10024,10 @@ export interface components {
      *           "regex": "^[a-zA-Z0-9_-]{3,16}$",
      *           "required": true,
      *           "scope": {
+     *             "apis": [
+     *               "fleet",
+     *               "consumption"
+     *             ],
      *             "cloudProviders": [
      *               "aws",
      *               "azure",
@@ -10037,6 +10053,10 @@ export interface components {
      *           "regex": "^[a-zA-Z0-9_-]{3,16}$",
      *           "required": true,
      *           "scope": {
+     *             "apis": [
+     *               "fleet",
+     *               "consumption"
+     *             ],
      *             "cloudProviders": [
      *               "aws",
      *               "azure",
@@ -10062,6 +10082,10 @@ export interface components {
      *           "regex": "^[a-zA-Z0-9_-]{3,16}$",
      *           "required": true,
      *           "scope": {
+     *             "apis": [
+     *               "fleet",
+     *               "consumption"
+     *             ],
      *             "cloudProviders": [
      *               "aws",
      *               "azure",
@@ -10145,6 +10169,10 @@ export interface components {
        *         "regex": "^[a-zA-Z0-9_-]{3,16}$",
        *         "required": true,
        *         "scope": {
+       *           "apis": [
+       *             "fleet",
+       *             "consumption"
+       *           ],
        *           "cloudProviders": [
        *             "aws",
        *             "azure",
@@ -10170,6 +10198,10 @@ export interface components {
        *         "regex": "^[a-zA-Z0-9_-]{3,16}$",
        *         "required": true,
        *         "scope": {
+       *           "apis": [
+       *             "fleet",
+       *             "consumption"
+       *           ],
        *           "cloudProviders": [
        *             "aws",
        *             "azure",
@@ -10195,6 +10227,10 @@ export interface components {
        *         "regex": "^[a-zA-Z0-9_-]{3,16}$",
        *         "required": true,
        *         "scope": {
+       *           "apis": [
+       *             "fleet",
+       *             "consumption"
+       *           ],
        *           "cloudProviders": [
        *             "aws",
        *             "azure",
@@ -10314,6 +10350,10 @@ export interface components {
      *           "regex": "^[a-zA-Z0-9_-]{3,16}$",
      *           "required": true,
      *           "scope": {
+     *             "apis": [
+     *               "fleet",
+     *               "consumption"
+     *             ],
      *             "cloudProviders": [
      *               "aws",
      *               "azure",
@@ -10339,6 +10379,10 @@ export interface components {
      *           "regex": "^[a-zA-Z0-9_-]{3,16}$",
      *           "required": true,
      *           "scope": {
+     *             "apis": [
+     *               "fleet",
+     *               "consumption"
+     *             ],
      *             "cloudProviders": [
      *               "aws",
      *               "azure",
@@ -10364,6 +10408,10 @@ export interface components {
      *           "regex": "^[a-zA-Z0-9_-]{3,16}$",
      *           "required": true,
      *           "scope": {
+     *             "apis": [
+     *               "fleet",
+     *               "consumption"
+     *             ],
      *             "cloudProviders": [
      *               "aws",
      *               "azure",
@@ -10389,6 +10437,10 @@ export interface components {
      *           "regex": "^[a-zA-Z0-9_-]{3,16}$",
      *           "required": true,
      *           "scope": {
+     *             "apis": [
+     *               "fleet",
+     *               "consumption"
+     *             ],
      *             "cloudProviders": [
      *               "aws",
      *               "azure",
@@ -10469,6 +10521,10 @@ export interface components {
        *         "regex": "^[a-zA-Z0-9_-]{3,16}$",
        *         "required": true,
        *         "scope": {
+       *           "apis": [
+       *             "fleet",
+       *             "consumption"
+       *           ],
        *           "cloudProviders": [
        *             "aws",
        *             "azure",
@@ -10494,6 +10550,10 @@ export interface components {
        *         "regex": "^[a-zA-Z0-9_-]{3,16}$",
        *         "required": true,
        *         "scope": {
+       *           "apis": [
+       *             "fleet",
+       *             "consumption"
+       *           ],
        *           "cloudProviders": [
        *             "aws",
        *             "azure",
@@ -11189,6 +11249,10 @@ export interface components {
      *       "required": true,
      *       "resourceId": "r-12345678",
      *       "scope": {
+     *         "apis": [
+     *           "fleet",
+     *           "consumption"
+     *         ],
      *         "cloudProviders": [
      *           "aws",
      *           "azure",
@@ -11336,6 +11400,10 @@ export interface components {
      *       "required": true,
      *       "resourceId": "Porro et.",
      *       "scope": {
+     *         "apis": [
+     *           "fleet",
+     *           "consumption"
+     *         ],
      *         "cloudProviders": [
      *           "aws",
      *           "azure",
@@ -18970,6 +19038,7 @@ export interface components {
      *           "cloudFormationARN": "arn:aws:cloudformation:us-east-1:123456789012:stack/AccountConfigSetup/2b1a10e0-6e9f-11f1-9330-0afff85e6be1"
      *         }
      *       },
+     *       "accountRole": "DATA_PLANE|CONTROL_PLANE|CONTROL_PLANE_AND_DATA_PLANE",
      *       "appliedSettings": {
      *         "accountGovernanceControls": {
      *           "connected": true,
@@ -19004,6 +19073,11 @@ export interface components {
      */
     DescribeAccountConfigByAWSAccountIDResult: {
       accountOnboardingDetails?: components["schemas"]["AccountOnboardingDetails"];
+      /**
+       * @description The workloads that an account configuration is permitted to host. CONTROL_PLANE and CONTROL_PLANE_AND_DATA_PLANE are supported only for non-BYOC AWS, GCP, and Azure accounts. BYOC/BYOA accounts and accounts for all other cloud providers support DATA_PLANE only.
+       * @example DATA_PLANE|CONTROL_PLANE|CONTROL_PLANE_AND_DATA_PLANE
+       */
+      accountRole?: string;
       appliedSettings?: components["schemas"]["AccountConfigSettings"];
       /**
        * @description The AWS account ID
@@ -19086,6 +19160,7 @@ export interface components {
     /**
      * @description Account configuration for Azure
      * @example {
+     *       "accountRole": "DATA_PLANE|CONTROL_PLANE|CONTROL_PLANE_AND_DATA_PLANE",
      *       "azureSubscriptionID": "12345678-1234-1234-1234-123456789012",
      *       "azureTenantID": "12345678-1234-1234-1234-123456789012",
      *       "byoaInstanceIDs": [
@@ -19101,6 +19176,11 @@ export interface components {
      *     }
      */
     DescribeAccountConfigByAzureSubscriptionIDResult: {
+      /**
+       * @description The workloads that an account configuration is permitted to host. CONTROL_PLANE and CONTROL_PLANE_AND_DATA_PLANE are supported only for non-BYOC AWS, GCP, and Azure accounts. BYOC/BYOA accounts and accounts for all other cloud providers support DATA_PLANE only.
+       * @example DATA_PLANE|CONTROL_PLANE|CONTROL_PLANE_AND_DATA_PLANE
+       */
+      accountRole?: string;
       /**
        * @description The Azure subscription ID
        * @example 12345678-1234-1234-1234-123456789012
@@ -19171,6 +19251,7 @@ export interface components {
     /**
      * @description Account configuration including the role required to access
      * @example {
+     *       "accountRole": "DATA_PLANE|CONTROL_PLANE|CONTROL_PLANE_AND_DATA_PLANE",
      *       "byoaInstanceIDs": [
      *         "instance-12345678",
      *         "instance-abcdefgh"
@@ -19187,6 +19268,11 @@ export interface components {
      *     }
      */
     DescribeAccountConfigByGCPProjectIDResult: {
+      /**
+       * @description The workloads that an account configuration is permitted to host. CONTROL_PLANE and CONTROL_PLANE_AND_DATA_PLANE are supported only for non-BYOC AWS, GCP, and Azure accounts. BYOC/BYOA accounts and accounts for all other cloud providers support DATA_PLANE only.
+       * @example DATA_PLANE|CONTROL_PLANE|CONTROL_PLANE_AND_DATA_PLANE
+       */
+      accountRole?: string;
       /**
        * @description The BYOA instance IDs that this account config is tied to
        * @example [
@@ -19262,6 +19348,7 @@ export interface components {
     /**
      * @description Tenant-scoped account configuration for Nebius
      * @example {
+     *       "accountRole": "DATA_PLANE|CONTROL_PLANE|CONTROL_PLANE_AND_DATA_PLANE",
      *       "byoaInstanceIDs": [
      *         "instance-12345678",
      *         "instance-abcdefgh"
@@ -19308,6 +19395,11 @@ export interface components {
      *     }
      */
     DescribeAccountConfigByNebiusTenantIDResult: {
+      /**
+       * @description The workloads that an account configuration is permitted to host. CONTROL_PLANE and CONTROL_PLANE_AND_DATA_PLANE are supported only for non-BYOC AWS, GCP, and Azure accounts. BYOC/BYOA accounts and accounts for all other cloud providers support DATA_PLANE only.
+       * @example DATA_PLANE|CONTROL_PLANE|CONTROL_PLANE_AND_DATA_PLANE
+       */
+      accountRole?: string;
       /**
        * @description The BYOA instance IDs that this account config is tied to
        * @example [
@@ -19424,6 +19516,7 @@ export interface components {
     /**
      * @description Account configuration for OCI
      * @example {
+     *       "accountRole": "DATA_PLANE|CONTROL_PLANE|CONTROL_PLANE_AND_DATA_PLANE",
      *       "byoaInstanceIDs": [
      *         "instance-12345678",
      *         "instance-abcdefgh"
@@ -19439,6 +19532,11 @@ export interface components {
      *     }
      */
     DescribeAccountConfigByOCITenancyIDResult: {
+      /**
+       * @description The workloads that an account configuration is permitted to host. CONTROL_PLANE and CONTROL_PLANE_AND_DATA_PLANE are supported only for non-BYOC AWS, GCP, and Azure accounts. BYOC/BYOA accounts and accounts for all other cloud providers support DATA_PLANE only.
+       * @example DATA_PLANE|CONTROL_PLANE|CONTROL_PLANE_AND_DATA_PLANE
+       */
+      accountRole?: string;
       /**
        * @description The BYOA instance IDs that this account config is tied to
        * @example [
@@ -19514,6 +19612,7 @@ export interface components {
      *           "cloudFormationARN": "arn:aws:cloudformation:us-east-1:123456789012:stack/AccountConfigSetup/2b1a10e0-6e9f-11f1-9330-0afff85e6be1"
      *         }
      *       },
+     *       "accountRole": "DATA_PLANE|CONTROL_PLANE|CONTROL_PLANE_AND_DATA_PLANE",
      *       "appliedSettings": {
      *         "accountGovernanceControls": {
      *           "connected": true,
@@ -19563,6 +19662,7 @@ export interface components {
      *       "gcpProjectNumber": "123456789012",
      *       "gcpServiceAccountEmail": "bootstrap@my-project.iam.gserviceaccount.com",
      *       "id": "ac-12345678",
+     *       "isDeploymentReady": true,
      *       "name": "Dev AWS account",
      *       "nebiusBindings": [
      *         {
@@ -19616,6 +19716,11 @@ export interface components {
      */
     DescribeAccountConfigResult: {
       accountOnboardingDetails?: components["schemas"]["AccountOnboardingDetails"];
+      /**
+       * @description The workloads that an account configuration is permitted to host. CONTROL_PLANE and CONTROL_PLANE_AND_DATA_PLANE are supported only for non-BYOC AWS, GCP, and Azure accounts. BYOC/BYOA accounts and accounts for all other cloud providers support DATA_PLANE only.
+       * @example DATA_PLANE|CONTROL_PLANE|CONTROL_PLANE_AND_DATA_PLANE
+       */
+      accountRole?: string;
       appliedSettings?: components["schemas"]["AccountConfigSettings"];
       /**
        * @description The AWS account ID
@@ -19738,6 +19843,11 @@ export interface components {
        * @example Voluptatibus at alias ipsam tempore.
        */
       id: string;
+      /**
+       * @description Whether the account configuration can currently be used for host cluster deployments
+       * @example true
+       */
+      isDeploymentReady?: boolean;
       /**
        * @description The name of the account
        * @example Dev AWS account
@@ -20661,6 +20771,10 @@ export interface components {
      *           "regex": "^[a-zA-Z0-9_-]{3,16}$",
      *           "required": true,
      *           "scope": {
+     *             "apis": [
+     *               "fleet",
+     *               "consumption"
+     *             ],
      *             "cloudProviders": [
      *               "aws",
      *               "azure",
@@ -20686,6 +20800,10 @@ export interface components {
      *           "regex": "^[a-zA-Z0-9_-]{3,16}$",
      *           "required": true,
      *           "scope": {
+     *             "apis": [
+     *               "fleet",
+     *               "consumption"
+     *             ],
      *             "cloudProviders": [
      *               "aws",
      *               "azure",
@@ -20711,6 +20829,10 @@ export interface components {
      *           "regex": "^[a-zA-Z0-9_-]{3,16}$",
      *           "required": true,
      *           "scope": {
+     *             "apis": [
+     *               "fleet",
+     *               "consumption"
+     *             ],
      *             "cloudProviders": [
      *               "aws",
      *               "azure",
@@ -20793,6 +20915,10 @@ export interface components {
        *         "regex": "^[a-zA-Z0-9_-]{3,16}$",
        *         "required": true,
        *         "scope": {
+       *           "apis": [
+       *             "fleet",
+       *             "consumption"
+       *           ],
        *           "cloudProviders": [
        *             "aws",
        *             "azure",
@@ -20818,6 +20944,10 @@ export interface components {
        *         "regex": "^[a-zA-Z0-9_-]{3,16}$",
        *         "required": true,
        *         "scope": {
+       *           "apis": [
+       *             "fleet",
+       *             "consumption"
+       *           ],
        *           "cloudProviders": [
        *             "aws",
        *             "azure",
@@ -20843,6 +20973,10 @@ export interface components {
        *         "regex": "^[a-zA-Z0-9_-]{3,16}$",
        *         "required": true,
        *         "scope": {
+       *           "apis": [
+       *             "fleet",
+       *             "consumption"
+       *           ],
        *           "cloudProviders": [
        *             "aws",
        *             "azure",
@@ -21581,6 +21715,10 @@ export interface components {
      *       "required": false,
      *       "resourceId": "r-12345678",
      *       "scope": {
+     *         "apis": [
+     *           "fleet",
+     *           "consumption"
+     *         ],
      *         "cloudProviders": [
      *           "aws",
      *           "azure",
@@ -23627,6 +23765,10 @@ export interface components {
      *               "regex": "^[a-zA-Z0-9_-]{3,16}$",
      *               "required": true,
      *               "scope": {
+     *                 "apis": [
+     *                   "fleet",
+     *                   "consumption"
+     *                 ],
      *                 "cloudProviders": [
      *                   "aws",
      *                   "azure",
@@ -23652,6 +23794,10 @@ export interface components {
      *               "regex": "^[a-zA-Z0-9_-]{3,16}$",
      *               "required": true,
      *               "scope": {
+     *                 "apis": [
+     *                   "fleet",
+     *                   "consumption"
+     *                 ],
      *                 "cloudProviders": [
      *                   "aws",
      *                   "azure",
@@ -23694,6 +23840,10 @@ export interface components {
      *               "regex": "^[a-zA-Z0-9_-]{3,16}$",
      *               "required": true,
      *               "scope": {
+     *                 "apis": [
+     *                   "fleet",
+     *                   "consumption"
+     *                 ],
      *                 "cloudProviders": [
      *                   "aws",
      *                   "azure",
@@ -23719,6 +23869,10 @@ export interface components {
      *               "regex": "^[a-zA-Z0-9_-]{3,16}$",
      *               "required": true,
      *               "scope": {
+     *                 "apis": [
+     *                   "fleet",
+     *                   "consumption"
+     *                 ],
      *                 "cloudProviders": [
      *                   "aws",
      *                   "azure",
@@ -23761,6 +23915,10 @@ export interface components {
      *               "regex": "^[a-zA-Z0-9_-]{3,16}$",
      *               "required": true,
      *               "scope": {
+     *                 "apis": [
+     *                   "fleet",
+     *                   "consumption"
+     *                 ],
      *                 "cloudProviders": [
      *                   "aws",
      *                   "azure",
@@ -23786,6 +23944,10 @@ export interface components {
      *               "regex": "^[a-zA-Z0-9_-]{3,16}$",
      *               "required": true,
      *               "scope": {
+     *                 "apis": [
+     *                   "fleet",
+     *                   "consumption"
+     *                 ],
      *                 "cloudProviders": [
      *                   "aws",
      *                   "azure",
@@ -23828,6 +23990,10 @@ export interface components {
      *               "regex": "^[a-zA-Z0-9_-]{3,16}$",
      *               "required": true,
      *               "scope": {
+     *                 "apis": [
+     *                   "fleet",
+     *                   "consumption"
+     *                 ],
      *                 "cloudProviders": [
      *                   "aws",
      *                   "azure",
@@ -23853,6 +24019,10 @@ export interface components {
      *               "regex": "^[a-zA-Z0-9_-]{3,16}$",
      *               "required": true,
      *               "scope": {
+     *                 "apis": [
+     *                   "fleet",
+     *                   "consumption"
+     *                 ],
      *                 "cloudProviders": [
      *                   "aws",
      *                   "azure",
@@ -24163,6 +24333,10 @@ export interface components {
        *             "regex": "^[a-zA-Z0-9_-]{3,16}$",
        *             "required": true,
        *             "scope": {
+       *               "apis": [
+       *                 "fleet",
+       *                 "consumption"
+       *               ],
        *               "cloudProviders": [
        *                 "aws",
        *                 "azure",
@@ -24188,6 +24362,10 @@ export interface components {
        *             "regex": "^[a-zA-Z0-9_-]{3,16}$",
        *             "required": true,
        *             "scope": {
+       *               "apis": [
+       *                 "fleet",
+       *                 "consumption"
+       *               ],
        *               "cloudProviders": [
        *                 "aws",
        *                 "azure",
@@ -24230,6 +24408,10 @@ export interface components {
        *             "regex": "^[a-zA-Z0-9_-]{3,16}$",
        *             "required": true,
        *             "scope": {
+       *               "apis": [
+       *                 "fleet",
+       *                 "consumption"
+       *               ],
        *               "cloudProviders": [
        *                 "aws",
        *                 "azure",
@@ -24255,6 +24437,10 @@ export interface components {
        *             "regex": "^[a-zA-Z0-9_-]{3,16}$",
        *             "required": true,
        *             "scope": {
+       *               "apis": [
+       *                 "fleet",
+       *                 "consumption"
+       *               ],
        *               "cloudProviders": [
        *                 "aws",
        *                 "azure",
@@ -31285,7 +31471,7 @@ export interface components {
      */
     ImportAccountConfigCloudNativeNetworkHostClusterRequest: {
       /**
-       * @description The cloud provider network ID (e.g. AWS VPC ID) that contains the host cluster to import
+       * @description The provider-native network ID (for example, AWS VPC ID, GCP VPC name, or Azure VNet resource ID) that contains the host cluster to import
        * @example vpc-0abc123def456
        */
       cloudNativeNetworkId: string;
@@ -31348,7 +31534,7 @@ export interface components {
        */
       id: string;
       /**
-       * @description The deployment region whose validated subnetworks should be imported
+       * @description The deployment region whose validated subnetworks should be imported. Import the same GCP VPC name separately for each region that should become an Omnistrate deployment cell.
        * @example us-east-1
        */
       region: string;
@@ -31428,6 +31614,10 @@ export interface components {
      *       "regex": "^[a-zA-Z0-9_-]{3,16}$",
      *       "required": true,
      *       "scope": {
+     *         "apis": [
+     *           "fleet",
+     *           "consumption"
+     *         ],
      *         "cloudProviders": [
      *           "aws",
      *           "azure",
@@ -31514,6 +31704,10 @@ export interface components {
     /**
      * @description Scope of the input parameter
      * @example {
+     *       "apis": [
+     *         "fleet",
+     *         "consumption"
+     *       ],
      *       "cloudProviders": [
      *         "aws",
      *         "azure",
@@ -31522,6 +31716,14 @@ export interface components {
      *     }
      */
     InputParameterScope: {
+      /**
+       * @description API surfaces where the input parameter is available. Omission means both fleet and consumption.
+       * @example [
+       *       "fleet",
+       *       "consumption"
+       *     ]
+       */
+      apis?: string[];
       /**
        * @description List of cloud providers where the input parameter is applicable
        * @example [
@@ -33414,6 +33616,7 @@ export interface components {
      *               "cloudFormationARN": "arn:aws:cloudformation:us-east-1:123456789012:stack/AccountConfigSetup/2b1a10e0-6e9f-11f1-9330-0afff85e6be1"
      *             }
      *           },
+     *           "accountRole": "DATA_PLANE|CONTROL_PLANE|CONTROL_PLANE_AND_DATA_PLANE",
      *           "appliedSettings": {
      *             "accountGovernanceControls": {
      *               "connected": true,
@@ -33459,6 +33662,7 @@ export interface components {
      *           "gcpProjectNumber": "123456789012",
      *           "gcpServiceAccountEmail": "bootstrap@my-project.iam.gserviceaccount.com",
      *           "id": "ac-12345678",
+     *           "isDeploymentReady": true,
      *           "name": "Dev AWS account",
      *           "nebiusBindings": [
      *             {
@@ -33530,6 +33734,7 @@ export interface components {
      *               "cloudFormationARN": "arn:aws:cloudformation:us-east-1:123456789012:stack/AccountConfigSetup/2b1a10e0-6e9f-11f1-9330-0afff85e6be1"
      *             }
      *           },
+     *           "accountRole": "DATA_PLANE|CONTROL_PLANE|CONTROL_PLANE_AND_DATA_PLANE",
      *           "appliedSettings": {
      *             "accountGovernanceControls": {
      *               "connected": true,
@@ -33575,6 +33780,7 @@ export interface components {
      *           "gcpProjectNumber": "123456789012",
      *           "gcpServiceAccountEmail": "bootstrap@my-project.iam.gserviceaccount.com",
      *           "id": "ac-12345678",
+     *           "isDeploymentReady": true,
      *           "name": "Dev AWS account",
      *           "nebiusBindings": [
      *             {
@@ -33659,6 +33865,7 @@ export interface components {
        *             "cloudFormationARN": "arn:aws:cloudformation:us-east-1:123456789012:stack/AccountConfigSetup/2b1a10e0-6e9f-11f1-9330-0afff85e6be1"
        *           }
        *         },
+       *         "accountRole": "DATA_PLANE|CONTROL_PLANE|CONTROL_PLANE_AND_DATA_PLANE",
        *         "appliedSettings": {
        *           "accountGovernanceControls": {
        *             "connected": true,
@@ -33704,6 +33911,7 @@ export interface components {
        *         "gcpProjectNumber": "123456789012",
        *         "gcpServiceAccountEmail": "bootstrap@my-project.iam.gserviceaccount.com",
        *         "id": "ac-12345678",
+       *         "isDeploymentReady": true,
        *         "name": "Dev AWS account",
        *         "nebiusBindings": [
        *           {
@@ -33775,6 +33983,7 @@ export interface components {
        *             "cloudFormationARN": "arn:aws:cloudformation:us-east-1:123456789012:stack/AccountConfigSetup/2b1a10e0-6e9f-11f1-9330-0afff85e6be1"
        *           }
        *         },
+       *         "accountRole": "DATA_PLANE|CONTROL_PLANE|CONTROL_PLANE_AND_DATA_PLANE",
        *         "appliedSettings": {
        *           "accountGovernanceControls": {
        *             "connected": true,
@@ -33820,6 +34029,7 @@ export interface components {
        *         "gcpProjectNumber": "123456789012",
        *         "gcpServiceAccountEmail": "bootstrap@my-project.iam.gserviceaccount.com",
        *         "id": "ac-12345678",
+       *         "isDeploymentReady": true,
        *         "name": "Dev AWS account",
        *         "nebiusBindings": [
        *           {
@@ -33891,6 +34101,7 @@ export interface components {
        *             "cloudFormationARN": "arn:aws:cloudformation:us-east-1:123456789012:stack/AccountConfigSetup/2b1a10e0-6e9f-11f1-9330-0afff85e6be1"
        *           }
        *         },
+       *         "accountRole": "DATA_PLANE|CONTROL_PLANE|CONTROL_PLANE_AND_DATA_PLANE",
        *         "appliedSettings": {
        *           "accountGovernanceControls": {
        *             "connected": true,
@@ -33936,6 +34147,7 @@ export interface components {
        *         "gcpProjectNumber": "123456789012",
        *         "gcpServiceAccountEmail": "bootstrap@my-project.iam.gserviceaccount.com",
        *         "id": "ac-12345678",
+       *         "isDeploymentReady": true,
        *         "name": "Dev AWS account",
        *         "nebiusBindings": [
        *           {
@@ -34007,6 +34219,7 @@ export interface components {
        *             "cloudFormationARN": "arn:aws:cloudformation:us-east-1:123456789012:stack/AccountConfigSetup/2b1a10e0-6e9f-11f1-9330-0afff85e6be1"
        *           }
        *         },
+       *         "accountRole": "DATA_PLANE|CONTROL_PLANE|CONTROL_PLANE_AND_DATA_PLANE",
        *         "appliedSettings": {
        *           "accountGovernanceControls": {
        *             "connected": true,
@@ -34052,6 +34265,7 @@ export interface components {
        *         "gcpProjectNumber": "123456789012",
        *         "gcpServiceAccountEmail": "bootstrap@my-project.iam.gserviceaccount.com",
        *         "id": "ac-12345678",
+       *         "isDeploymentReady": true,
        *         "name": "Dev AWS account",
        *         "nebiusBindings": [
        *           {
@@ -34538,6 +34752,10 @@ export interface components {
      *                   "regex": "^[a-zA-Z0-9_-]{3,16}$",
      *                   "required": true,
      *                   "scope": {
+     *                     "apis": [
+     *                       "fleet",
+     *                       "consumption"
+     *                     ],
      *                     "cloudProviders": [
      *                       "aws",
      *                       "azure",
@@ -34563,6 +34781,10 @@ export interface components {
      *                   "regex": "^[a-zA-Z0-9_-]{3,16}$",
      *                   "required": true,
      *                   "scope": {
+     *                     "apis": [
+     *                       "fleet",
+     *                       "consumption"
+     *                     ],
      *                     "cloudProviders": [
      *                       "aws",
      *                       "azure",
@@ -34605,6 +34827,10 @@ export interface components {
      *                   "regex": "^[a-zA-Z0-9_-]{3,16}$",
      *                   "required": true,
      *                   "scope": {
+     *                     "apis": [
+     *                       "fleet",
+     *                       "consumption"
+     *                     ],
      *                     "cloudProviders": [
      *                       "aws",
      *                       "azure",
@@ -34630,6 +34856,10 @@ export interface components {
      *                   "regex": "^[a-zA-Z0-9_-]{3,16}$",
      *                   "required": true,
      *                   "scope": {
+     *                     "apis": [
+     *                       "fleet",
+     *                       "consumption"
+     *                     ],
      *                     "cloudProviders": [
      *                       "aws",
      *                       "azure",
@@ -34843,6 +35073,10 @@ export interface components {
      *                   "regex": "^[a-zA-Z0-9_-]{3,16}$",
      *                   "required": true,
      *                   "scope": {
+     *                     "apis": [
+     *                       "fleet",
+     *                       "consumption"
+     *                     ],
      *                     "cloudProviders": [
      *                       "aws",
      *                       "azure",
@@ -34868,6 +35102,10 @@ export interface components {
      *                   "regex": "^[a-zA-Z0-9_-]{3,16}$",
      *                   "required": true,
      *                   "scope": {
+     *                     "apis": [
+     *                       "fleet",
+     *                       "consumption"
+     *                     ],
      *                     "cloudProviders": [
      *                       "aws",
      *                       "azure",
@@ -34910,6 +35148,10 @@ export interface components {
      *                   "regex": "^[a-zA-Z0-9_-]{3,16}$",
      *                   "required": true,
      *                   "scope": {
+     *                     "apis": [
+     *                       "fleet",
+     *                       "consumption"
+     *                     ],
      *                     "cloudProviders": [
      *                       "aws",
      *                       "azure",
@@ -34935,6 +35177,10 @@ export interface components {
      *                   "regex": "^[a-zA-Z0-9_-]{3,16}$",
      *                   "required": true,
      *                   "scope": {
+     *                     "apis": [
+     *                       "fleet",
+     *                       "consumption"
+     *                     ],
      *                     "cloudProviders": [
      *                       "aws",
      *                       "azure",
@@ -35160,6 +35406,10 @@ export interface components {
        *                 "regex": "^[a-zA-Z0-9_-]{3,16}$",
        *                 "required": true,
        *                 "scope": {
+       *                   "apis": [
+       *                     "fleet",
+       *                     "consumption"
+       *                   ],
        *                   "cloudProviders": [
        *                     "aws",
        *                     "azure",
@@ -35185,6 +35435,10 @@ export interface components {
        *                 "regex": "^[a-zA-Z0-9_-]{3,16}$",
        *                 "required": true,
        *                 "scope": {
+       *                   "apis": [
+       *                     "fleet",
+       *                     "consumption"
+       *                   ],
        *                   "cloudProviders": [
        *                     "aws",
        *                     "azure",
@@ -35227,6 +35481,10 @@ export interface components {
        *                 "regex": "^[a-zA-Z0-9_-]{3,16}$",
        *                 "required": true,
        *                 "scope": {
+       *                   "apis": [
+       *                     "fleet",
+       *                     "consumption"
+       *                   ],
        *                   "cloudProviders": [
        *                     "aws",
        *                     "azure",
@@ -35252,311 +35510,10 @@ export interface components {
        *                 "regex": "^[a-zA-Z0-9_-]{3,16}$",
        *                 "required": true,
        *                 "scope": {
-       *                   "cloudProviders": [
-       *                     "aws",
-       *                     "azure",
-       *                     "gcp"
-       *                   ]
-       *                 },
-       *                 "tabIndex": 1,
-       *                 "type": "Boolean|Float64|String|JSON|Resource"
-       *               }
-       *             ],
-       *             "configuration": {
-       *               "backupPeriodInHours": 2,
-       *               "backupRetentionInDays": 7,
-       *               "snapshotBeforeDeletion": true
-       *             },
-       *             "description": "Delete the current primary pod and let the operator promote a replica.",
-       *             "id": "cwt-12345678",
-       *             "name": "Force failover",
-       *             "scope": [
-       *               "FLEET"
-       *             ],
-       *             "source": "CUSTOM_WORKFLOW",
-       *             "verb": "failover"
-       *           }
-       *         ],
-       *         "tierVersion": "1.0"
-       *       },
-       *       {
-       *         "active": true,
-       *         "autoscalingEnabled": true,
-       *         "awsAccountID": "123456789012",
-       *         "azureSubscriptionID": "0fa05079-dd73-4b88-babc-05537817604a",
-       *         "backupStatus": {
-       *           "backupPeriodInHours": 2,
-       *           "backupRetentionInDays": 7,
-       *           "earliestRestoreTime": "2021-09-01T00:00:00Z",
-       *           "lastBackupTime": "2021-09-01T00:00:00Z"
-       *         },
-       *         "cloud_provider": "aws",
-       *         "createdByUserId": "user-12345678",
-       *         "createdByUserName": "John Doe",
-       *         "created_at": "2023-01-10T00:00:00Z",
-       *         "currentReplicas": "2",
-       *         "customNetworkDetail": {
-       *           "cidr": "10.177.0.0/16",
-       *           "id": "n-12345678",
-       *           "name": "Prod us-east-1"
-       *         },
-       *         "customTags": [
-       *           {
-       *             "key": "customKey1",
-       *             "value": "customValue1"
-       *           },
-       *           {
-       *             "key": "customKey2",
-       *             "value": "customValue2"
-       *           }
-       *         ],
-       *         "detailedNetworkTopology": {
-       *           "r-abcd1234": {
-       *             "allowedIPRanges": [
-       *               "0.0.0.0/0"
-       *             ],
-       *             "clusterEndpoint": "primary.instance-abcd1234.us-east-2.aws.omnistrate.cloud",
-       *             "clusterPorts": [
-       *               3306
-       *             ],
-       *             "isJob": false,
-       *             "jobMetrics": [
-       *               {
-       *                 "additionalData": {
-       *                   "exitCode": 0,
-       *                   "status": "Succeeded"
-       *                 },
-       *                 "endTime": "2023-01-01T10:05:00Z",
-       *                 "metricType": "cpu_core_seconds",
-       *                 "startTime": "2023-01-01T10:00:00Z",
-       *                 "value": 120.5
-       *               },
-       *               {
-       *                 "additionalData": {
-       *                   "peakMemoryUsage": "512MB"
-       *                 },
-       *                 "endTime": "2023-01-01T10:05:00Z",
-       *                 "metricType": "memory_mb_seconds",
-       *                 "startTime": "2023-01-01T10:00:00Z",
-       *                 "value": 2560
-       *               }
-       *             ],
-       *             "main": true,
-       *             "networkingType": "PUBLIC",
-       *             "nodes": [
-       *               {
-       *                 "availabilityZone": "us-east-2a",
-       *                 "endpoint": "primary-0.instance-abcd1234.us-east-2.aws.omnistrate.cloud",
-       *                 "healthStatus": "healthy",
-       *                 "id": "primary-0",
-       *                 "ports": [
-       *                   3306
-       *                 ],
-       *                 "status": "RUNNING"
-       *               }
-       *             ],
-       *             "privateNetworkCIDR": "10.0.0.2/24",
-       *             "privateNetworkID": "n-1234abcd",
-       *             "publiclyAccessible": true,
-       *             "resourceKey": "primary",
-       *             "resourceName": "Primary MySQL Instance"
-       *           }
-       *         },
-       *         "externalPayerId": "external-payer-id-1234",
-       *         "gcpProjectID": "my-project",
-       *         "highAvailability": true,
-       *         "id": "instance-abcd1234",
-       *         "instanceLoadStatus": "LOAD_NORMAL|LOAD_IDLE|LOAD_OVERLOADED|STOPPED|UNKNOWN|N/A",
-       *         "kubernetesDashboardEndpoint": {
-       *           "dashboardEndpoint": "https://kubernetes-dashboard.hc-12345678.region.cloudprovider.f2e0a955bb84.cloud/#/pod?namespace=instance-abcdefgh",
-       *           "deploymentCellID": "hc-12345678"
-       *         },
-       *         "last_modified_at": "2023-01-20T00:00:00Z",
-       *         "launch_input_params": {
-       *           "param1": "value1",
-       *           "param2": "value2"
-       *         },
-       *         "maintenanceTasks": {
-       *           "backups": [
-       *             {
-       *               "backup_id": "bk-12345678"
-       *             }
-       *           ],
-       *           "upgrade_paths": [
-       *             {
-       *               "upgrade_path_id": "up-9876543",
-       *               "upgrade_path_instance_status": "PENDING",
-       *               "upgrade_path_scheduled_at": "2023-01-01T10:00:00Z",
-       *               "upgrade_path_status": "IN_PROGRESS"
-       *             },
-       *             {
-       *               "upgrade_path_id": "up-12345548",
-       *               "upgrade_path_instance_status": "PENDING",
-       *               "upgrade_path_released_at": "2023-01-01T09:00:00Z",
-       *               "upgrade_path_scheduled_at": "2023-01-01T10:00:00Z",
-       *               "upgrade_path_status": "SCHEDULED"
-       *             }
-       *           ]
-       *         },
-       *         "maxReplicas": "1",
-       *         "minReplicas": "1",
-       *         "nebiusTenantID": "tenant-e00ezh17k22wmwq5f0",
-       *         "network_type": "PUBLIC|INTERNAL",
-       *         "ociTenancyID": "ocid1.tenancy.oc1..aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
-       *         "onPremInstallerDetails": {
-       *           "downloadURL": "https://example.com/installer/download",
-       *           "installerInstructions": "Please follow the steps outlined in the documentation to install the on-premise agent..."
-       *         },
-       *         "onpremPlatform": "EKS",
-       *         "productTierFeatures": {
-       *           "LOGS": {
-       *             "auth": {
-       *               "password": "fakePassword",
-       *               "username": "fakeUser"
-       *             },
-       *             "enabled": true,
-       *             "websocketBaseUrl": "wss://r-injectedobserve.instance-abcdefgh.us-east-2.aws.omnistrate.cloud/logs"
-       *           },
-       *           "METRICS": {
-       *             "enabled": false
-       *           }
-       *         },
-       *         "productTierVersionDetail": {
-       *           "description": "Standard product tier providing baseline features",
-       *           "name": "standard",
-       *           "version": "v1"
-       *         },
-       *         "region": "us-east-1",
-       *         "resourceID": "r-abcd1234",
-       *         "resourceInstanceMetadata": {
-       *           "deletionProtection": true
-       *         },
-       *         "result_params": {
-       *           "param1": "value1",
-       *           "param2": "value2"
-       *         },
-       *         "serverlessEnabled": true,
-       *         "snapshotBeforeDeletionEnabled": true,
-       *         "sourceSnapshotID": "instance-ss-abcd1234",
-       *         "status": "RUNNING",
-       *         "subscriptionId": "sub-abcd1234",
-       *         "subscriptionLicense": {
-       *           "certificateBase64": "public-cert",
-       *           "expirationDate": "2024-01-01T10:00:00Z",
-       *           "licenseBase64": "license-file"
-       *         },
-       *         "subscriptionStatus": "ACTIVE",
-       *         "supportedOperations": [
-       *           {
-       *             "apiParameters": [
-       *               {
-       *                 "custom": false,
-       *                 "defaultValue": "option1",
-       *                 "dependentResourceID": "r-12345678",
-       *                 "description": "The name of the server",
-       *                 "displayName": "Server Name",
-       *                 "isList": false,
-       *                 "key": "serverName",
-       *                 "modifiable": true,
-       *                 "options": [
-       *                   "option1",
-       *                   "option2"
-       *                 ],
-       *                 "regex": "^[a-zA-Z0-9_-]{3,16}$",
-       *                 "required": true,
-       *                 "scope": {
-       *                   "cloudProviders": [
-       *                     "aws",
-       *                     "azure",
-       *                     "gcp"
-       *                   ]
-       *                 },
-       *                 "tabIndex": 1,
-       *                 "type": "Boolean|Float64|String|JSON|Resource"
-       *               },
-       *               {
-       *                 "custom": false,
-       *                 "defaultValue": "option1",
-       *                 "dependentResourceID": "r-12345678",
-       *                 "description": "The name of the server",
-       *                 "displayName": "Server Name",
-       *                 "isList": false,
-       *                 "key": "serverName",
-       *                 "modifiable": true,
-       *                 "options": [
-       *                   "option1",
-       *                   "option2"
-       *                 ],
-       *                 "regex": "^[a-zA-Z0-9_-]{3,16}$",
-       *                 "required": true,
-       *                 "scope": {
-       *                   "cloudProviders": [
-       *                     "aws",
-       *                     "azure",
-       *                     "gcp"
-       *                   ]
-       *                 },
-       *                 "tabIndex": 1,
-       *                 "type": "Boolean|Float64|String|JSON|Resource"
-       *               }
-       *             ],
-       *             "configuration": {
-       *               "backupPeriodInHours": 2,
-       *               "backupRetentionInDays": 7,
-       *               "snapshotBeforeDeletion": true
-       *             },
-       *             "description": "Delete the current primary pod and let the operator promote a replica.",
-       *             "id": "cwt-12345678",
-       *             "name": "Force failover",
-       *             "scope": [
-       *               "FLEET"
-       *             ],
-       *             "source": "CUSTOM_WORKFLOW",
-       *             "verb": "failover"
-       *           },
-       *           {
-       *             "apiParameters": [
-       *               {
-       *                 "custom": false,
-       *                 "defaultValue": "option1",
-       *                 "dependentResourceID": "r-12345678",
-       *                 "description": "The name of the server",
-       *                 "displayName": "Server Name",
-       *                 "isList": false,
-       *                 "key": "serverName",
-       *                 "modifiable": true,
-       *                 "options": [
-       *                   "option1",
-       *                   "option2"
-       *                 ],
-       *                 "regex": "^[a-zA-Z0-9_-]{3,16}$",
-       *                 "required": true,
-       *                 "scope": {
-       *                   "cloudProviders": [
-       *                     "aws",
-       *                     "azure",
-       *                     "gcp"
-       *                   ]
-       *                 },
-       *                 "tabIndex": 1,
-       *                 "type": "Boolean|Float64|String|JSON|Resource"
-       *               },
-       *               {
-       *                 "custom": false,
-       *                 "defaultValue": "option1",
-       *                 "dependentResourceID": "r-12345678",
-       *                 "description": "The name of the server",
-       *                 "displayName": "Server Name",
-       *                 "isList": false,
-       *                 "key": "serverName",
-       *                 "modifiable": true,
-       *                 "options": [
-       *                   "option1",
-       *                   "option2"
-       *                 ],
-       *                 "regex": "^[a-zA-Z0-9_-]{3,16}$",
-       *                 "required": true,
-       *                 "scope": {
+       *                   "apis": [
+       *                     "fleet",
+       *                     "consumption"
+       *                   ],
        *                   "cloudProviders": [
        *                     "aws",
        *                     "azure",
@@ -35770,6 +35727,10 @@ export interface components {
        *                 "regex": "^[a-zA-Z0-9_-]{3,16}$",
        *                 "required": true,
        *                 "scope": {
+       *                   "apis": [
+       *                     "fleet",
+       *                     "consumption"
+       *                   ],
        *                   "cloudProviders": [
        *                     "aws",
        *                     "azure",
@@ -35795,6 +35756,10 @@ export interface components {
        *                 "regex": "^[a-zA-Z0-9_-]{3,16}$",
        *                 "required": true,
        *                 "scope": {
+       *                   "apis": [
+       *                     "fleet",
+       *                     "consumption"
+       *                   ],
        *                   "cloudProviders": [
        *                     "aws",
        *                     "azure",
@@ -35837,6 +35802,10 @@ export interface components {
        *                 "regex": "^[a-zA-Z0-9_-]{3,16}$",
        *                 "required": true,
        *                 "scope": {
+       *                   "apis": [
+       *                     "fleet",
+       *                     "consumption"
+       *                   ],
        *                   "cloudProviders": [
        *                     "aws",
        *                     "azure",
@@ -35862,6 +35831,331 @@ export interface components {
        *                 "regex": "^[a-zA-Z0-9_-]{3,16}$",
        *                 "required": true,
        *                 "scope": {
+       *                   "apis": [
+       *                     "fleet",
+       *                     "consumption"
+       *                   ],
+       *                   "cloudProviders": [
+       *                     "aws",
+       *                     "azure",
+       *                     "gcp"
+       *                   ]
+       *                 },
+       *                 "tabIndex": 1,
+       *                 "type": "Boolean|Float64|String|JSON|Resource"
+       *               }
+       *             ],
+       *             "configuration": {
+       *               "backupPeriodInHours": 2,
+       *               "backupRetentionInDays": 7,
+       *               "snapshotBeforeDeletion": true
+       *             },
+       *             "description": "Delete the current primary pod and let the operator promote a replica.",
+       *             "id": "cwt-12345678",
+       *             "name": "Force failover",
+       *             "scope": [
+       *               "FLEET"
+       *             ],
+       *             "source": "CUSTOM_WORKFLOW",
+       *             "verb": "failover"
+       *           }
+       *         ],
+       *         "tierVersion": "1.0"
+       *       },
+       *       {
+       *         "active": true,
+       *         "autoscalingEnabled": true,
+       *         "awsAccountID": "123456789012",
+       *         "azureSubscriptionID": "0fa05079-dd73-4b88-babc-05537817604a",
+       *         "backupStatus": {
+       *           "backupPeriodInHours": 2,
+       *           "backupRetentionInDays": 7,
+       *           "earliestRestoreTime": "2021-09-01T00:00:00Z",
+       *           "lastBackupTime": "2021-09-01T00:00:00Z"
+       *         },
+       *         "cloud_provider": "aws",
+       *         "createdByUserId": "user-12345678",
+       *         "createdByUserName": "John Doe",
+       *         "created_at": "2023-01-10T00:00:00Z",
+       *         "currentReplicas": "2",
+       *         "customNetworkDetail": {
+       *           "cidr": "10.177.0.0/16",
+       *           "id": "n-12345678",
+       *           "name": "Prod us-east-1"
+       *         },
+       *         "customTags": [
+       *           {
+       *             "key": "customKey1",
+       *             "value": "customValue1"
+       *           },
+       *           {
+       *             "key": "customKey2",
+       *             "value": "customValue2"
+       *           }
+       *         ],
+       *         "detailedNetworkTopology": {
+       *           "r-abcd1234": {
+       *             "allowedIPRanges": [
+       *               "0.0.0.0/0"
+       *             ],
+       *             "clusterEndpoint": "primary.instance-abcd1234.us-east-2.aws.omnistrate.cloud",
+       *             "clusterPorts": [
+       *               3306
+       *             ],
+       *             "isJob": false,
+       *             "jobMetrics": [
+       *               {
+       *                 "additionalData": {
+       *                   "exitCode": 0,
+       *                   "status": "Succeeded"
+       *                 },
+       *                 "endTime": "2023-01-01T10:05:00Z",
+       *                 "metricType": "cpu_core_seconds",
+       *                 "startTime": "2023-01-01T10:00:00Z",
+       *                 "value": 120.5
+       *               },
+       *               {
+       *                 "additionalData": {
+       *                   "peakMemoryUsage": "512MB"
+       *                 },
+       *                 "endTime": "2023-01-01T10:05:00Z",
+       *                 "metricType": "memory_mb_seconds",
+       *                 "startTime": "2023-01-01T10:00:00Z",
+       *                 "value": 2560
+       *               }
+       *             ],
+       *             "main": true,
+       *             "networkingType": "PUBLIC",
+       *             "nodes": [
+       *               {
+       *                 "availabilityZone": "us-east-2a",
+       *                 "endpoint": "primary-0.instance-abcd1234.us-east-2.aws.omnistrate.cloud",
+       *                 "healthStatus": "healthy",
+       *                 "id": "primary-0",
+       *                 "ports": [
+       *                   3306
+       *                 ],
+       *                 "status": "RUNNING"
+       *               }
+       *             ],
+       *             "privateNetworkCIDR": "10.0.0.2/24",
+       *             "privateNetworkID": "n-1234abcd",
+       *             "publiclyAccessible": true,
+       *             "resourceKey": "primary",
+       *             "resourceName": "Primary MySQL Instance"
+       *           }
+       *         },
+       *         "externalPayerId": "external-payer-id-1234",
+       *         "gcpProjectID": "my-project",
+       *         "highAvailability": true,
+       *         "id": "instance-abcd1234",
+       *         "instanceLoadStatus": "LOAD_NORMAL|LOAD_IDLE|LOAD_OVERLOADED|STOPPED|UNKNOWN|N/A",
+       *         "kubernetesDashboardEndpoint": {
+       *           "dashboardEndpoint": "https://kubernetes-dashboard.hc-12345678.region.cloudprovider.f2e0a955bb84.cloud/#/pod?namespace=instance-abcdefgh",
+       *           "deploymentCellID": "hc-12345678"
+       *         },
+       *         "last_modified_at": "2023-01-20T00:00:00Z",
+       *         "launch_input_params": {
+       *           "param1": "value1",
+       *           "param2": "value2"
+       *         },
+       *         "maintenanceTasks": {
+       *           "backups": [
+       *             {
+       *               "backup_id": "bk-12345678"
+       *             }
+       *           ],
+       *           "upgrade_paths": [
+       *             {
+       *               "upgrade_path_id": "up-9876543",
+       *               "upgrade_path_instance_status": "PENDING",
+       *               "upgrade_path_scheduled_at": "2023-01-01T10:00:00Z",
+       *               "upgrade_path_status": "IN_PROGRESS"
+       *             },
+       *             {
+       *               "upgrade_path_id": "up-12345548",
+       *               "upgrade_path_instance_status": "PENDING",
+       *               "upgrade_path_released_at": "2023-01-01T09:00:00Z",
+       *               "upgrade_path_scheduled_at": "2023-01-01T10:00:00Z",
+       *               "upgrade_path_status": "SCHEDULED"
+       *             }
+       *           ]
+       *         },
+       *         "maxReplicas": "1",
+       *         "minReplicas": "1",
+       *         "nebiusTenantID": "tenant-e00ezh17k22wmwq5f0",
+       *         "network_type": "PUBLIC|INTERNAL",
+       *         "ociTenancyID": "ocid1.tenancy.oc1..aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+       *         "onPremInstallerDetails": {
+       *           "downloadURL": "https://example.com/installer/download",
+       *           "installerInstructions": "Please follow the steps outlined in the documentation to install the on-premise agent..."
+       *         },
+       *         "onpremPlatform": "EKS",
+       *         "productTierFeatures": {
+       *           "LOGS": {
+       *             "auth": {
+       *               "password": "fakePassword",
+       *               "username": "fakeUser"
+       *             },
+       *             "enabled": true,
+       *             "websocketBaseUrl": "wss://r-injectedobserve.instance-abcdefgh.us-east-2.aws.omnistrate.cloud/logs"
+       *           },
+       *           "METRICS": {
+       *             "enabled": false
+       *           }
+       *         },
+       *         "productTierVersionDetail": {
+       *           "description": "Standard product tier providing baseline features",
+       *           "name": "standard",
+       *           "version": "v1"
+       *         },
+       *         "region": "us-east-1",
+       *         "resourceID": "r-abcd1234",
+       *         "resourceInstanceMetadata": {
+       *           "deletionProtection": true
+       *         },
+       *         "result_params": {
+       *           "param1": "value1",
+       *           "param2": "value2"
+       *         },
+       *         "serverlessEnabled": true,
+       *         "snapshotBeforeDeletionEnabled": true,
+       *         "sourceSnapshotID": "instance-ss-abcd1234",
+       *         "status": "RUNNING",
+       *         "subscriptionId": "sub-abcd1234",
+       *         "subscriptionLicense": {
+       *           "certificateBase64": "public-cert",
+       *           "expirationDate": "2024-01-01T10:00:00Z",
+       *           "licenseBase64": "license-file"
+       *         },
+       *         "subscriptionStatus": "ACTIVE",
+       *         "supportedOperations": [
+       *           {
+       *             "apiParameters": [
+       *               {
+       *                 "custom": false,
+       *                 "defaultValue": "option1",
+       *                 "dependentResourceID": "r-12345678",
+       *                 "description": "The name of the server",
+       *                 "displayName": "Server Name",
+       *                 "isList": false,
+       *                 "key": "serverName",
+       *                 "modifiable": true,
+       *                 "options": [
+       *                   "option1",
+       *                   "option2"
+       *                 ],
+       *                 "regex": "^[a-zA-Z0-9_-]{3,16}$",
+       *                 "required": true,
+       *                 "scope": {
+       *                   "apis": [
+       *                     "fleet",
+       *                     "consumption"
+       *                   ],
+       *                   "cloudProviders": [
+       *                     "aws",
+       *                     "azure",
+       *                     "gcp"
+       *                   ]
+       *                 },
+       *                 "tabIndex": 1,
+       *                 "type": "Boolean|Float64|String|JSON|Resource"
+       *               },
+       *               {
+       *                 "custom": false,
+       *                 "defaultValue": "option1",
+       *                 "dependentResourceID": "r-12345678",
+       *                 "description": "The name of the server",
+       *                 "displayName": "Server Name",
+       *                 "isList": false,
+       *                 "key": "serverName",
+       *                 "modifiable": true,
+       *                 "options": [
+       *                   "option1",
+       *                   "option2"
+       *                 ],
+       *                 "regex": "^[a-zA-Z0-9_-]{3,16}$",
+       *                 "required": true,
+       *                 "scope": {
+       *                   "apis": [
+       *                     "fleet",
+       *                     "consumption"
+       *                   ],
+       *                   "cloudProviders": [
+       *                     "aws",
+       *                     "azure",
+       *                     "gcp"
+       *                   ]
+       *                 },
+       *                 "tabIndex": 1,
+       *                 "type": "Boolean|Float64|String|JSON|Resource"
+       *               }
+       *             ],
+       *             "configuration": {
+       *               "backupPeriodInHours": 2,
+       *               "backupRetentionInDays": 7,
+       *               "snapshotBeforeDeletion": true
+       *             },
+       *             "description": "Delete the current primary pod and let the operator promote a replica.",
+       *             "id": "cwt-12345678",
+       *             "name": "Force failover",
+       *             "scope": [
+       *               "FLEET"
+       *             ],
+       *             "source": "CUSTOM_WORKFLOW",
+       *             "verb": "failover"
+       *           },
+       *           {
+       *             "apiParameters": [
+       *               {
+       *                 "custom": false,
+       *                 "defaultValue": "option1",
+       *                 "dependentResourceID": "r-12345678",
+       *                 "description": "The name of the server",
+       *                 "displayName": "Server Name",
+       *                 "isList": false,
+       *                 "key": "serverName",
+       *                 "modifiable": true,
+       *                 "options": [
+       *                   "option1",
+       *                   "option2"
+       *                 ],
+       *                 "regex": "^[a-zA-Z0-9_-]{3,16}$",
+       *                 "required": true,
+       *                 "scope": {
+       *                   "apis": [
+       *                     "fleet",
+       *                     "consumption"
+       *                   ],
+       *                   "cloudProviders": [
+       *                     "aws",
+       *                     "azure",
+       *                     "gcp"
+       *                   ]
+       *                 },
+       *                 "tabIndex": 1,
+       *                 "type": "Boolean|Float64|String|JSON|Resource"
+       *               },
+       *               {
+       *                 "custom": false,
+       *                 "defaultValue": "option1",
+       *                 "dependentResourceID": "r-12345678",
+       *                 "description": "The name of the server",
+       *                 "displayName": "Server Name",
+       *                 "isList": false,
+       *                 "key": "serverName",
+       *                 "modifiable": true,
+       *                 "options": [
+       *                   "option1",
+       *                   "option2"
+       *                 ],
+       *                 "regex": "^[a-zA-Z0-9_-]{3,16}$",
+       *                 "required": true,
+       *                 "scope": {
+       *                   "apis": [
+       *                     "fleet",
+       *                     "consumption"
+       *                   ],
        *                   "cloudProviders": [
        *                     "aws",
        *                     "azure",
@@ -36574,6 +36868,7 @@ export interface components {
      *               "cloudFormationARN": "arn:aws:cloudformation:us-east-1:123456789012:stack/AccountConfigSetup/2b1a10e0-6e9f-11f1-9330-0afff85e6be1"
      *             }
      *           },
+     *           "accountRole": "DATA_PLANE|CONTROL_PLANE|CONTROL_PLANE_AND_DATA_PLANE",
      *           "appliedSettings": {
      *             "accountGovernanceControls": {
      *               "connected": true,
@@ -36619,6 +36914,7 @@ export interface components {
      *           "gcpProjectNumber": "123456789012",
      *           "gcpServiceAccountEmail": "bootstrap@my-project.iam.gserviceaccount.com",
      *           "id": "ac-12345678",
+     *           "isDeploymentReady": true,
      *           "name": "Dev AWS account",
      *           "nebiusBindings": [
      *             {
@@ -36690,6 +36986,7 @@ export interface components {
      *               "cloudFormationARN": "arn:aws:cloudformation:us-east-1:123456789012:stack/AccountConfigSetup/2b1a10e0-6e9f-11f1-9330-0afff85e6be1"
      *             }
      *           },
+     *           "accountRole": "DATA_PLANE|CONTROL_PLANE|CONTROL_PLANE_AND_DATA_PLANE",
      *           "appliedSettings": {
      *             "accountGovernanceControls": {
      *               "connected": true,
@@ -36735,6 +37032,7 @@ export interface components {
      *           "gcpProjectNumber": "123456789012",
      *           "gcpServiceAccountEmail": "bootstrap@my-project.iam.gserviceaccount.com",
      *           "id": "ac-12345678",
+     *           "isDeploymentReady": true,
      *           "name": "Dev AWS account",
      *           "nebiusBindings": [
      *             {
@@ -36806,6 +37104,7 @@ export interface components {
      *               "cloudFormationARN": "arn:aws:cloudformation:us-east-1:123456789012:stack/AccountConfigSetup/2b1a10e0-6e9f-11f1-9330-0afff85e6be1"
      *             }
      *           },
+     *           "accountRole": "DATA_PLANE|CONTROL_PLANE|CONTROL_PLANE_AND_DATA_PLANE",
      *           "appliedSettings": {
      *             "accountGovernanceControls": {
      *               "connected": true,
@@ -36851,6 +37150,7 @@ export interface components {
      *           "gcpProjectNumber": "123456789012",
      *           "gcpServiceAccountEmail": "bootstrap@my-project.iam.gserviceaccount.com",
      *           "id": "ac-12345678",
+     *           "isDeploymentReady": true,
      *           "name": "Dev AWS account",
      *           "nebiusBindings": [
      *             {
@@ -36922,6 +37222,7 @@ export interface components {
      *               "cloudFormationARN": "arn:aws:cloudformation:us-east-1:123456789012:stack/AccountConfigSetup/2b1a10e0-6e9f-11f1-9330-0afff85e6be1"
      *             }
      *           },
+     *           "accountRole": "DATA_PLANE|CONTROL_PLANE|CONTROL_PLANE_AND_DATA_PLANE",
      *           "appliedSettings": {
      *             "accountGovernanceControls": {
      *               "connected": true,
@@ -36967,6 +37268,7 @@ export interface components {
      *           "gcpProjectNumber": "123456789012",
      *           "gcpServiceAccountEmail": "bootstrap@my-project.iam.gserviceaccount.com",
      *           "id": "ac-12345678",
+     *           "isDeploymentReady": true,
      *           "name": "Dev AWS account",
      *           "nebiusBindings": [
      *             {
@@ -37051,6 +37353,7 @@ export interface components {
        *             "cloudFormationARN": "arn:aws:cloudformation:us-east-1:123456789012:stack/AccountConfigSetup/2b1a10e0-6e9f-11f1-9330-0afff85e6be1"
        *           }
        *         },
+       *         "accountRole": "DATA_PLANE|CONTROL_PLANE|CONTROL_PLANE_AND_DATA_PLANE",
        *         "appliedSettings": {
        *           "accountGovernanceControls": {
        *             "connected": true,
@@ -37096,6 +37399,7 @@ export interface components {
        *         "gcpProjectNumber": "123456789012",
        *         "gcpServiceAccountEmail": "bootstrap@my-project.iam.gserviceaccount.com",
        *         "id": "ac-12345678",
+       *         "isDeploymentReady": true,
        *         "name": "Dev AWS account",
        *         "nebiusBindings": [
        *           {
@@ -37167,6 +37471,7 @@ export interface components {
        *             "cloudFormationARN": "arn:aws:cloudformation:us-east-1:123456789012:stack/AccountConfigSetup/2b1a10e0-6e9f-11f1-9330-0afff85e6be1"
        *           }
        *         },
+       *         "accountRole": "DATA_PLANE|CONTROL_PLANE|CONTROL_PLANE_AND_DATA_PLANE",
        *         "appliedSettings": {
        *           "accountGovernanceControls": {
        *             "connected": true,
@@ -37212,6 +37517,7 @@ export interface components {
        *         "gcpProjectNumber": "123456789012",
        *         "gcpServiceAccountEmail": "bootstrap@my-project.iam.gserviceaccount.com",
        *         "id": "ac-12345678",
+       *         "isDeploymentReady": true,
        *         "name": "Dev AWS account",
        *         "nebiusBindings": [
        *           {
@@ -37283,6 +37589,7 @@ export interface components {
        *             "cloudFormationARN": "arn:aws:cloudformation:us-east-1:123456789012:stack/AccountConfigSetup/2b1a10e0-6e9f-11f1-9330-0afff85e6be1"
        *           }
        *         },
+       *         "accountRole": "DATA_PLANE|CONTROL_PLANE|CONTROL_PLANE_AND_DATA_PLANE",
        *         "appliedSettings": {
        *           "accountGovernanceControls": {
        *             "connected": true,
@@ -37328,6 +37635,7 @@ export interface components {
        *         "gcpProjectNumber": "123456789012",
        *         "gcpServiceAccountEmail": "bootstrap@my-project.iam.gserviceaccount.com",
        *         "id": "ac-12345678",
+       *         "isDeploymentReady": true,
        *         "name": "Dev AWS account",
        *         "nebiusBindings": [
        *           {
@@ -38202,6 +38510,10 @@ export interface components {
      *               "regex": "^[a-zA-Z0-9_-]{3,16}$",
      *               "required": true,
      *               "scope": {
+     *                 "apis": [
+     *                   "fleet",
+     *                   "consumption"
+     *                 ],
      *                 "cloudProviders": [
      *                   "aws",
      *                   "azure",
@@ -38227,6 +38539,10 @@ export interface components {
      *               "regex": "^[a-zA-Z0-9_-]{3,16}$",
      *               "required": true,
      *               "scope": {
+     *                 "apis": [
+     *                   "fleet",
+     *                   "consumption"
+     *                 ],
      *                 "cloudProviders": [
      *                   "aws",
      *                   "azure",
@@ -38252,6 +38568,10 @@ export interface components {
      *               "regex": "^[a-zA-Z0-9_-]{3,16}$",
      *               "required": true,
      *               "scope": {
+     *                 "apis": [
+     *                   "fleet",
+     *                   "consumption"
+     *                 ],
      *                 "cloudProviders": [
      *                   "aws",
      *                   "azure",
@@ -38277,172 +38597,10 @@ export interface components {
      *               "regex": "^[a-zA-Z0-9_-]{3,16}$",
      *               "required": true,
      *               "scope": {
-     *                 "cloudProviders": [
-     *                   "aws",
-     *                   "azure",
-     *                   "gcp"
-     *                 ]
-     *               },
-     *               "tabIndex": 1,
-     *               "type": "Boolean|Float64|String|JSON|Resource"
-     *             }
-     *           ],
-     *           "configuration": {
-     *             "backupPeriodInHours": 24,
-     *             "backupRetentionInDays": 7,
-     *             "snapshotBeforeDeletion": true
-     *           },
-     *           "description": "Trigger an on-demand backup for the operator-managed service",
-     *           "id": "cwt-12345678",
-     *           "isSystemWorkflow": true,
-     *           "name": "Backup now",
-     *           "outputParameterSpecs": [
-     *             {
-     *               "description": "The running PostgreSQL server version",
-     *               "name": "postgresVersion",
-     *               "type": "string",
-     *               "valueRef": "$tasks.read-version.resource.status.image"
-     *             },
-     *             {
-     *               "description": "The running PostgreSQL server version",
-     *               "name": "postgresVersion",
-     *               "type": "string",
-     *               "valueRef": "$tasks.read-version.resource.status.image"
-     *             },
-     *             {
-     *               "description": "The running PostgreSQL server version",
-     *               "name": "postgresVersion",
-     *               "type": "string",
-     *               "valueRef": "$tasks.read-version.resource.status.image"
-     *             },
-     *             {
-     *               "description": "The running PostgreSQL server version",
-     *               "name": "postgresVersion",
-     *               "type": "string",
-     *               "valueRef": "$tasks.read-version.resource.status.image"
-     *             }
-     *           ],
-     *           "outputParameters": {
-     *             "backupPath": "/backups/2026-06-16/backup.tar.gz",
-     *             "snapshotId": "instance-ss-12345678"
-     *           },
-     *           "productTierId": "pt-12345678",
-     *           "scope": [
-     *             "FLEET",
-     *             "END_CUSTOMER"
-     *           ],
-     *           "serviceId": "s-12345678",
-     *           "spec": {
-     *             "entrypoint": "backup",
-     *             "templates": [
-     *               {
-     *                 "dag": {
-     *                   "tasks": [
-     *                     {
-     *                       "name": "run-backup",
-     *                       "template": "backup-cluster"
-     *                     }
-     *                   ]
-     *                 },
-     *                 "name": "backup"
-     *               }
-     *             ]
-     *           },
-     *           "verb": "SWITCHOVER"
-     *         },
-     *         {
-     *           "apiParameters": [
-     *             {
-     *               "custom": false,
-     *               "defaultValue": "option1",
-     *               "dependentResourceID": "r-12345678",
-     *               "description": "The name of the server",
-     *               "displayName": "Server Name",
-     *               "isList": false,
-     *               "key": "serverName",
-     *               "modifiable": true,
-     *               "options": [
-     *                 "option1",
-     *                 "option2"
-     *               ],
-     *               "regex": "^[a-zA-Z0-9_-]{3,16}$",
-     *               "required": true,
-     *               "scope": {
-     *                 "cloudProviders": [
-     *                   "aws",
-     *                   "azure",
-     *                   "gcp"
-     *                 ]
-     *               },
-     *               "tabIndex": 1,
-     *               "type": "Boolean|Float64|String|JSON|Resource"
-     *             },
-     *             {
-     *               "custom": false,
-     *               "defaultValue": "option1",
-     *               "dependentResourceID": "r-12345678",
-     *               "description": "The name of the server",
-     *               "displayName": "Server Name",
-     *               "isList": false,
-     *               "key": "serverName",
-     *               "modifiable": true,
-     *               "options": [
-     *                 "option1",
-     *                 "option2"
-     *               ],
-     *               "regex": "^[a-zA-Z0-9_-]{3,16}$",
-     *               "required": true,
-     *               "scope": {
-     *                 "cloudProviders": [
-     *                   "aws",
-     *                   "azure",
-     *                   "gcp"
-     *                 ]
-     *               },
-     *               "tabIndex": 1,
-     *               "type": "Boolean|Float64|String|JSON|Resource"
-     *             },
-     *             {
-     *               "custom": false,
-     *               "defaultValue": "option1",
-     *               "dependentResourceID": "r-12345678",
-     *               "description": "The name of the server",
-     *               "displayName": "Server Name",
-     *               "isList": false,
-     *               "key": "serverName",
-     *               "modifiable": true,
-     *               "options": [
-     *                 "option1",
-     *                 "option2"
-     *               ],
-     *               "regex": "^[a-zA-Z0-9_-]{3,16}$",
-     *               "required": true,
-     *               "scope": {
-     *                 "cloudProviders": [
-     *                   "aws",
-     *                   "azure",
-     *                   "gcp"
-     *                 ]
-     *               },
-     *               "tabIndex": 1,
-     *               "type": "Boolean|Float64|String|JSON|Resource"
-     *             },
-     *             {
-     *               "custom": false,
-     *               "defaultValue": "option1",
-     *               "dependentResourceID": "r-12345678",
-     *               "description": "The name of the server",
-     *               "displayName": "Server Name",
-     *               "isList": false,
-     *               "key": "serverName",
-     *               "modifiable": true,
-     *               "options": [
-     *                 "option1",
-     *                 "option2"
-     *               ],
-     *               "regex": "^[a-zA-Z0-9_-]{3,16}$",
-     *               "required": true,
-     *               "scope": {
+     *                 "apis": [
+     *                   "fleet",
+     *                   "consumption"
+     *                 ],
      *                 "cloudProviders": [
      *                   "aws",
      *                   "azure",
@@ -38534,6 +38692,10 @@ export interface components {
      *               "regex": "^[a-zA-Z0-9_-]{3,16}$",
      *               "required": true,
      *               "scope": {
+     *                 "apis": [
+     *                   "fleet",
+     *                   "consumption"
+     *                 ],
      *                 "cloudProviders": [
      *                   "aws",
      *                   "azure",
@@ -38559,6 +38721,10 @@ export interface components {
      *               "regex": "^[a-zA-Z0-9_-]{3,16}$",
      *               "required": true,
      *               "scope": {
+     *                 "apis": [
+     *                   "fleet",
+     *                   "consumption"
+     *                 ],
      *                 "cloudProviders": [
      *                   "aws",
      *                   "azure",
@@ -38584,6 +38750,10 @@ export interface components {
      *               "regex": "^[a-zA-Z0-9_-]{3,16}$",
      *               "required": true,
      *               "scope": {
+     *                 "apis": [
+     *                   "fleet",
+     *                   "consumption"
+     *                 ],
      *                 "cloudProviders": [
      *                   "aws",
      *                   "azure",
@@ -38609,6 +38779,192 @@ export interface components {
      *               "regex": "^[a-zA-Z0-9_-]{3,16}$",
      *               "required": true,
      *               "scope": {
+     *                 "apis": [
+     *                   "fleet",
+     *                   "consumption"
+     *                 ],
+     *                 "cloudProviders": [
+     *                   "aws",
+     *                   "azure",
+     *                   "gcp"
+     *                 ]
+     *               },
+     *               "tabIndex": 1,
+     *               "type": "Boolean|Float64|String|JSON|Resource"
+     *             }
+     *           ],
+     *           "configuration": {
+     *             "backupPeriodInHours": 24,
+     *             "backupRetentionInDays": 7,
+     *             "snapshotBeforeDeletion": true
+     *           },
+     *           "description": "Trigger an on-demand backup for the operator-managed service",
+     *           "id": "cwt-12345678",
+     *           "isSystemWorkflow": true,
+     *           "name": "Backup now",
+     *           "outputParameterSpecs": [
+     *             {
+     *               "description": "The running PostgreSQL server version",
+     *               "name": "postgresVersion",
+     *               "type": "string",
+     *               "valueRef": "$tasks.read-version.resource.status.image"
+     *             },
+     *             {
+     *               "description": "The running PostgreSQL server version",
+     *               "name": "postgresVersion",
+     *               "type": "string",
+     *               "valueRef": "$tasks.read-version.resource.status.image"
+     *             },
+     *             {
+     *               "description": "The running PostgreSQL server version",
+     *               "name": "postgresVersion",
+     *               "type": "string",
+     *               "valueRef": "$tasks.read-version.resource.status.image"
+     *             },
+     *             {
+     *               "description": "The running PostgreSQL server version",
+     *               "name": "postgresVersion",
+     *               "type": "string",
+     *               "valueRef": "$tasks.read-version.resource.status.image"
+     *             }
+     *           ],
+     *           "outputParameters": {
+     *             "backupPath": "/backups/2026-06-16/backup.tar.gz",
+     *             "snapshotId": "instance-ss-12345678"
+     *           },
+     *           "productTierId": "pt-12345678",
+     *           "scope": [
+     *             "FLEET",
+     *             "END_CUSTOMER"
+     *           ],
+     *           "serviceId": "s-12345678",
+     *           "spec": {
+     *             "entrypoint": "backup",
+     *             "templates": [
+     *               {
+     *                 "dag": {
+     *                   "tasks": [
+     *                     {
+     *                       "name": "run-backup",
+     *                       "template": "backup-cluster"
+     *                     }
+     *                   ]
+     *                 },
+     *                 "name": "backup"
+     *               }
+     *             ]
+     *           },
+     *           "verb": "SWITCHOVER"
+     *         },
+     *         {
+     *           "apiParameters": [
+     *             {
+     *               "custom": false,
+     *               "defaultValue": "option1",
+     *               "dependentResourceID": "r-12345678",
+     *               "description": "The name of the server",
+     *               "displayName": "Server Name",
+     *               "isList": false,
+     *               "key": "serverName",
+     *               "modifiable": true,
+     *               "options": [
+     *                 "option1",
+     *                 "option2"
+     *               ],
+     *               "regex": "^[a-zA-Z0-9_-]{3,16}$",
+     *               "required": true,
+     *               "scope": {
+     *                 "apis": [
+     *                   "fleet",
+     *                   "consumption"
+     *                 ],
+     *                 "cloudProviders": [
+     *                   "aws",
+     *                   "azure",
+     *                   "gcp"
+     *                 ]
+     *               },
+     *               "tabIndex": 1,
+     *               "type": "Boolean|Float64|String|JSON|Resource"
+     *             },
+     *             {
+     *               "custom": false,
+     *               "defaultValue": "option1",
+     *               "dependentResourceID": "r-12345678",
+     *               "description": "The name of the server",
+     *               "displayName": "Server Name",
+     *               "isList": false,
+     *               "key": "serverName",
+     *               "modifiable": true,
+     *               "options": [
+     *                 "option1",
+     *                 "option2"
+     *               ],
+     *               "regex": "^[a-zA-Z0-9_-]{3,16}$",
+     *               "required": true,
+     *               "scope": {
+     *                 "apis": [
+     *                   "fleet",
+     *                   "consumption"
+     *                 ],
+     *                 "cloudProviders": [
+     *                   "aws",
+     *                   "azure",
+     *                   "gcp"
+     *                 ]
+     *               },
+     *               "tabIndex": 1,
+     *               "type": "Boolean|Float64|String|JSON|Resource"
+     *             },
+     *             {
+     *               "custom": false,
+     *               "defaultValue": "option1",
+     *               "dependentResourceID": "r-12345678",
+     *               "description": "The name of the server",
+     *               "displayName": "Server Name",
+     *               "isList": false,
+     *               "key": "serverName",
+     *               "modifiable": true,
+     *               "options": [
+     *                 "option1",
+     *                 "option2"
+     *               ],
+     *               "regex": "^[a-zA-Z0-9_-]{3,16}$",
+     *               "required": true,
+     *               "scope": {
+     *                 "apis": [
+     *                   "fleet",
+     *                   "consumption"
+     *                 ],
+     *                 "cloudProviders": [
+     *                   "aws",
+     *                   "azure",
+     *                   "gcp"
+     *                 ]
+     *               },
+     *               "tabIndex": 1,
+     *               "type": "Boolean|Float64|String|JSON|Resource"
+     *             },
+     *             {
+     *               "custom": false,
+     *               "defaultValue": "option1",
+     *               "dependentResourceID": "r-12345678",
+     *               "description": "The name of the server",
+     *               "displayName": "Server Name",
+     *               "isList": false,
+     *               "key": "serverName",
+     *               "modifiable": true,
+     *               "options": [
+     *                 "option1",
+     *                 "option2"
+     *               ],
+     *               "regex": "^[a-zA-Z0-9_-]{3,16}$",
+     *               "required": true,
+     *               "scope": {
+     *                 "apis": [
+     *                   "fleet",
+     *                   "consumption"
+     *                 ],
      *                 "cloudProviders": [
      *                   "aws",
      *                   "azure",
@@ -38707,6 +39063,10 @@ export interface components {
        *             "regex": "^[a-zA-Z0-9_-]{3,16}$",
        *             "required": true,
        *             "scope": {
+       *               "apis": [
+       *                 "fleet",
+       *                 "consumption"
+       *               ],
        *               "cloudProviders": [
        *                 "aws",
        *                 "azure",
@@ -38732,6 +39092,10 @@ export interface components {
        *             "regex": "^[a-zA-Z0-9_-]{3,16}$",
        *             "required": true,
        *             "scope": {
+       *               "apis": [
+       *                 "fleet",
+       *                 "consumption"
+       *               ],
        *               "cloudProviders": [
        *                 "aws",
        *                 "azure",
@@ -38757,6 +39121,10 @@ export interface components {
        *             "regex": "^[a-zA-Z0-9_-]{3,16}$",
        *             "required": true,
        *             "scope": {
+       *               "apis": [
+       *                 "fleet",
+       *                 "consumption"
+       *               ],
        *               "cloudProviders": [
        *                 "aws",
        *                 "azure",
@@ -38782,6 +39150,10 @@ export interface components {
        *             "regex": "^[a-zA-Z0-9_-]{3,16}$",
        *             "required": true,
        *             "scope": {
+       *               "apis": [
+       *                 "fleet",
+       *                 "consumption"
+       *               ],
        *               "cloudProviders": [
        *                 "aws",
        *                 "azure",
@@ -38873,6 +39245,10 @@ export interface components {
        *             "regex": "^[a-zA-Z0-9_-]{3,16}$",
        *             "required": true,
        *             "scope": {
+       *               "apis": [
+       *                 "fleet",
+       *                 "consumption"
+       *               ],
        *               "cloudProviders": [
        *                 "aws",
        *                 "azure",
@@ -38898,6 +39274,10 @@ export interface components {
        *             "regex": "^[a-zA-Z0-9_-]{3,16}$",
        *             "required": true,
        *             "scope": {
+       *               "apis": [
+       *                 "fleet",
+       *                 "consumption"
+       *               ],
        *               "cloudProviders": [
        *                 "aws",
        *                 "azure",
@@ -38923,6 +39303,10 @@ export interface components {
        *             "regex": "^[a-zA-Z0-9_-]{3,16}$",
        *             "required": true,
        *             "scope": {
+       *               "apis": [
+       *                 "fleet",
+       *                 "consumption"
+       *               ],
        *               "cloudProviders": [
        *                 "aws",
        *                 "azure",
@@ -38948,6 +39332,10 @@ export interface components {
        *             "regex": "^[a-zA-Z0-9_-]{3,16}$",
        *             "required": true,
        *             "scope": {
+       *               "apis": [
+       *                 "fleet",
+       *                 "consumption"
+       *               ],
        *               "cloudProviders": [
        *                 "aws",
        *                 "azure",
@@ -40460,6 +40848,10 @@ export interface components {
      *           "required": true,
      *           "resourceId": "r-12345678",
      *           "scope": {
+     *             "apis": [
+     *               "fleet",
+     *               "consumption"
+     *             ],
      *             "cloudProviders": [
      *               "aws",
      *               "azure",
@@ -40499,6 +40891,10 @@ export interface components {
      *           "required": true,
      *           "resourceId": "r-12345678",
      *           "scope": {
+     *             "apis": [
+     *               "fleet",
+     *               "consumption"
+     *             ],
      *             "cloudProviders": [
      *               "aws",
      *               "azure",
@@ -40538,6 +40934,10 @@ export interface components {
      *           "required": true,
      *           "resourceId": "r-12345678",
      *           "scope": {
+     *             "apis": [
+     *               "fleet",
+     *               "consumption"
+     *             ],
      *             "cloudProviders": [
      *               "aws",
      *               "azure",
@@ -40577,6 +40977,10 @@ export interface components {
      *           "required": true,
      *           "resourceId": "r-12345678",
      *           "scope": {
+     *             "apis": [
+     *               "fleet",
+     *               "consumption"
+     *             ],
      *             "cloudProviders": [
      *               "aws",
      *               "azure",
@@ -40632,6 +41036,10 @@ export interface components {
        *         "required": true,
        *         "resourceId": "r-12345678",
        *         "scope": {
+       *           "apis": [
+       *             "fleet",
+       *             "consumption"
+       *           ],
        *           "cloudProviders": [
        *             "aws",
        *             "azure",
@@ -40671,6 +41079,10 @@ export interface components {
        *         "required": true,
        *         "resourceId": "r-12345678",
        *         "scope": {
+       *           "apis": [
+       *             "fleet",
+       *             "consumption"
+       *           ],
        *           "cloudProviders": [
        *             "aws",
        *             "azure",
@@ -40710,6 +41122,10 @@ export interface components {
        *         "required": true,
        *         "resourceId": "r-12345678",
        *         "scope": {
+       *           "apis": [
+       *             "fleet",
+       *             "consumption"
+       *           ],
        *           "cloudProviders": [
        *             "aws",
        *             "azure",
@@ -58012,6 +58428,10 @@ export interface components {
      *           "regex": "^[a-zA-Z0-9_-]{3,16}$",
      *           "required": true,
      *           "scope": {
+     *             "apis": [
+     *               "fleet",
+     *               "consumption"
+     *             ],
      *             "cloudProviders": [
      *               "aws",
      *               "azure",
@@ -58037,6 +58457,10 @@ export interface components {
      *           "regex": "^[a-zA-Z0-9_-]{3,16}$",
      *           "required": true,
      *           "scope": {
+     *             "apis": [
+     *               "fleet",
+     *               "consumption"
+     *             ],
      *             "cloudProviders": [
      *               "aws",
      *               "azure",
@@ -58082,6 +58506,10 @@ export interface components {
        *         "regex": "^[a-zA-Z0-9_-]{3,16}$",
        *         "required": true,
        *         "scope": {
+       *           "apis": [
+       *             "fleet",
+       *             "consumption"
+       *           ],
        *           "cloudProviders": [
        *             "aws",
        *             "azure",
@@ -58107,6 +58535,10 @@ export interface components {
        *         "regex": "^[a-zA-Z0-9_-]{3,16}$",
        *         "required": true,
        *         "scope": {
+       *           "apis": [
+       *             "fleet",
+       *             "consumption"
+       *           ],
        *           "cloudProviders": [
        *             "aws",
        *             "azure",
@@ -58132,6 +58564,10 @@ export interface components {
        *         "regex": "^[a-zA-Z0-9_-]{3,16}$",
        *         "required": true,
        *         "scope": {
+       *           "apis": [
+       *             "fleet",
+       *             "consumption"
+       *           ],
        *           "cloudProviders": [
        *             "aws",
        *             "azure",
@@ -61917,7 +62353,7 @@ export interface components {
       userId: string;
     };
     /**
-     * @description A targeted (region, cloudNativeNetworkId) pair that narrows a sync to specific networks.
+     * @description A targeted (region, cloudNativeNetworkId) pair that narrows a sync to a regional view of specific networks. The same global GCP VPC name can be targeted in multiple regions.
      * @example {
      *       "cloudNativeNetworkId": "/subscriptions/12345678-1234-1234-1234-123456789abc/resourceGroups/customer-rg/providers/Microsoft.Network/virtualNetworks/customer-vnet",
      *       "includeHostClusters": false,
@@ -61936,7 +62372,7 @@ export interface components {
        */
       includeHostClusters?: boolean;
       /**
-       * @description The cloud region where the network resides
+       * @description The deployment region whose subnetworks and host clusters should be discovered
        * @example us-east-1
        */
       region: string;
@@ -62810,6 +63246,7 @@ export interface components {
     /**
      * @description Update an existing account configuration. Authorized service provider and end-customer Root/Admin users may update settings for the entire account and its related entities.
      * @example {
+     *       "accountRole": "DATA_PLANE|CONTROL_PLANE|CONTROL_PLANE_AND_DATA_PLANE",
      *       "customTags": [
      *         {
      *           "key": "customKey",
@@ -62865,6 +63302,11 @@ export interface components {
      *     }
      */
     UpdateAccountConfigRequest: {
+      /**
+       * @description The workloads that an account configuration is permitted to host. CONTROL_PLANE and CONTROL_PLANE_AND_DATA_PLANE are supported only for non-BYOC AWS, GCP, and Azure accounts. BYOC/BYOA accounts and accounts for all other cloud providers support DATA_PLANE only.
+       * @example DATA_PLANE|CONTROL_PLANE|CONTROL_PLANE_AND_DATA_PLANE
+       */
+      accountRole?: string;
       /**
        * @description Full replacement set of custom tags for the account configuration
        * @example [
@@ -62938,6 +63380,7 @@ export interface components {
     };
     /**
      * @example {
+     *       "accountRole": "DATA_PLANE|CONTROL_PLANE|CONTROL_PLANE_AND_DATA_PLANE",
      *       "customTags": [
      *         {
      *           "key": "customKey",
@@ -62991,6 +63434,11 @@ export interface components {
      *     }
      */
     UpdateAccountConfigRequest2: {
+      /**
+       * @description The updated workloads this account may host. CONTROL_PLANE and CONTROL_PLANE_AND_DATA_PLANE are accepted only for non-BYOC AWS, GCP, and Azure accounts. BYOC/BYOA accounts and accounts for all other cloud providers accept DATA_PLANE only. Omission preserves the current value.
+       * @example DATA_PLANE|CONTROL_PLANE|CONTROL_PLANE_AND_DATA_PLANE
+       */
+      accountRole?: string;
       /**
        * @description Full replacement set of custom tags for the account configuration
        * @example [
@@ -63410,6 +63858,10 @@ export interface components {
      *           "regex": "^[a-zA-Z0-9_-]{3,16}$",
      *           "required": true,
      *           "scope": {
+     *             "apis": [
+     *               "fleet",
+     *               "consumption"
+     *             ],
      *             "cloudProviders": [
      *               "aws",
      *               "azure",
@@ -63435,6 +63887,10 @@ export interface components {
      *           "regex": "^[a-zA-Z0-9_-]{3,16}$",
      *           "required": true,
      *           "scope": {
+     *             "apis": [
+     *               "fleet",
+     *               "consumption"
+     *             ],
      *             "cloudProviders": [
      *               "aws",
      *               "azure",
@@ -63518,6 +63974,10 @@ export interface components {
        *         "regex": "^[a-zA-Z0-9_-]{3,16}$",
        *         "required": true,
        *         "scope": {
+       *           "apis": [
+       *             "fleet",
+       *             "consumption"
+       *           ],
        *           "cloudProviders": [
        *             "aws",
        *             "azure",
@@ -63543,6 +64003,10 @@ export interface components {
        *         "regex": "^[a-zA-Z0-9_-]{3,16}$",
        *         "required": true,
        *         "scope": {
+       *           "apis": [
+       *             "fleet",
+       *             "consumption"
+       *           ],
        *           "cloudProviders": [
        *             "aws",
        *             "azure",
@@ -63662,6 +64126,10 @@ export interface components {
      *           "regex": "^[a-zA-Z0-9_-]{3,16}$",
      *           "required": true,
      *           "scope": {
+     *             "apis": [
+     *               "fleet",
+     *               "consumption"
+     *             ],
      *             "cloudProviders": [
      *               "aws",
      *               "azure",
@@ -63687,6 +64155,10 @@ export interface components {
      *           "regex": "^[a-zA-Z0-9_-]{3,16}$",
      *           "required": true,
      *           "scope": {
+     *             "apis": [
+     *               "fleet",
+     *               "consumption"
+     *             ],
      *             "cloudProviders": [
      *               "aws",
      *               "azure",
@@ -63712,6 +64184,10 @@ export interface components {
      *           "regex": "^[a-zA-Z0-9_-]{3,16}$",
      *           "required": true,
      *           "scope": {
+     *             "apis": [
+     *               "fleet",
+     *               "consumption"
+     *             ],
      *             "cloudProviders": [
      *               "aws",
      *               "azure",
@@ -63798,6 +64274,10 @@ export interface components {
        *         "regex": "^[a-zA-Z0-9_-]{3,16}$",
        *         "required": true,
        *         "scope": {
+       *           "apis": [
+       *             "fleet",
+       *             "consumption"
+       *           ],
        *           "cloudProviders": [
        *             "aws",
        *             "azure",
@@ -63823,6 +64303,10 @@ export interface components {
        *         "regex": "^[a-zA-Z0-9_-]{3,16}$",
        *         "required": true,
        *         "scope": {
+       *           "apis": [
+       *             "fleet",
+       *             "consumption"
+       *           ],
        *           "cloudProviders": [
        *             "aws",
        *             "azure",
@@ -63848,6 +64332,10 @@ export interface components {
        *         "regex": "^[a-zA-Z0-9_-]{3,16}$",
        *         "required": true,
        *         "scope": {
+       *           "apis": [
+       *             "fleet",
+       *             "consumption"
+       *           ],
        *           "cloudProviders": [
        *             "aws",
        *             "azure",
@@ -63873,6 +64361,10 @@ export interface components {
        *         "regex": "^[a-zA-Z0-9_-]{3,16}$",
        *         "required": true,
        *         "scope": {
+       *           "apis": [
+       *             "fleet",
+       *             "consumption"
+       *           ],
        *           "cloudProviders": [
        *             "aws",
        *             "azure",
@@ -64658,6 +65150,10 @@ export interface components {
      *       "regex": "^[0-9]+$",
      *       "required": true,
      *       "scope": {
+     *         "apis": [
+     *           "fleet",
+     *           "consumption"
+     *         ],
      *         "cloudProviders": [
      *           "aws",
      *           "azure",
@@ -64774,6 +65270,10 @@ export interface components {
      *       "regex": "^[0-9]+$",
      *       "required": false,
      *       "scope": {
+     *         "apis": [
+     *           "fleet",
+     *           "consumption"
+     *         ],
      *         "cloudProviders": [
      *           "aws",
      *           "azure",
@@ -69036,6 +69536,7 @@ export interface operations {
       content: {
         /**
          * @example {
+         *       "accountRole": "DATA_PLANE|CONTROL_PLANE|CONTROL_PLANE_AND_DATA_PLANE",
          *       "awsAccessKey": "Doloremque occaecati natus.",
          *       "awsAccountID": "123456789012",
          *       "awsBootstrapRoleARN": "arn:aws:iam::<ACCOUNT_ID>:role/<ROLE_NAME>",
@@ -69188,6 +69689,7 @@ export interface operations {
            *           "cloudFormationARN": "arn:aws:cloudformation:us-east-1:123456789012:stack/AccountConfigSetup/2b1a10e0-6e9f-11f1-9330-0afff85e6be1"
            *         }
            *       },
+           *       "accountRole": "DATA_PLANE|CONTROL_PLANE|CONTROL_PLANE_AND_DATA_PLANE",
            *       "appliedSettings": {
            *         "accountGovernanceControls": {
            *           "connected": true,
@@ -69302,6 +69804,7 @@ export interface operations {
         content: {
           /**
            * @example {
+           *       "accountRole": "DATA_PLANE|CONTROL_PLANE|CONTROL_PLANE_AND_DATA_PLANE",
            *       "azureSubscriptionID": "12345678-1234-1234-1234-123456789012",
            *       "azureTenantID": "12345678-1234-1234-1234-123456789012",
            *       "byoaInstanceIDs": [
@@ -69408,6 +69911,7 @@ export interface operations {
            *               "cloudFormationARN": "arn:aws:cloudformation:us-east-1:123456789012:stack/AccountConfigSetup/2b1a10e0-6e9f-11f1-9330-0afff85e6be1"
            *             }
            *           },
+           *           "accountRole": "DATA_PLANE|CONTROL_PLANE|CONTROL_PLANE_AND_DATA_PLANE",
            *           "appliedSettings": {
            *             "accountGovernanceControls": {
            *               "connected": true,
@@ -69457,6 +69961,7 @@ export interface operations {
            *           "gcpProjectNumber": "123456789012",
            *           "gcpServiceAccountEmail": "bootstrap@my-project.iam.gserviceaccount.com",
            *           "id": "Deserunt atque aut maiores.",
+           *           "isDeploymentReady": true,
            *           "name": "Dev AWS account",
            *           "nebiusBindings": [
            *             {
@@ -69543,6 +70048,7 @@ export interface operations {
            *               "cloudFormationARN": "arn:aws:cloudformation:us-east-1:123456789012:stack/AccountConfigSetup/2b1a10e0-6e9f-11f1-9330-0afff85e6be1"
            *             }
            *           },
+           *           "accountRole": "DATA_PLANE|CONTROL_PLANE|CONTROL_PLANE_AND_DATA_PLANE",
            *           "appliedSettings": {
            *             "accountGovernanceControls": {
            *               "connected": true,
@@ -69592,6 +70098,7 @@ export interface operations {
            *           "gcpProjectNumber": "123456789012",
            *           "gcpServiceAccountEmail": "bootstrap@my-project.iam.gserviceaccount.com",
            *           "id": "Deserunt atque aut maiores.",
+           *           "isDeploymentReady": true,
            *           "name": "Dev AWS account",
            *           "nebiusBindings": [
            *             {
@@ -69678,6 +70185,7 @@ export interface operations {
            *               "cloudFormationARN": "arn:aws:cloudformation:us-east-1:123456789012:stack/AccountConfigSetup/2b1a10e0-6e9f-11f1-9330-0afff85e6be1"
            *             }
            *           },
+           *           "accountRole": "DATA_PLANE|CONTROL_PLANE|CONTROL_PLANE_AND_DATA_PLANE",
            *           "appliedSettings": {
            *             "accountGovernanceControls": {
            *               "connected": true,
@@ -69727,6 +70235,7 @@ export interface operations {
            *           "gcpProjectNumber": "123456789012",
            *           "gcpServiceAccountEmail": "bootstrap@my-project.iam.gserviceaccount.com",
            *           "id": "Deserunt atque aut maiores.",
+           *           "isDeploymentReady": true,
            *           "name": "Dev AWS account",
            *           "nebiusBindings": [
            *             {
@@ -69905,6 +70414,7 @@ export interface operations {
            *               "cloudFormationARN": "arn:aws:cloudformation:us-east-1:123456789012:stack/AccountConfigSetup/2b1a10e0-6e9f-11f1-9330-0afff85e6be1"
            *             }
            *           },
+           *           "accountRole": "DATA_PLANE|CONTROL_PLANE|CONTROL_PLANE_AND_DATA_PLANE",
            *           "appliedSettings": {
            *             "accountGovernanceControls": {
            *               "connected": true,
@@ -69954,6 +70464,7 @@ export interface operations {
            *           "gcpProjectNumber": "123456789012",
            *           "gcpServiceAccountEmail": "bootstrap@my-project.iam.gserviceaccount.com",
            *           "id": "Deserunt atque aut maiores.",
+           *           "isDeploymentReady": true,
            *           "name": "Dev AWS account",
            *           "nebiusBindings": [
            *             {
@@ -70040,6 +70551,7 @@ export interface operations {
            *               "cloudFormationARN": "arn:aws:cloudformation:us-east-1:123456789012:stack/AccountConfigSetup/2b1a10e0-6e9f-11f1-9330-0afff85e6be1"
            *             }
            *           },
+           *           "accountRole": "DATA_PLANE|CONTROL_PLANE|CONTROL_PLANE_AND_DATA_PLANE",
            *           "appliedSettings": {
            *             "accountGovernanceControls": {
            *               "connected": true,
@@ -70089,6 +70601,7 @@ export interface operations {
            *           "gcpProjectNumber": "123456789012",
            *           "gcpServiceAccountEmail": "bootstrap@my-project.iam.gserviceaccount.com",
            *           "id": "Deserunt atque aut maiores.",
+           *           "isDeploymentReady": true,
            *           "name": "Dev AWS account",
            *           "nebiusBindings": [
            *             {
@@ -70175,6 +70688,7 @@ export interface operations {
            *               "cloudFormationARN": "arn:aws:cloudformation:us-east-1:123456789012:stack/AccountConfigSetup/2b1a10e0-6e9f-11f1-9330-0afff85e6be1"
            *             }
            *           },
+           *           "accountRole": "DATA_PLANE|CONTROL_PLANE|CONTROL_PLANE_AND_DATA_PLANE",
            *           "appliedSettings": {
            *             "accountGovernanceControls": {
            *               "connected": true,
@@ -70224,6 +70738,7 @@ export interface operations {
            *           "gcpProjectNumber": "123456789012",
            *           "gcpServiceAccountEmail": "bootstrap@my-project.iam.gserviceaccount.com",
            *           "id": "Deserunt atque aut maiores.",
+           *           "isDeploymentReady": true,
            *           "name": "Dev AWS account",
            *           "nebiusBindings": [
            *             {
@@ -70310,6 +70825,7 @@ export interface operations {
            *               "cloudFormationARN": "arn:aws:cloudformation:us-east-1:123456789012:stack/AccountConfigSetup/2b1a10e0-6e9f-11f1-9330-0afff85e6be1"
            *             }
            *           },
+           *           "accountRole": "DATA_PLANE|CONTROL_PLANE|CONTROL_PLANE_AND_DATA_PLANE",
            *           "appliedSettings": {
            *             "accountGovernanceControls": {
            *               "connected": true,
@@ -70359,6 +70875,7 @@ export interface operations {
            *           "gcpProjectNumber": "123456789012",
            *           "gcpServiceAccountEmail": "bootstrap@my-project.iam.gserviceaccount.com",
            *           "id": "Deserunt atque aut maiores.",
+           *           "isDeploymentReady": true,
            *           "name": "Dev AWS account",
            *           "nebiusBindings": [
            *             {
@@ -70530,6 +71047,7 @@ export interface operations {
         content: {
           /**
            * @example {
+           *       "accountRole": "DATA_PLANE|CONTROL_PLANE|CONTROL_PLANE_AND_DATA_PLANE",
            *       "byoaInstanceIDs": [
            *         "instance-12345678",
            *         "instance-abcdefgh"
@@ -70679,6 +71197,7 @@ export interface operations {
         content: {
           /**
            * @example {
+           *       "accountRole": "DATA_PLANE|CONTROL_PLANE|CONTROL_PLANE_AND_DATA_PLANE",
            *       "byoaInstanceIDs": [
            *         "instance-12345678",
            *         "instance-abcdefgh"
@@ -70806,6 +71325,7 @@ export interface operations {
         content: {
           /**
            * @example {
+           *       "accountRole": "DATA_PLANE|CONTROL_PLANE|CONTROL_PLANE_AND_DATA_PLANE",
            *       "byoaInstanceIDs": [
            *         "instance-12345678",
            *         "instance-abcdefgh"
@@ -70976,6 +71496,7 @@ export interface operations {
            *           "cloudFormationARN": "arn:aws:cloudformation:us-east-1:123456789012:stack/AccountConfigSetup/2b1a10e0-6e9f-11f1-9330-0afff85e6be1"
            *         }
            *       },
+           *       "accountRole": "DATA_PLANE|CONTROL_PLANE|CONTROL_PLANE_AND_DATA_PLANE",
            *       "appliedSettings": {
            *         "accountGovernanceControls": {
            *           "connected": true,
@@ -71017,6 +71538,7 @@ export interface operations {
            *       "gcpProjectNumber": "123456789012",
            *       "gcpServiceAccountEmail": "bootstrap@my-project.iam.gserviceaccount.com",
            *       "id": "Voluptas repellat.",
+           *       "isDeploymentReady": true,
            *       "name": "Dev AWS account",
            *       "nebiusBindings": [
            *         {
@@ -71174,6 +71696,7 @@ export interface operations {
       content: {
         /**
          * @example {
+         *       "accountRole": "DATA_PLANE|CONTROL_PLANE|CONTROL_PLANE_AND_DATA_PLANE",
          *       "customTags": [
          *         {
          *           "key": "customKey",
@@ -72225,7 +72748,7 @@ export interface operations {
          */
         region: string;
         /**
-         * @description The cloud provider network ID (e.g. AWS VPC ID) that contains the host cluster to import
+         * @description The provider-native network ID (for example, AWS VPC ID, GCP VPC name, or Azure VNet resource ID) that contains the host cluster to import
          * @example vpc-0abc123def456
          */
         cloudNativeNetworkId: string;
@@ -72312,7 +72835,7 @@ export interface operations {
          */
         id: string;
         /**
-         * @description The deployment region whose validated subnetworks should be imported
+         * @description The deployment region whose validated subnetworks should be imported. Import the same GCP VPC name separately for each region that should become an Omnistrate deployment cell.
          * @example us-east-1
          */
         region: string;
@@ -83227,6 +83750,10 @@ export interface operations {
            *                   "regex": "^[a-zA-Z0-9_-]{3,16}$",
            *                   "required": true,
            *                   "scope": {
+           *                     "apis": [
+           *                       "fleet",
+           *                       "consumption"
+           *                     ],
            *                     "cloudProviders": [
            *                       "aws",
            *                       "azure",
@@ -83252,6 +83779,10 @@ export interface operations {
            *                   "regex": "^[a-zA-Z0-9_-]{3,16}$",
            *                   "required": true,
            *                   "scope": {
+           *                     "apis": [
+           *                       "fleet",
+           *                       "consumption"
+           *                     ],
            *                     "cloudProviders": [
            *                       "aws",
            *                       "azure",
@@ -83294,6 +83825,10 @@ export interface operations {
            *                   "regex": "^[a-zA-Z0-9_-]{3,16}$",
            *                   "required": true,
            *                   "scope": {
+           *                     "apis": [
+           *                       "fleet",
+           *                       "consumption"
+           *                     ],
            *                     "cloudProviders": [
            *                       "aws",
            *                       "azure",
@@ -83319,6 +83854,10 @@ export interface operations {
            *                   "regex": "^[a-zA-Z0-9_-]{3,16}$",
            *                   "required": true,
            *                   "scope": {
+           *                     "apis": [
+           *                       "fleet",
+           *                       "consumption"
+           *                     ],
            *                     "cloudProviders": [
            *                       "aws",
            *                       "azure",
@@ -83361,6 +83900,10 @@ export interface operations {
            *                   "regex": "^[a-zA-Z0-9_-]{3,16}$",
            *                   "required": true,
            *                   "scope": {
+           *                     "apis": [
+           *                       "fleet",
+           *                       "consumption"
+           *                     ],
            *                     "cloudProviders": [
            *                       "aws",
            *                       "azure",
@@ -83386,6 +83929,10 @@ export interface operations {
            *                   "regex": "^[a-zA-Z0-9_-]{3,16}$",
            *                   "required": true,
            *                   "scope": {
+           *                     "apis": [
+           *                       "fleet",
+           *                       "consumption"
+           *                     ],
            *                     "cloudProviders": [
            *                       "aws",
            *                       "azure",
@@ -83428,6 +83975,10 @@ export interface operations {
            *                   "regex": "^[a-zA-Z0-9_-]{3,16}$",
            *                   "required": true,
            *                   "scope": {
+           *                     "apis": [
+           *                       "fleet",
+           *                       "consumption"
+           *                     ],
            *                     "cloudProviders": [
            *                       "aws",
            *                       "azure",
@@ -83453,445 +84004,10 @@ export interface operations {
            *                   "regex": "^[a-zA-Z0-9_-]{3,16}$",
            *                   "required": true,
            *                   "scope": {
-           *                     "cloudProviders": [
-           *                       "aws",
-           *                       "azure",
-           *                       "gcp"
-           *                     ]
-           *                   },
-           *                   "tabIndex": 1,
-           *                   "type": "Boolean|Float64|String|JSON|Resource"
-           *                 }
-           *               ],
-           *               "configuration": {
-           *                 "backupPeriodInHours": 2,
-           *                 "backupRetentionInDays": 7,
-           *                 "snapshotBeforeDeletion": true
-           *               },
-           *               "description": "Delete the current primary pod and let the operator promote a replica.",
-           *               "id": "Dignissimos incidunt.",
-           *               "name": "Force failover",
-           *               "scope": [
-           *                 "FLEET"
-           *               ],
-           *               "source": "CUSTOM_WORKFLOW",
-           *               "verb": "failover"
-           *             }
-           *           ],
-           *           "tierVersion": "1.0"
-           *         },
-           *         {
-           *           "active": true,
-           *           "autoscalingEnabled": true,
-           *           "awsAccountID": "123456789012",
-           *           "azureSubscriptionID": "0fa05079-dd73-4b88-babc-05537817604a",
-           *           "backupStatus": {
-           *             "backupPeriodInHours": 2,
-           *             "backupRetentionInDays": 7,
-           *             "earliestRestoreTime": "2021-09-01T00:00:00Z",
-           *             "lastBackupTime": "2021-09-01T00:00:00Z"
-           *           },
-           *           "cloud_provider": "aws",
-           *           "createdByUserId": "Consequatur ut exercitationem enim dolore quibusdam.",
-           *           "createdByUserName": "John Doe",
-           *           "created_at": "2023-01-10T00:00:00Z",
-           *           "currentReplicas": "2",
-           *           "customNetworkDetail": {
-           *             "cidr": "10.177.0.0/16",
-           *             "id": "Mollitia possimus.",
-           *             "name": "Prod us-east-1"
-           *           },
-           *           "customTags": [
-           *             {
-           *               "key": "customKey1",
-           *               "value": "customValue1"
-           *             },
-           *             {
-           *               "key": "customKey2",
-           *               "value": "customValue2"
-           *             }
-           *           ],
-           *           "detailedNetworkTopology": {
-           *             "r-abcd1234": {
-           *               "allowedIPRanges": [
-           *                 "0.0.0.0/0"
-           *               ],
-           *               "clusterEndpoint": "primary.instance-abcd1234.us-east-2.aws.omnistrate.cloud",
-           *               "clusterPorts": [
-           *                 3306
-           *               ],
-           *               "isJob": false,
-           *               "jobMetrics": [
-           *                 {
-           *                   "additionalData": {
-           *                     "exitCode": 0,
-           *                     "status": "Succeeded"
-           *                   },
-           *                   "endTime": "2023-01-01T10:05:00Z",
-           *                   "metricType": "cpu_core_seconds",
-           *                   "startTime": "2023-01-01T10:00:00Z",
-           *                   "value": 120.5
-           *                 },
-           *                 {
-           *                   "additionalData": {
-           *                     "peakMemoryUsage": "512MB"
-           *                   },
-           *                   "endTime": "2023-01-01T10:05:00Z",
-           *                   "metricType": "memory_mb_seconds",
-           *                   "startTime": "2023-01-01T10:00:00Z",
-           *                   "value": 2560
-           *                 }
-           *               ],
-           *               "main": true,
-           *               "networkingType": "PUBLIC",
-           *               "nodes": [
-           *                 {
-           *                   "availabilityZone": "us-east-2a",
-           *                   "endpoint": "primary-0.instance-abcd1234.us-east-2.aws.omnistrate.cloud",
-           *                   "healthStatus": "healthy",
-           *                   "id": "primary-0",
-           *                   "ports": [
-           *                     3306
-           *                   ],
-           *                   "status": "RUNNING"
-           *                 }
-           *               ],
-           *               "privateNetworkCIDR": "10.0.0.2/24",
-           *               "privateNetworkID": "n-1234abcd",
-           *               "publiclyAccessible": true,
-           *               "resourceKey": "primary",
-           *               "resourceName": "Primary MySQL Instance"
-           *             }
-           *           },
-           *           "externalPayerId": "external-payer-id-1234",
-           *           "gcpProjectID": "my-project",
-           *           "highAvailability": true,
-           *           "id": "instance-abcd1234",
-           *           "instanceLoadStatus": "LOAD_NORMAL|LOAD_IDLE|LOAD_OVERLOADED|STOPPED|UNKNOWN|N/A",
-           *           "kubernetesDashboardEndpoint": {
-           *             "dashboardEndpoint": "https://kubernetes-dashboard.hc-12345678.region.cloudprovider.f2e0a955bb84.cloud/#/pod?namespace=instance-abcdefgh",
-           *             "deploymentCellID": "hc-12345678"
-           *           },
-           *           "last_modified_at": "2023-01-20T00:00:00Z",
-           *           "launch_input_params": {
-           *             "param1": "value1",
-           *             "param2": "value2"
-           *           },
-           *           "maintenanceTasks": {
-           *             "backups": [
-           *               {
-           *                 "backup_id": "bk-12345678"
-           *               }
-           *             ],
-           *             "upgrade_paths": [
-           *               {
-           *                 "upgrade_path_id": "up-9876543",
-           *                 "upgrade_path_instance_status": "PENDING",
-           *                 "upgrade_path_scheduled_at": "2023-01-01T10:00:00Z",
-           *                 "upgrade_path_status": "IN_PROGRESS"
-           *               },
-           *               {
-           *                 "upgrade_path_id": "up-12345548",
-           *                 "upgrade_path_instance_status": "PENDING",
-           *                 "upgrade_path_released_at": "2023-01-01T09:00:00Z",
-           *                 "upgrade_path_scheduled_at": "2023-01-01T10:00:00Z",
-           *                 "upgrade_path_status": "SCHEDULED"
-           *               }
-           *             ]
-           *           },
-           *           "maxReplicas": "1",
-           *           "minReplicas": "1",
-           *           "nebiusTenantID": "tenant-e00ezh17k22wmwq5f0",
-           *           "network_type": "PUBLIC|INTERNAL",
-           *           "ociTenancyID": "ocid1.tenancy.oc1..aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
-           *           "onPremInstallerDetails": {
-           *             "downloadURL": "https://example.com/installer/download",
-           *             "installerInstructions": "Please follow the steps outlined in the documentation to install the on-premise agent..."
-           *           },
-           *           "onpremPlatform": "EKS|GKE|AKS|Generic",
-           *           "productTierFeatures": {
-           *             "LOGS": {
-           *               "auth": {
-           *                 "password": "fakePassword",
-           *                 "username": "fakeUser"
-           *               },
-           *               "enabled": true,
-           *               "websocketBaseUrl": "wss://r-injectedobserve.instance-abcdefgh.us-east-2.aws.omnistrate.cloud/logs"
-           *             },
-           *             "METRICS": {
-           *               "enabled": false
-           *             }
-           *           },
-           *           "productTierVersionDetail": {
-           *             "description": "Standard product tier providing baseline features",
-           *             "name": "standard",
-           *             "version": "v1"
-           *           },
-           *           "region": "us-east-1",
-           *           "resourceID": "Rerum eos ad.",
-           *           "resourceInstanceMetadata": {
-           *             "deletionProtection": true
-           *           },
-           *           "result_params": {
-           *             "param1": "value1",
-           *             "param2": "value2"
-           *           },
-           *           "serverlessEnabled": true,
-           *           "snapshotBeforeDeletionEnabled": true,
-           *           "sourceSnapshotID": "instance-ss-abcd1234",
-           *           "status": "FAILED|CANCELLED|PENDING_DEPENDENCY|PENDING|RUNNING|DEPLOYING|UPLOADING|READY|SUCCESS|COMPLETE|DELETING|DELETED|UNKNOWN|DISCONNECTED|DISCONNECTING|CONNECTING|DEACTIVATED",
-           *           "subscriptionId": "sub-abcd1234",
-           *           "subscriptionLicense": {
-           *             "certificateBase64": "public-cert",
-           *             "expirationDate": "2024-01-01T10:00:00Z",
-           *             "licenseBase64": "license-file"
-           *           },
-           *           "subscriptionStatus": "ACTIVE|SUSPENDED|TERMINATED|CANCELLED",
-           *           "supportedOperations": [
-           *             {
-           *               "apiParameters": [
-           *                 {
-           *                   "custom": false,
-           *                   "defaultValue": "option1",
-           *                   "dependentResourceID": "r-12345678",
-           *                   "description": "The name of the server",
-           *                   "displayName": "Server Name",
-           *                   "isList": false,
-           *                   "key": "serverName",
-           *                   "modifiable": true,
-           *                   "options": [
-           *                     "option1",
-           *                     "option2"
-           *                   ],
-           *                   "regex": "^[a-zA-Z0-9_-]{3,16}$",
-           *                   "required": true,
-           *                   "scope": {
-           *                     "cloudProviders": [
-           *                       "aws",
-           *                       "azure",
-           *                       "gcp"
-           *                     ]
-           *                   },
-           *                   "tabIndex": 1,
-           *                   "type": "Boolean|Float64|String|JSON|Resource"
-           *                 },
-           *                 {
-           *                   "custom": false,
-           *                   "defaultValue": "option1",
-           *                   "dependentResourceID": "r-12345678",
-           *                   "description": "The name of the server",
-           *                   "displayName": "Server Name",
-           *                   "isList": false,
-           *                   "key": "serverName",
-           *                   "modifiable": true,
-           *                   "options": [
-           *                     "option1",
-           *                     "option2"
-           *                   ],
-           *                   "regex": "^[a-zA-Z0-9_-]{3,16}$",
-           *                   "required": true,
-           *                   "scope": {
-           *                     "cloudProviders": [
-           *                       "aws",
-           *                       "azure",
-           *                       "gcp"
-           *                     ]
-           *                   },
-           *                   "tabIndex": 1,
-           *                   "type": "Boolean|Float64|String|JSON|Resource"
-           *                 }
-           *               ],
-           *               "configuration": {
-           *                 "backupPeriodInHours": 2,
-           *                 "backupRetentionInDays": 7,
-           *                 "snapshotBeforeDeletion": true
-           *               },
-           *               "description": "Delete the current primary pod and let the operator promote a replica.",
-           *               "id": "Dignissimos incidunt.",
-           *               "name": "Force failover",
-           *               "scope": [
-           *                 "FLEET"
-           *               ],
-           *               "source": "CUSTOM_WORKFLOW",
-           *               "verb": "failover"
-           *             },
-           *             {
-           *               "apiParameters": [
-           *                 {
-           *                   "custom": false,
-           *                   "defaultValue": "option1",
-           *                   "dependentResourceID": "r-12345678",
-           *                   "description": "The name of the server",
-           *                   "displayName": "Server Name",
-           *                   "isList": false,
-           *                   "key": "serverName",
-           *                   "modifiable": true,
-           *                   "options": [
-           *                     "option1",
-           *                     "option2"
-           *                   ],
-           *                   "regex": "^[a-zA-Z0-9_-]{3,16}$",
-           *                   "required": true,
-           *                   "scope": {
-           *                     "cloudProviders": [
-           *                       "aws",
-           *                       "azure",
-           *                       "gcp"
-           *                     ]
-           *                   },
-           *                   "tabIndex": 1,
-           *                   "type": "Boolean|Float64|String|JSON|Resource"
-           *                 },
-           *                 {
-           *                   "custom": false,
-           *                   "defaultValue": "option1",
-           *                   "dependentResourceID": "r-12345678",
-           *                   "description": "The name of the server",
-           *                   "displayName": "Server Name",
-           *                   "isList": false,
-           *                   "key": "serverName",
-           *                   "modifiable": true,
-           *                   "options": [
-           *                     "option1",
-           *                     "option2"
-           *                   ],
-           *                   "regex": "^[a-zA-Z0-9_-]{3,16}$",
-           *                   "required": true,
-           *                   "scope": {
-           *                     "cloudProviders": [
-           *                       "aws",
-           *                       "azure",
-           *                       "gcp"
-           *                     ]
-           *                   },
-           *                   "tabIndex": 1,
-           *                   "type": "Boolean|Float64|String|JSON|Resource"
-           *                 }
-           *               ],
-           *               "configuration": {
-           *                 "backupPeriodInHours": 2,
-           *                 "backupRetentionInDays": 7,
-           *                 "snapshotBeforeDeletion": true
-           *               },
-           *               "description": "Delete the current primary pod and let the operator promote a replica.",
-           *               "id": "Dignissimos incidunt.",
-           *               "name": "Force failover",
-           *               "scope": [
-           *                 "FLEET"
-           *               ],
-           *               "source": "CUSTOM_WORKFLOW",
-           *               "verb": "failover"
-           *             },
-           *             {
-           *               "apiParameters": [
-           *                 {
-           *                   "custom": false,
-           *                   "defaultValue": "option1",
-           *                   "dependentResourceID": "r-12345678",
-           *                   "description": "The name of the server",
-           *                   "displayName": "Server Name",
-           *                   "isList": false,
-           *                   "key": "serverName",
-           *                   "modifiable": true,
-           *                   "options": [
-           *                     "option1",
-           *                     "option2"
-           *                   ],
-           *                   "regex": "^[a-zA-Z0-9_-]{3,16}$",
-           *                   "required": true,
-           *                   "scope": {
-           *                     "cloudProviders": [
-           *                       "aws",
-           *                       "azure",
-           *                       "gcp"
-           *                     ]
-           *                   },
-           *                   "tabIndex": 1,
-           *                   "type": "Boolean|Float64|String|JSON|Resource"
-           *                 },
-           *                 {
-           *                   "custom": false,
-           *                   "defaultValue": "option1",
-           *                   "dependentResourceID": "r-12345678",
-           *                   "description": "The name of the server",
-           *                   "displayName": "Server Name",
-           *                   "isList": false,
-           *                   "key": "serverName",
-           *                   "modifiable": true,
-           *                   "options": [
-           *                     "option1",
-           *                     "option2"
-           *                   ],
-           *                   "regex": "^[a-zA-Z0-9_-]{3,16}$",
-           *                   "required": true,
-           *                   "scope": {
-           *                     "cloudProviders": [
-           *                       "aws",
-           *                       "azure",
-           *                       "gcp"
-           *                     ]
-           *                   },
-           *                   "tabIndex": 1,
-           *                   "type": "Boolean|Float64|String|JSON|Resource"
-           *                 }
-           *               ],
-           *               "configuration": {
-           *                 "backupPeriodInHours": 2,
-           *                 "backupRetentionInDays": 7,
-           *                 "snapshotBeforeDeletion": true
-           *               },
-           *               "description": "Delete the current primary pod and let the operator promote a replica.",
-           *               "id": "Dignissimos incidunt.",
-           *               "name": "Force failover",
-           *               "scope": [
-           *                 "FLEET"
-           *               ],
-           *               "source": "CUSTOM_WORKFLOW",
-           *               "verb": "failover"
-           *             },
-           *             {
-           *               "apiParameters": [
-           *                 {
-           *                   "custom": false,
-           *                   "defaultValue": "option1",
-           *                   "dependentResourceID": "r-12345678",
-           *                   "description": "The name of the server",
-           *                   "displayName": "Server Name",
-           *                   "isList": false,
-           *                   "key": "serverName",
-           *                   "modifiable": true,
-           *                   "options": [
-           *                     "option1",
-           *                     "option2"
-           *                   ],
-           *                   "regex": "^[a-zA-Z0-9_-]{3,16}$",
-           *                   "required": true,
-           *                   "scope": {
-           *                     "cloudProviders": [
-           *                       "aws",
-           *                       "azure",
-           *                       "gcp"
-           *                     ]
-           *                   },
-           *                   "tabIndex": 1,
-           *                   "type": "Boolean|Float64|String|JSON|Resource"
-           *                 },
-           *                 {
-           *                   "custom": false,
-           *                   "defaultValue": "option1",
-           *                   "dependentResourceID": "r-12345678",
-           *                   "description": "The name of the server",
-           *                   "displayName": "Server Name",
-           *                   "isList": false,
-           *                   "key": "serverName",
-           *                   "modifiable": true,
-           *                   "options": [
-           *                     "option1",
-           *                     "option2"
-           *                   ],
-           *                   "regex": "^[a-zA-Z0-9_-]{3,16}$",
-           *                   "required": true,
-           *                   "scope": {
+           *                     "apis": [
+           *                       "fleet",
+           *                       "consumption"
+           *                     ],
            *                     "cloudProviders": [
            *                       "aws",
            *                       "azure",
@@ -84105,6 +84221,10 @@ export interface operations {
            *                   "regex": "^[a-zA-Z0-9_-]{3,16}$",
            *                   "required": true,
            *                   "scope": {
+           *                     "apis": [
+           *                       "fleet",
+           *                       "consumption"
+           *                     ],
            *                     "cloudProviders": [
            *                       "aws",
            *                       "azure",
@@ -84130,6 +84250,10 @@ export interface operations {
            *                   "regex": "^[a-zA-Z0-9_-]{3,16}$",
            *                   "required": true,
            *                   "scope": {
+           *                     "apis": [
+           *                       "fleet",
+           *                       "consumption"
+           *                     ],
            *                     "cloudProviders": [
            *                       "aws",
            *                       "azure",
@@ -84172,6 +84296,10 @@ export interface operations {
            *                   "regex": "^[a-zA-Z0-9_-]{3,16}$",
            *                   "required": true,
            *                   "scope": {
+           *                     "apis": [
+           *                       "fleet",
+           *                       "consumption"
+           *                     ],
            *                     "cloudProviders": [
            *                       "aws",
            *                       "azure",
@@ -84197,6 +84325,10 @@ export interface operations {
            *                   "regex": "^[a-zA-Z0-9_-]{3,16}$",
            *                   "required": true,
            *                   "scope": {
+           *                     "apis": [
+           *                       "fleet",
+           *                       "consumption"
+           *                     ],
            *                     "cloudProviders": [
            *                       "aws",
            *                       "azure",
@@ -84239,6 +84371,10 @@ export interface operations {
            *                   "regex": "^[a-zA-Z0-9_-]{3,16}$",
            *                   "required": true,
            *                   "scope": {
+           *                     "apis": [
+           *                       "fleet",
+           *                       "consumption"
+           *                     ],
            *                     "cloudProviders": [
            *                       "aws",
            *                       "azure",
@@ -84264,6 +84400,10 @@ export interface operations {
            *                   "regex": "^[a-zA-Z0-9_-]{3,16}$",
            *                   "required": true,
            *                   "scope": {
+           *                     "apis": [
+           *                       "fleet",
+           *                       "consumption"
+           *                     ],
            *                     "cloudProviders": [
            *                       "aws",
            *                       "azure",
@@ -84306,6 +84446,10 @@ export interface operations {
            *                   "regex": "^[a-zA-Z0-9_-]{3,16}$",
            *                   "required": true,
            *                   "scope": {
+           *                     "apis": [
+           *                       "fleet",
+           *                       "consumption"
+           *                     ],
            *                     "cloudProviders": [
            *                       "aws",
            *                       "azure",
@@ -84331,6 +84475,10 @@ export interface operations {
            *                   "regex": "^[a-zA-Z0-9_-]{3,16}$",
            *                   "required": true,
            *                   "scope": {
+           *                     "apis": [
+           *                       "fleet",
+           *                       "consumption"
+           *                     ],
            *                     "cloudProviders": [
            *                       "aws",
            *                       "azure",
@@ -84544,6 +84692,10 @@ export interface operations {
            *                   "regex": "^[a-zA-Z0-9_-]{3,16}$",
            *                   "required": true,
            *                   "scope": {
+           *                     "apis": [
+           *                       "fleet",
+           *                       "consumption"
+           *                     ],
            *                     "cloudProviders": [
            *                       "aws",
            *                       "azure",
@@ -84569,6 +84721,10 @@ export interface operations {
            *                   "regex": "^[a-zA-Z0-9_-]{3,16}$",
            *                   "required": true,
            *                   "scope": {
+           *                     "apis": [
+           *                       "fleet",
+           *                       "consumption"
+           *                     ],
            *                     "cloudProviders": [
            *                       "aws",
            *                       "azure",
@@ -84611,6 +84767,10 @@ export interface operations {
            *                   "regex": "^[a-zA-Z0-9_-]{3,16}$",
            *                   "required": true,
            *                   "scope": {
+           *                     "apis": [
+           *                       "fleet",
+           *                       "consumption"
+           *                     ],
            *                     "cloudProviders": [
            *                       "aws",
            *                       "azure",
@@ -84636,6 +84796,10 @@ export interface operations {
            *                   "regex": "^[a-zA-Z0-9_-]{3,16}$",
            *                   "required": true,
            *                   "scope": {
+           *                     "apis": [
+           *                       "fleet",
+           *                       "consumption"
+           *                     ],
            *                     "cloudProviders": [
            *                       "aws",
            *                       "azure",
@@ -84678,6 +84842,10 @@ export interface operations {
            *                   "regex": "^[a-zA-Z0-9_-]{3,16}$",
            *                   "required": true,
            *                   "scope": {
+           *                     "apis": [
+           *                       "fleet",
+           *                       "consumption"
+           *                     ],
            *                     "cloudProviders": [
            *                       "aws",
            *                       "azure",
@@ -84703,6 +84871,10 @@ export interface operations {
            *                   "regex": "^[a-zA-Z0-9_-]{3,16}$",
            *                   "required": true,
            *                   "scope": {
+           *                     "apis": [
+           *                       "fleet",
+           *                       "consumption"
+           *                     ],
            *                     "cloudProviders": [
            *                       "aws",
            *                       "azure",
@@ -84745,6 +84917,10 @@ export interface operations {
            *                   "regex": "^[a-zA-Z0-9_-]{3,16}$",
            *                   "required": true,
            *                   "scope": {
+           *                     "apis": [
+           *                       "fleet",
+           *                       "consumption"
+           *                     ],
            *                     "cloudProviders": [
            *                       "aws",
            *                       "azure",
@@ -84770,6 +84946,481 @@ export interface operations {
            *                   "regex": "^[a-zA-Z0-9_-]{3,16}$",
            *                   "required": true,
            *                   "scope": {
+           *                     "apis": [
+           *                       "fleet",
+           *                       "consumption"
+           *                     ],
+           *                     "cloudProviders": [
+           *                       "aws",
+           *                       "azure",
+           *                       "gcp"
+           *                     ]
+           *                   },
+           *                   "tabIndex": 1,
+           *                   "type": "Boolean|Float64|String|JSON|Resource"
+           *                 }
+           *               ],
+           *               "configuration": {
+           *                 "backupPeriodInHours": 2,
+           *                 "backupRetentionInDays": 7,
+           *                 "snapshotBeforeDeletion": true
+           *               },
+           *               "description": "Delete the current primary pod and let the operator promote a replica.",
+           *               "id": "Dignissimos incidunt.",
+           *               "name": "Force failover",
+           *               "scope": [
+           *                 "FLEET"
+           *               ],
+           *               "source": "CUSTOM_WORKFLOW",
+           *               "verb": "failover"
+           *             }
+           *           ],
+           *           "tierVersion": "1.0"
+           *         },
+           *         {
+           *           "active": true,
+           *           "autoscalingEnabled": true,
+           *           "awsAccountID": "123456789012",
+           *           "azureSubscriptionID": "0fa05079-dd73-4b88-babc-05537817604a",
+           *           "backupStatus": {
+           *             "backupPeriodInHours": 2,
+           *             "backupRetentionInDays": 7,
+           *             "earliestRestoreTime": "2021-09-01T00:00:00Z",
+           *             "lastBackupTime": "2021-09-01T00:00:00Z"
+           *           },
+           *           "cloud_provider": "aws",
+           *           "createdByUserId": "Consequatur ut exercitationem enim dolore quibusdam.",
+           *           "createdByUserName": "John Doe",
+           *           "created_at": "2023-01-10T00:00:00Z",
+           *           "currentReplicas": "2",
+           *           "customNetworkDetail": {
+           *             "cidr": "10.177.0.0/16",
+           *             "id": "Mollitia possimus.",
+           *             "name": "Prod us-east-1"
+           *           },
+           *           "customTags": [
+           *             {
+           *               "key": "customKey1",
+           *               "value": "customValue1"
+           *             },
+           *             {
+           *               "key": "customKey2",
+           *               "value": "customValue2"
+           *             }
+           *           ],
+           *           "detailedNetworkTopology": {
+           *             "r-abcd1234": {
+           *               "allowedIPRanges": [
+           *                 "0.0.0.0/0"
+           *               ],
+           *               "clusterEndpoint": "primary.instance-abcd1234.us-east-2.aws.omnistrate.cloud",
+           *               "clusterPorts": [
+           *                 3306
+           *               ],
+           *               "isJob": false,
+           *               "jobMetrics": [
+           *                 {
+           *                   "additionalData": {
+           *                     "exitCode": 0,
+           *                     "status": "Succeeded"
+           *                   },
+           *                   "endTime": "2023-01-01T10:05:00Z",
+           *                   "metricType": "cpu_core_seconds",
+           *                   "startTime": "2023-01-01T10:00:00Z",
+           *                   "value": 120.5
+           *                 },
+           *                 {
+           *                   "additionalData": {
+           *                     "peakMemoryUsage": "512MB"
+           *                   },
+           *                   "endTime": "2023-01-01T10:05:00Z",
+           *                   "metricType": "memory_mb_seconds",
+           *                   "startTime": "2023-01-01T10:00:00Z",
+           *                   "value": 2560
+           *                 }
+           *               ],
+           *               "main": true,
+           *               "networkingType": "PUBLIC",
+           *               "nodes": [
+           *                 {
+           *                   "availabilityZone": "us-east-2a",
+           *                   "endpoint": "primary-0.instance-abcd1234.us-east-2.aws.omnistrate.cloud",
+           *                   "healthStatus": "healthy",
+           *                   "id": "primary-0",
+           *                   "ports": [
+           *                     3306
+           *                   ],
+           *                   "status": "RUNNING"
+           *                 }
+           *               ],
+           *               "privateNetworkCIDR": "10.0.0.2/24",
+           *               "privateNetworkID": "n-1234abcd",
+           *               "publiclyAccessible": true,
+           *               "resourceKey": "primary",
+           *               "resourceName": "Primary MySQL Instance"
+           *             }
+           *           },
+           *           "externalPayerId": "external-payer-id-1234",
+           *           "gcpProjectID": "my-project",
+           *           "highAvailability": true,
+           *           "id": "instance-abcd1234",
+           *           "instanceLoadStatus": "LOAD_NORMAL|LOAD_IDLE|LOAD_OVERLOADED|STOPPED|UNKNOWN|N/A",
+           *           "kubernetesDashboardEndpoint": {
+           *             "dashboardEndpoint": "https://kubernetes-dashboard.hc-12345678.region.cloudprovider.f2e0a955bb84.cloud/#/pod?namespace=instance-abcdefgh",
+           *             "deploymentCellID": "hc-12345678"
+           *           },
+           *           "last_modified_at": "2023-01-20T00:00:00Z",
+           *           "launch_input_params": {
+           *             "param1": "value1",
+           *             "param2": "value2"
+           *           },
+           *           "maintenanceTasks": {
+           *             "backups": [
+           *               {
+           *                 "backup_id": "bk-12345678"
+           *               }
+           *             ],
+           *             "upgrade_paths": [
+           *               {
+           *                 "upgrade_path_id": "up-9876543",
+           *                 "upgrade_path_instance_status": "PENDING",
+           *                 "upgrade_path_scheduled_at": "2023-01-01T10:00:00Z",
+           *                 "upgrade_path_status": "IN_PROGRESS"
+           *               },
+           *               {
+           *                 "upgrade_path_id": "up-12345548",
+           *                 "upgrade_path_instance_status": "PENDING",
+           *                 "upgrade_path_released_at": "2023-01-01T09:00:00Z",
+           *                 "upgrade_path_scheduled_at": "2023-01-01T10:00:00Z",
+           *                 "upgrade_path_status": "SCHEDULED"
+           *               }
+           *             ]
+           *           },
+           *           "maxReplicas": "1",
+           *           "minReplicas": "1",
+           *           "nebiusTenantID": "tenant-e00ezh17k22wmwq5f0",
+           *           "network_type": "PUBLIC|INTERNAL",
+           *           "ociTenancyID": "ocid1.tenancy.oc1..aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+           *           "onPremInstallerDetails": {
+           *             "downloadURL": "https://example.com/installer/download",
+           *             "installerInstructions": "Please follow the steps outlined in the documentation to install the on-premise agent..."
+           *           },
+           *           "onpremPlatform": "EKS|GKE|AKS|Generic",
+           *           "productTierFeatures": {
+           *             "LOGS": {
+           *               "auth": {
+           *                 "password": "fakePassword",
+           *                 "username": "fakeUser"
+           *               },
+           *               "enabled": true,
+           *               "websocketBaseUrl": "wss://r-injectedobserve.instance-abcdefgh.us-east-2.aws.omnistrate.cloud/logs"
+           *             },
+           *             "METRICS": {
+           *               "enabled": false
+           *             }
+           *           },
+           *           "productTierVersionDetail": {
+           *             "description": "Standard product tier providing baseline features",
+           *             "name": "standard",
+           *             "version": "v1"
+           *           },
+           *           "region": "us-east-1",
+           *           "resourceID": "Rerum eos ad.",
+           *           "resourceInstanceMetadata": {
+           *             "deletionProtection": true
+           *           },
+           *           "result_params": {
+           *             "param1": "value1",
+           *             "param2": "value2"
+           *           },
+           *           "serverlessEnabled": true,
+           *           "snapshotBeforeDeletionEnabled": true,
+           *           "sourceSnapshotID": "instance-ss-abcd1234",
+           *           "status": "FAILED|CANCELLED|PENDING_DEPENDENCY|PENDING|RUNNING|DEPLOYING|UPLOADING|READY|SUCCESS|COMPLETE|DELETING|DELETED|UNKNOWN|DISCONNECTED|DISCONNECTING|CONNECTING|DEACTIVATED",
+           *           "subscriptionId": "sub-abcd1234",
+           *           "subscriptionLicense": {
+           *             "certificateBase64": "public-cert",
+           *             "expirationDate": "2024-01-01T10:00:00Z",
+           *             "licenseBase64": "license-file"
+           *           },
+           *           "subscriptionStatus": "ACTIVE|SUSPENDED|TERMINATED|CANCELLED",
+           *           "supportedOperations": [
+           *             {
+           *               "apiParameters": [
+           *                 {
+           *                   "custom": false,
+           *                   "defaultValue": "option1",
+           *                   "dependentResourceID": "r-12345678",
+           *                   "description": "The name of the server",
+           *                   "displayName": "Server Name",
+           *                   "isList": false,
+           *                   "key": "serverName",
+           *                   "modifiable": true,
+           *                   "options": [
+           *                     "option1",
+           *                     "option2"
+           *                   ],
+           *                   "regex": "^[a-zA-Z0-9_-]{3,16}$",
+           *                   "required": true,
+           *                   "scope": {
+           *                     "apis": [
+           *                       "fleet",
+           *                       "consumption"
+           *                     ],
+           *                     "cloudProviders": [
+           *                       "aws",
+           *                       "azure",
+           *                       "gcp"
+           *                     ]
+           *                   },
+           *                   "tabIndex": 1,
+           *                   "type": "Boolean|Float64|String|JSON|Resource"
+           *                 },
+           *                 {
+           *                   "custom": false,
+           *                   "defaultValue": "option1",
+           *                   "dependentResourceID": "r-12345678",
+           *                   "description": "The name of the server",
+           *                   "displayName": "Server Name",
+           *                   "isList": false,
+           *                   "key": "serverName",
+           *                   "modifiable": true,
+           *                   "options": [
+           *                     "option1",
+           *                     "option2"
+           *                   ],
+           *                   "regex": "^[a-zA-Z0-9_-]{3,16}$",
+           *                   "required": true,
+           *                   "scope": {
+           *                     "apis": [
+           *                       "fleet",
+           *                       "consumption"
+           *                     ],
+           *                     "cloudProviders": [
+           *                       "aws",
+           *                       "azure",
+           *                       "gcp"
+           *                     ]
+           *                   },
+           *                   "tabIndex": 1,
+           *                   "type": "Boolean|Float64|String|JSON|Resource"
+           *                 }
+           *               ],
+           *               "configuration": {
+           *                 "backupPeriodInHours": 2,
+           *                 "backupRetentionInDays": 7,
+           *                 "snapshotBeforeDeletion": true
+           *               },
+           *               "description": "Delete the current primary pod and let the operator promote a replica.",
+           *               "id": "Dignissimos incidunt.",
+           *               "name": "Force failover",
+           *               "scope": [
+           *                 "FLEET"
+           *               ],
+           *               "source": "CUSTOM_WORKFLOW",
+           *               "verb": "failover"
+           *             },
+           *             {
+           *               "apiParameters": [
+           *                 {
+           *                   "custom": false,
+           *                   "defaultValue": "option1",
+           *                   "dependentResourceID": "r-12345678",
+           *                   "description": "The name of the server",
+           *                   "displayName": "Server Name",
+           *                   "isList": false,
+           *                   "key": "serverName",
+           *                   "modifiable": true,
+           *                   "options": [
+           *                     "option1",
+           *                     "option2"
+           *                   ],
+           *                   "regex": "^[a-zA-Z0-9_-]{3,16}$",
+           *                   "required": true,
+           *                   "scope": {
+           *                     "apis": [
+           *                       "fleet",
+           *                       "consumption"
+           *                     ],
+           *                     "cloudProviders": [
+           *                       "aws",
+           *                       "azure",
+           *                       "gcp"
+           *                     ]
+           *                   },
+           *                   "tabIndex": 1,
+           *                   "type": "Boolean|Float64|String|JSON|Resource"
+           *                 },
+           *                 {
+           *                   "custom": false,
+           *                   "defaultValue": "option1",
+           *                   "dependentResourceID": "r-12345678",
+           *                   "description": "The name of the server",
+           *                   "displayName": "Server Name",
+           *                   "isList": false,
+           *                   "key": "serverName",
+           *                   "modifiable": true,
+           *                   "options": [
+           *                     "option1",
+           *                     "option2"
+           *                   ],
+           *                   "regex": "^[a-zA-Z0-9_-]{3,16}$",
+           *                   "required": true,
+           *                   "scope": {
+           *                     "apis": [
+           *                       "fleet",
+           *                       "consumption"
+           *                     ],
+           *                     "cloudProviders": [
+           *                       "aws",
+           *                       "azure",
+           *                       "gcp"
+           *                     ]
+           *                   },
+           *                   "tabIndex": 1,
+           *                   "type": "Boolean|Float64|String|JSON|Resource"
+           *                 }
+           *               ],
+           *               "configuration": {
+           *                 "backupPeriodInHours": 2,
+           *                 "backupRetentionInDays": 7,
+           *                 "snapshotBeforeDeletion": true
+           *               },
+           *               "description": "Delete the current primary pod and let the operator promote a replica.",
+           *               "id": "Dignissimos incidunt.",
+           *               "name": "Force failover",
+           *               "scope": [
+           *                 "FLEET"
+           *               ],
+           *               "source": "CUSTOM_WORKFLOW",
+           *               "verb": "failover"
+           *             },
+           *             {
+           *               "apiParameters": [
+           *                 {
+           *                   "custom": false,
+           *                   "defaultValue": "option1",
+           *                   "dependentResourceID": "r-12345678",
+           *                   "description": "The name of the server",
+           *                   "displayName": "Server Name",
+           *                   "isList": false,
+           *                   "key": "serverName",
+           *                   "modifiable": true,
+           *                   "options": [
+           *                     "option1",
+           *                     "option2"
+           *                   ],
+           *                   "regex": "^[a-zA-Z0-9_-]{3,16}$",
+           *                   "required": true,
+           *                   "scope": {
+           *                     "apis": [
+           *                       "fleet",
+           *                       "consumption"
+           *                     ],
+           *                     "cloudProviders": [
+           *                       "aws",
+           *                       "azure",
+           *                       "gcp"
+           *                     ]
+           *                   },
+           *                   "tabIndex": 1,
+           *                   "type": "Boolean|Float64|String|JSON|Resource"
+           *                 },
+           *                 {
+           *                   "custom": false,
+           *                   "defaultValue": "option1",
+           *                   "dependentResourceID": "r-12345678",
+           *                   "description": "The name of the server",
+           *                   "displayName": "Server Name",
+           *                   "isList": false,
+           *                   "key": "serverName",
+           *                   "modifiable": true,
+           *                   "options": [
+           *                     "option1",
+           *                     "option2"
+           *                   ],
+           *                   "regex": "^[a-zA-Z0-9_-]{3,16}$",
+           *                   "required": true,
+           *                   "scope": {
+           *                     "apis": [
+           *                       "fleet",
+           *                       "consumption"
+           *                     ],
+           *                     "cloudProviders": [
+           *                       "aws",
+           *                       "azure",
+           *                       "gcp"
+           *                     ]
+           *                   },
+           *                   "tabIndex": 1,
+           *                   "type": "Boolean|Float64|String|JSON|Resource"
+           *                 }
+           *               ],
+           *               "configuration": {
+           *                 "backupPeriodInHours": 2,
+           *                 "backupRetentionInDays": 7,
+           *                 "snapshotBeforeDeletion": true
+           *               },
+           *               "description": "Delete the current primary pod and let the operator promote a replica.",
+           *               "id": "Dignissimos incidunt.",
+           *               "name": "Force failover",
+           *               "scope": [
+           *                 "FLEET"
+           *               ],
+           *               "source": "CUSTOM_WORKFLOW",
+           *               "verb": "failover"
+           *             },
+           *             {
+           *               "apiParameters": [
+           *                 {
+           *                   "custom": false,
+           *                   "defaultValue": "option1",
+           *                   "dependentResourceID": "r-12345678",
+           *                   "description": "The name of the server",
+           *                   "displayName": "Server Name",
+           *                   "isList": false,
+           *                   "key": "serverName",
+           *                   "modifiable": true,
+           *                   "options": [
+           *                     "option1",
+           *                     "option2"
+           *                   ],
+           *                   "regex": "^[a-zA-Z0-9_-]{3,16}$",
+           *                   "required": true,
+           *                   "scope": {
+           *                     "apis": [
+           *                       "fleet",
+           *                       "consumption"
+           *                     ],
+           *                     "cloudProviders": [
+           *                       "aws",
+           *                       "azure",
+           *                       "gcp"
+           *                     ]
+           *                   },
+           *                   "tabIndex": 1,
+           *                   "type": "Boolean|Float64|String|JSON|Resource"
+           *                 },
+           *                 {
+           *                   "custom": false,
+           *                   "defaultValue": "option1",
+           *                   "dependentResourceID": "r-12345678",
+           *                   "description": "The name of the server",
+           *                   "displayName": "Server Name",
+           *                   "isList": false,
+           *                   "key": "serverName",
+           *                   "modifiable": true,
+           *                   "options": [
+           *                     "option1",
+           *                     "option2"
+           *                   ],
+           *                   "regex": "^[a-zA-Z0-9_-]{3,16}$",
+           *                   "required": true,
+           *                   "scope": {
+           *                     "apis": [
+           *                       "fleet",
+           *                       "consumption"
+           *                     ],
            *                     "cloudProviders": [
            *                       "aws",
            *                       "azure",
@@ -90974,6 +91625,10 @@ export interface operations {
            *               "regex": "^[a-zA-Z0-9_-]{3,16}$",
            *               "required": true,
            *               "scope": {
+           *                 "apis": [
+           *                   "fleet",
+           *                   "consumption"
+           *                 ],
            *                 "cloudProviders": [
            *                   "aws",
            *                   "azure",
@@ -90999,6 +91654,10 @@ export interface operations {
            *               "regex": "^[a-zA-Z0-9_-]{3,16}$",
            *               "required": true,
            *               "scope": {
+           *                 "apis": [
+           *                   "fleet",
+           *                   "consumption"
+           *                 ],
            *                 "cloudProviders": [
            *                   "aws",
            *                   "azure",
@@ -91041,6 +91700,10 @@ export interface operations {
            *               "regex": "^[a-zA-Z0-9_-]{3,16}$",
            *               "required": true,
            *               "scope": {
+           *                 "apis": [
+           *                   "fleet",
+           *                   "consumption"
+           *                 ],
            *                 "cloudProviders": [
            *                   "aws",
            *                   "azure",
@@ -91066,6 +91729,10 @@ export interface operations {
            *               "regex": "^[a-zA-Z0-9_-]{3,16}$",
            *               "required": true,
            *               "scope": {
+           *                 "apis": [
+           *                   "fleet",
+           *                   "consumption"
+           *                 ],
            *                 "cloudProviders": [
            *                   "aws",
            *                   "azure",
@@ -91108,6 +91775,10 @@ export interface operations {
            *               "regex": "^[a-zA-Z0-9_-]{3,16}$",
            *               "required": true,
            *               "scope": {
+           *                 "apis": [
+           *                   "fleet",
+           *                   "consumption"
+           *                 ],
            *                 "cloudProviders": [
            *                   "aws",
            *                   "azure",
@@ -91133,6 +91804,10 @@ export interface operations {
            *               "regex": "^[a-zA-Z0-9_-]{3,16}$",
            *               "required": true,
            *               "scope": {
+           *                 "apis": [
+           *                   "fleet",
+           *                   "consumption"
+           *                 ],
            *                 "cloudProviders": [
            *                   "aws",
            *                   "azure",
@@ -91175,6 +91850,10 @@ export interface operations {
            *               "regex": "^[a-zA-Z0-9_-]{3,16}$",
            *               "required": true,
            *               "scope": {
+           *                 "apis": [
+           *                   "fleet",
+           *                   "consumption"
+           *                 ],
            *                 "cloudProviders": [
            *                   "aws",
            *                   "azure",
@@ -91200,6 +91879,10 @@ export interface operations {
            *               "regex": "^[a-zA-Z0-9_-]{3,16}$",
            *               "required": true,
            *               "scope": {
+           *                 "apis": [
+           *                   "fleet",
+           *                   "consumption"
+           *                 ],
            *                 "cloudProviders": [
            *                   "aws",
            *                   "azure",
@@ -97774,6 +98457,10 @@ export interface operations {
            *           "regex": "^[a-zA-Z0-9_-]{3,16}$",
            *           "required": true,
            *           "scope": {
+           *             "apis": [
+           *               "fleet",
+           *               "consumption"
+           *             ],
            *             "cloudProviders": [
            *               "aws",
            *               "azure",
@@ -97799,6 +98486,10 @@ export interface operations {
            *           "regex": "^[a-zA-Z0-9_-]{3,16}$",
            *           "required": true,
            *           "scope": {
+           *             "apis": [
+           *               "fleet",
+           *               "consumption"
+           *             ],
            *             "cloudProviders": [
            *               "aws",
            *               "azure",
@@ -97824,6 +98515,10 @@ export interface operations {
            *           "regex": "^[a-zA-Z0-9_-]{3,16}$",
            *           "required": true,
            *           "scope": {
+           *             "apis": [
+           *               "fleet",
+           *               "consumption"
+           *             ],
            *             "cloudProviders": [
            *               "aws",
            *               "azure",
@@ -98073,6 +98768,10 @@ export interface operations {
          *           "regex": "^[a-zA-Z0-9_-]{3,16}$",
          *           "required": true,
          *           "scope": {
+         *             "apis": [
+         *               "fleet",
+         *               "consumption"
+         *             ],
          *             "cloudProviders": [
          *               "aws",
          *               "azure",
@@ -98098,6 +98797,10 @@ export interface operations {
          *           "regex": "^[a-zA-Z0-9_-]{3,16}$",
          *           "required": true,
          *           "scope": {
+         *             "apis": [
+         *               "fleet",
+         *               "consumption"
+         *             ],
          *             "cloudProviders": [
          *               "aws",
          *               "azure",
@@ -98123,6 +98826,10 @@ export interface operations {
          *           "regex": "^[a-zA-Z0-9_-]{3,16}$",
          *           "required": true,
          *           "scope": {
+         *             "apis": [
+         *               "fleet",
+         *               "consumption"
+         *             ],
          *             "cloudProviders": [
          *               "aws",
          *               "azure",
@@ -98148,6 +98855,10 @@ export interface operations {
          *           "regex": "^[a-zA-Z0-9_-]{3,16}$",
          *           "required": true,
          *           "scope": {
+         *             "apis": [
+         *               "fleet",
+         *               "consumption"
+         *             ],
          *             "cloudProviders": [
          *               "aws",
          *               "azure",
@@ -101093,6 +101804,10 @@ export interface operations {
          *       "required": false,
          *       "resourceId": "Similique voluptas aut alias facilis non.",
          *       "scope": {
+         *         "apis": [
+         *           "fleet",
+         *           "consumption"
+         *         ],
          *         "cloudProviders": [
          *           "aws",
          *           "azure",
@@ -101240,6 +101955,10 @@ export interface operations {
            *       "required": false,
            *       "resourceId": "Nihil ut molestiae culpa.",
            *       "scope": {
+           *         "apis": [
+           *           "fleet",
+           *           "consumption"
+           *         ],
            *         "cloudProviders": [
            *           "aws",
            *           "azure",
@@ -101438,6 +102157,10 @@ export interface operations {
          *       "regex": "^[0-9]+$",
          *       "required": true,
          *       "scope": {
+         *         "apis": [
+         *           "fleet",
+         *           "consumption"
+         *         ],
          *         "cloudProviders": [
          *           "aws",
          *           "azure",
@@ -105476,6 +106199,10 @@ export interface operations {
            *               "regex": "^[a-zA-Z0-9_-]{3,16}$",
            *               "required": true,
            *               "scope": {
+           *                 "apis": [
+           *                   "fleet",
+           *                   "consumption"
+           *                 ],
            *                 "cloudProviders": [
            *                   "aws",
            *                   "azure",
@@ -105501,6 +106228,10 @@ export interface operations {
            *               "regex": "^[a-zA-Z0-9_-]{3,16}$",
            *               "required": true,
            *               "scope": {
+           *                 "apis": [
+           *                   "fleet",
+           *                   "consumption"
+           *                 ],
            *                 "cloudProviders": [
            *                   "aws",
            *                   "azure",
@@ -105526,6 +106257,10 @@ export interface operations {
            *               "regex": "^[a-zA-Z0-9_-]{3,16}$",
            *               "required": true,
            *               "scope": {
+           *                 "apis": [
+           *                   "fleet",
+           *                   "consumption"
+           *                 ],
            *                 "cloudProviders": [
            *                   "aws",
            *                   "azure",
@@ -105551,6 +106286,10 @@ export interface operations {
            *               "regex": "^[a-zA-Z0-9_-]{3,16}$",
            *               "required": true,
            *               "scope": {
+           *                 "apis": [
+           *                   "fleet",
+           *                   "consumption"
+           *                 ],
            *                 "cloudProviders": [
            *                   "aws",
            *                   "azure",
@@ -105630,6 +106369,10 @@ export interface operations {
            *               "regex": "^[a-zA-Z0-9_-]{3,16}$",
            *               "required": true,
            *               "scope": {
+           *                 "apis": [
+           *                   "fleet",
+           *                   "consumption"
+           *                 ],
            *                 "cloudProviders": [
            *                   "aws",
            *                   "azure",
@@ -105655,6 +106398,10 @@ export interface operations {
            *               "regex": "^[a-zA-Z0-9_-]{3,16}$",
            *               "required": true,
            *               "scope": {
+           *                 "apis": [
+           *                   "fleet",
+           *                   "consumption"
+           *                 ],
            *                 "cloudProviders": [
            *                   "aws",
            *                   "azure",
@@ -105680,6 +106427,10 @@ export interface operations {
            *               "regex": "^[a-zA-Z0-9_-]{3,16}$",
            *               "required": true,
            *               "scope": {
+           *                 "apis": [
+           *                   "fleet",
+           *                   "consumption"
+           *                 ],
            *                 "cloudProviders": [
            *                   "aws",
            *                   "azure",
@@ -105705,6 +106456,10 @@ export interface operations {
            *               "regex": "^[a-zA-Z0-9_-]{3,16}$",
            *               "required": true,
            *               "scope": {
+           *                 "apis": [
+           *                   "fleet",
+           *                   "consumption"
+           *                 ],
            *                 "cloudProviders": [
            *                   "aws",
            *                   "azure",
@@ -105867,6 +106622,10 @@ export interface operations {
          *           "regex": "^[a-zA-Z0-9_-]{3,16}$",
          *           "required": true,
          *           "scope": {
+         *             "apis": [
+         *               "fleet",
+         *               "consumption"
+         *             ],
          *             "cloudProviders": [
          *               "aws",
          *               "azure",
@@ -105892,6 +106651,10 @@ export interface operations {
          *           "regex": "^[a-zA-Z0-9_-]{3,16}$",
          *           "required": true,
          *           "scope": {
+         *             "apis": [
+         *               "fleet",
+         *               "consumption"
+         *             ],
          *             "cloudProviders": [
          *               "aws",
          *               "azure",
@@ -113863,6 +114626,10 @@ export interface operations {
            *           "required": false,
            *           "resourceId": "Et dicta omnis explicabo error.",
            *           "scope": {
+           *             "apis": [
+           *               "fleet",
+           *               "consumption"
+           *             ],
            *             "cloudProviders": [
            *               "aws",
            *               "azure",
@@ -113902,6 +114669,10 @@ export interface operations {
            *           "required": false,
            *           "resourceId": "Et dicta omnis explicabo error.",
            *           "scope": {
+           *             "apis": [
+           *               "fleet",
+           *               "consumption"
+           *             ],
            *             "cloudProviders": [
            *               "aws",
            *               "azure",
@@ -113941,6 +114712,10 @@ export interface operations {
            *           "required": false,
            *           "resourceId": "Et dicta omnis explicabo error.",
            *           "scope": {
+           *             "apis": [
+           *               "fleet",
+           *               "consumption"
+           *             ],
            *             "cloudProviders": [
            *               "aws",
            *               "azure",
