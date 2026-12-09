@@ -113,6 +113,7 @@ const AuditLogEventDetailsView = ({ rowData: event }: AuditLogEventDetailsViewPr
             <DetailRow copyable label="Full message" value={event.message} />
             <DetailRow label="Resource Name" value={event.resourceName} />
             <DetailRow label="Cloud Provider" value={event.cloudProvider} />
+            <DetailRow copyable label="Cloud Account ID" value={event.cloudProviderAccountId} />
             <DetailRow label="Region" value={event.region} />
             <DetailRow label="User Agent" value={event.userAgent} />
           </Box>
