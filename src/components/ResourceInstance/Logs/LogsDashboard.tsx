@@ -1,6 +1,6 @@
 import { InputAdornment, Stack } from "@mui/material";
-import clipboard from "clipboardy";
 import { FC, useEffect, useRef, useState } from "react";
+import { copyToClipboard } from "src/utils/copyToClipboard";
 
 import { $api } from "src/api/query";
 import AlertText from "src/components/AlertText/AlertText";
@@ -152,7 +152,8 @@ const LogsDashboard: FC<LogsDashboardProps> = ({ dashboardEndpoint, id, subscrip
               disabled={!token || !dashboardUrl}
               variant="contained"
               onClick={() => {
-                clipboard.write(token);
+                // Copying is a convenience; the dashboard opens either way.
+                copyToClipboard(token).catch(() => {});
                 window.open(dashboardUrl, "_blank");
               }}
             >

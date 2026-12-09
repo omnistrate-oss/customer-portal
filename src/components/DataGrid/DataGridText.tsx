@@ -1,10 +1,10 @@
 import { FC, useCallback, useState } from "react";
 import Link from "next/link";
 import { IconButton, Stack, Typography } from "@mui/material";
-import clipboard from "clipboardy";
 import type * as CSS from "csstype";
 
 import { colors } from "src/themeConfig";
+import { copyToClipboard } from "src/utils/copyToClipboard";
 
 import DataGridCopyIcon from "../Icons/CopyIcon/DataGridCopyIcon";
 import Tooltip from "../Tooltip/Tooltip";
@@ -47,8 +47,7 @@ const DataGridText: FC<DataGridTextProps> = ({
   const { href, target = "_self", isUnderlined = false } = linkProps || {};
 
   const onCopyIconClick = useCallback(() => {
-    clipboard
-      .write(copyText ?? children)
+    copyToClipboard(copyText ?? children)
       .then(() => setTooltipText("Copied"))
       .catch(() => setTooltipText("Unable to copy to clipboard"))
       .finally(() => setTimeout(() => setTooltipText("Click to copy"), 1500)); // Reset the tooltip text after copying
