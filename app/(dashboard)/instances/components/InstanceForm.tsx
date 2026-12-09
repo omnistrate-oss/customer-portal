@@ -30,6 +30,11 @@ import Form from "components/FormElementsv2/Form/Form";
 import LoadingSpinner from "components/LoadingSpinner/LoadingSpinner";
 import { Text } from "components/Typography/Typography";
 
+import {
+  type AccountConfigsById,
+  getPendingUpdateAccountConfigIds,
+  isCloudAccountDeploymentEligible,
+} from "../cloudAccountEligibility";
 import { REQUEST_PARAMS_FIELDS_TO_FILTER } from "../constants";
 import useCustomerVersionSets from "../hooks/useCustomerVersionSets";
 import useInstancesDescribe from "../hooks/useInstancesDescribe";
@@ -42,12 +47,6 @@ import {
   getSubscriptionDeploymentOffering,
   getSubscriptionDeploymentValues,
 } from "../utils";
-import {
-  type AccountConfigsById,
-  getPendingUpdateAccountConfigIds,
-  isCloudAccountDeploymentEligible,
-  isCloudAccountInScope,
-} from "../utils/cloudAccountEligibility";
 import { isExistingVpcSupported } from "../vpcCapabilities";
 
 import {
@@ -981,57 +980,37 @@ const InstanceForm = ({
     [instances, values.cloudProvider]
   );
 
-  // Scoped by Product, Plan and Subscription, not cloud provider: switching cloud provider
-  // reuses these results, and only a scope change requests new account configurations.
+  // Scoped like the dropdown's menu items: the selected cloud provider's accounts in the selected Subscription.
   const pendingUpdateAccountConfigIds = useMemo(
     () =>
       getPendingUpdateAccountConfigIds(
-        instances.filter(
-          (instance) =>
-            isCloudAccountInstance(instance) &&
-            isCloudAccountInScope(
-              instance,
-              {
-                serviceId: values.serviceId,
-                servicePlanId: values.servicePlanId,
-                subscriptionId: values.subscriptionId,
-              },
-              subscriptionsObj
-            )
-        )
+        providerCloudAccountInstances.filter((instance) => instance.subscriptionId === values.subscriptionId)
       ),
-    [instances, subscriptionsObj, values.serviceId, values.servicePlanId, values.subscriptionId]
+    [providerCloudAccountInstances, values.subscriptionId]
   );
 
-  // Each PENDING_UPDATE account configuration is read once per form open: no polling,
-  // no refetch on remount or focus. gcTime 0 makes reopening the form check readiness again.
-  const { accountConfigsById, pendingAccountConfigIds } = useQueries({
+  // Each PENDING_UPDATE account configuration is read once per form open: no polling or
+  // refetch on focus. GovernanceControlsTab polls the same query key and keeps it cached, so
+  // refetchOnMount "always" makes every form open check readiness again instead of reusing it.
+  // isAccountConfigReadinessPending shows the field's spinner while any check loads.
+  const { accountConfigsById, isAccountConfigReadinessPending } = useQueries({
     queries: pendingUpdateAccountConfigIds.map((id) =>
       $api.queryOptions(
         "get",
         "/2022-09-01-00/accountconfig/{id}",
         { params: { path: { id } }, headers: { "x-ignore-global-error": true } },
-        { staleTime: Infinity, gcTime: 0, retry: false, refetchOnWindowFocus: false }
+        { staleTime: Infinity, refetchOnMount: "always", retry: false, refetchOnWindowFocus: false }
       )
     ),
-    combine: (results): { accountConfigsById: AccountConfigsById; pendingAccountConfigIds: string[] } => ({
+    combine: (results): { accountConfigsById: AccountConfigsById; isAccountConfigReadinessPending: boolean } => ({
       accountConfigsById: Object.fromEntries(
         results.flatMap((result, index) =>
-          result.data ? [[pendingUpdateAccountConfigIds[index], result.data] as const] : []
+          result.isSuccess ? [[pendingUpdateAccountConfigIds[index], result.data] as const] : []
         )
       ),
-      pendingAccountConfigIds: pendingUpdateAccountConfigIds.filter((_, index) => results[index].isPending),
+      isAccountConfigReadinessPending: results.some((result) => result.isFetching),
     }),
   });
-
-  // Spinner for the Cloud Provider Account Config ID field while the selected cloud's checks load.
-  const isAccountConfigReadinessPending = useMemo(
-    () =>
-      getPendingUpdateAccountConfigIds(providerCloudAccountInstances).some((id) =>
-        pendingAccountConfigIds.includes(id)
-      ),
-    [pendingAccountConfigIds, providerCloudAccountInstances]
-  );
 
   const cloudAccountInstances = useMemo(
     () =>
