@@ -1,1 +1,14 @@
-[]
+[
+  {
+    "id": "CVE-2026-84243",
+    "package": "libc6",
+    "reason": "Fixed in Debian glibc 2.41-12+deb13u6 (8 Dec 2026), but the distroless nodejs24-debian13 base image has not been rebuilt with it yet. Remove this entry when the base image digest moves to a build with the fix. Exploiting it requires control of the app's environment variables.",
+    "expires": "2026-12-16"
+  },
+  {
+    "id": "CVE-2026-136270",
+    "package": "libc6",
+    "reason": "Fixed in Debian glibc 2.41-12+deb13u6 (8 Dec 2026), but the distroless nodejs24-debian13 base image has not been rebuilt with it yet. Remove this entry when the base image digest moves to a build with the fix. Exploiting it requires control of the environment of a setuid program.",
+    "expires": "2026-12-16"
+  }
+]
