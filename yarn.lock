@@ -8800,7 +8800,7 @@ __metadata:
     react-date-range: "npm:^1.4.0"
     react-dom: "npm:^19.2.4"
     react-google-recaptcha: "npm:^3.1.0"
-    react-icons: "npm:^4.9.0"
+    react-icons: "npm:^5.7.0"
     react-infinite-scroller: "npm:^1.2.6"
     react-json-view: "npm:^1.21.3"
     react-redux: "npm:^8.0.5"
@@ -9680,12 +9680,12 @@ __metadata:
   languageName: node
   linkType: hard
 
-"react-icons@npm:^4.9.0":
-  version: 4.12.0
-  resolution: "react-icons@npm:4.12.0"
+"react-icons@npm:^5.7.0":
+  version: 5.7.0
+  resolution: "react-icons@npm:5.7.0"
   peerDependencies:
     react: "*"
-  checksum: 10c0/2170f43031ee7365539f72d4075cbe6c7fbf9a66d6cf4494aa9393b194272da0564f5b19d1b24dbfc567c0ac89f5fe5b8974d92dd83f61e252388dde6a226fb8
+  checksum: 10c0/cc5ae92e61ef9d8fc83cb3f3ac2710deab9174c5831bdaf2a94b099acfc91074a60d4b3adfd3165dcb9b21799ca6c760b3f4f6596d75198c1ed2ea44240818c8
   languageName: node
   linkType: hard
 
