@@ -46,7 +46,7 @@
     "@mui/material": "^5.15.13",
     "@mui/material-nextjs": "^6.3.0",
     "@mui/system": "^5.15.12",
-    "@mui/x-data-grid": "^5.17.18",
+    "@mui/x-data-grid": "^9.19.0",
     "@mui/x-date-pickers": "^7.6.2",
     "@react-oauth/google": "^0.12.1",
     "@reduxjs/toolkit": "^1.9.1",
