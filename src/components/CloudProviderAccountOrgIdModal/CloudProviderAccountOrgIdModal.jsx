@@ -26,6 +26,7 @@ import CommandBlock from "../AwsCloudFormationInstructions/CommandBlock";
 import LoadingSpinnerSmall from "../CircularProgress/CircularProgress";
 import CopyToClipboardButton from "../CopyClipboardButton/CopyClipboardButton";
 import InstructionsModalIcon from "../Icons/AccountConfig/InstructionsModalIcon";
+import ExternalArrowIcon from "../Icons/ArrowExternal/ArrowExternal";
 import CircleCheckIcon from "../Icons/CircleCheck/CircleCheckIcon";
 import InfoCircleTooltipIcon from "../Icons/InfoCircleTooltip/InfoCircleTooltip";
 
@@ -83,11 +84,24 @@ const Footer = styled(Box)({
   flexShrink: 0,
 });
 
-const StyledLink = styled(Link)({
+const BaseStyledLink = styled(Link)({
   textDecoration: "underline",
   color: "#7F56D9",
   fontWeight: 600,
 });
+
+const StyledLink = ({ children, ...props }) => (
+  <BaseStyledLink {...props}>
+    {children}
+    <ExternalArrowIcon
+      color="currentColor"
+      width={14}
+      height={14}
+      aria-hidden
+      style={{ display: "inline-block", verticalAlign: "middle", marginLeft: 2 }}
+    />
+  </BaseStyledLink>
+);
 
 const List = styled(Box)({
   display: "flex",
@@ -476,6 +490,7 @@ const CreationTimeInstructions = (props) => {
               awsAccountId={accountInstructionDetails?.awsAccountID}
               contentSpacing="12px"
               footer={<ExistingLoadBalancerPolicyNotice />}
+              cliFooter={<BodyText>For guidance, our instructional video is available {cloudFormationGuide}.</BodyText>}
             >
               <Stack gap="28px">
                 <BodyText>
@@ -729,6 +744,9 @@ const NonCreationTimeInstructions = (props) => {
                       awsAccountId={accountInstructionDetails?.awsAccountID}
                       contentSpacing="12px"
                       footer={<ExistingLoadBalancerPolicyNotice />}
+                      cliFooter={
+                        <BodyText>For guidance, our instructional video is available {cloudFormationGuide}.</BodyText>
+                      }
                     >
                       <Stack gap="28px">
                         <BodyText>

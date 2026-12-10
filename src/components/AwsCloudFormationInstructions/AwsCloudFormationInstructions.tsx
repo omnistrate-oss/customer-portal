@@ -26,6 +26,8 @@ export type AwsCloudFormationInstructionsProps = {
   cliDescription?: ReactNode;
   /** Content shared by both tabs, rendered after the selected tab's instructions. */
   footer?: ReactNode;
+  /** Extra content rendered at the end of the CLI tab only. */
+  cliFooter?: ReactNode;
   /** Vertical spacing between the tabs and their content. */
   contentSpacing?: string | number;
 };
@@ -49,6 +51,7 @@ const AwsCloudFormationInstructions: FC<AwsCloudFormationInstructionsProps> = ({
   children,
   cliDescription,
   footer,
+  cliFooter,
   contentSpacing = "16px",
 }) => {
   const [selectedTab, setSelectedTab] = useState<"console" | "cli">("console");
@@ -92,7 +95,7 @@ const AwsCloudFormationInstructions: FC<AwsCloudFormationInstructionsProps> = ({
             {cliDescription ?? (
               <BodyText>
                 {variant === "onboarding"
-                  ? `Run this from a terminal authenticated${accountSuffix}. It creates the same CloudFormation stack as the console flow.`
+                  ? `Run this command in a terminal signed in to ${awsAccountId ? `AWS account ${awsAccountId}` : "your AWS account"}. It creates the same CloudFormation stack as the AWS Console steps.`
                   : variant === "reconfiguration"
                     ? `Run this from a terminal authenticated${accountSuffix} to update the existing CloudFormation stack.`
                     : `Run this from a terminal authenticated${accountSuffix} to delete the onboarding stack and revoke remaining access.`}
@@ -118,6 +121,8 @@ const AwsCloudFormationInstructions: FC<AwsCloudFormationInstructionsProps> = ({
                 CreateLoadBalancerPolicy to &quot;false&quot; and run the command again.
               </BodyText>
             )}
+
+            {cliFooter}
           </Box>
         )}
       </Box>
