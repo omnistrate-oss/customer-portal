@@ -830,14 +830,19 @@ const CloudAccountWizard: React.FC<CloudAccountWizardProps> = ({
           : undefined,
       },
       ...accountIdentityItems,
-      {
-        label: "Private Connectivity",
-        value: privateConnectivityEnabled ? (
-          <StatusChip size="small" label="Enabled" category="success" />
-        ) : (
-          <StatusChip size="small" label="Disabled" category="unknown" />
-        ),
-      },
+      // Private connectivity is only relevant once the user reaches Configure VPCs
+      ...(currentStep === 2
+        ? [
+            {
+              label: "Private Connectivity",
+              value: privateConnectivityEnabled ? (
+                <StatusChip size="small" label="Enabled" category="success" />
+              ) : (
+                <StatusChip size="small" label="Disabled" category="unknown" />
+              ),
+            },
+          ]
+        : []),
     ];
 
     const sections: SummarySection[] = [{ title: "Standard Information", items: standardItems }];

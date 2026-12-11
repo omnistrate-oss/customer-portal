@@ -11,6 +11,7 @@ import CommandBlock from "src/components/AwsCloudFormationInstructions/CommandBl
 import CardWithTitle from "src/components/Card/CardWithTitle";
 import LoadingSpinnerSmall from "src/components/CircularProgress/CircularProgress";
 import CopyToClipboardButton from "src/components/CopyClipboardButton/CopyClipboardButton";
+import ExternalArrowIcon from "src/components/Icons/ArrowExternal/ArrowExternal";
 import StepperErrorIcon from "src/components/Stepper/StepperErrorIcon";
 import StepperSuccessIcon from "src/components/Stepper/StepperSuccessIcon";
 import { Text } from "src/components/Typography/Typography";
@@ -31,6 +32,13 @@ export const StyledLink = ({ href, children }: { href: string; children: React.R
     style={{ textDecoration: "underline", color: "#7F56D9", fontWeight: 600 }}
   >
     {children}
+    <ExternalArrowIcon
+      color="currentColor"
+      width={14}
+      height={14}
+      aria-hidden
+      style={{ display: "inline-block", verticalAlign: "middle", marginLeft: 2 }}
+    />
   </Link>
 );
 
@@ -407,6 +415,11 @@ const GrantAccessStep: React.FC<GrantAccessStepProps> = ({
                 cloudFormationUrl={cloudFormationTemplateUrl}
                 variant="onboarding"
                 awsAccountId={accountInstructionDetails.awsAccountID}
+                cliFooter={
+                  <Text size="small" weight="regular" color="#344054">
+                    For guidance, our instructional video is available {cloudFormationGuide}.
+                  </Text>
+                }
               >
                 <Stack gap="8px">
                   <Text size="small" weight="regular" color="#344054">
