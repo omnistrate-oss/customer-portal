@@ -64,7 +64,7 @@
     "dotenv": "^16.4.5",
     "dotted-map": "^2.2.3",
     "ejs": "^3.1.10",
-    "express": "^4.21.2",
+    "express": "^5.3.0",
     "formik": "^2.2.9",
     "isomorphic-dompurify": "^2.23.0",
     "js-base64": "^3.7.5",
