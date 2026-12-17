@@ -22,6 +22,7 @@
     "record": "yarn tsx scripts/record-hars.ts",
     "check:har-secrets": "node scripts/check-har-secrets.mjs --tracked-auth tests/fixtures/hars",
     "test:har-security": "node --test scripts/har-security.test.mjs",
+    "test:nightly-summary": "node --test scripts/nightly-summary.test.mjs",
     "test:har-recorder": "node --import tsx --test scripts/har-recorder.test.mjs scripts/har-recorder-browser.test.mjs",
     "test:api-fixture-security": "node --import tsx --test scripts/api-fixture.test.mjs",
     "test:sanitize-html": "node --import tsx --test scripts/sanitize-html.test.mjs",

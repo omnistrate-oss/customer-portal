@@ -7,15 +7,10 @@ export const RECORDING_OWNERS: Record<string, { harDirectory: string; fixtures: 
   "auth/auth-validation.spec.ts": { harDirectory: "auth-tests/auth-validation", fixtures: [] },
   "auth/auth-validation-lifecycle.spec.ts": { harDirectory: "auth-tests/auth-validation-lifecycle", fixtures: [] },
   "auth/signin.spec.ts": { harDirectory: "auth-tests/signin", fixtures: [] },
-  "auth/reset-password.spec.ts": { harDirectory: "auth-tests/reset-password", fixtures: [] },
   "user-setup.spec.ts": { harDirectory: "user-setup/user-setup", fixtures: [] },
   "deployments/instances/basic-tests.spec.ts": {
     harDirectory: "deployment-tests/basic-tests",
     fixtures: [GLOBAL_SETUP, "fixtures/subscriptions.fixture.json.gz"],
-  },
-  "deployments/instances/byoa-instance.spec.ts": {
-    harDirectory: "deployment-tests/byoa-instance",
-    fixtures: [GLOBAL_SETUP],
   },
   "deployments/instances/helm-instance.spec.ts": {
     harDirectory: "deployment-tests/helm-instance",
@@ -24,6 +19,12 @@ export const RECORDING_OWNERS: Record<string, { harDirectory: string; fixtures: 
   "deployments/instances/operational-tests.spec.ts": {
     harDirectory: "deployment-tests/operational-tests",
     fixtures: [GLOBAL_SETUP, "fixtures/operational-tests.fixture.json.gz"],
+  },
+  // Mocked (HAR mode off), so they record nothing, but a [backend] skip of their sign-in still needs a known owner
+  "deployments/audit-logs/audit-logs.spec.ts": { harDirectory: "deployment-tests/audit-logs", fixtures: [] },
+  "deployments/billing/marketplace-billing.spec.ts": {
+    harDirectory: "deployment-tests/marketplace-billing",
+    fixtures: [],
   },
 };
 

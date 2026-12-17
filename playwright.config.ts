@@ -7,6 +7,9 @@ dotenv.config({ path: path.resolve(__dirname, ".env.local") });
 
 const reporters: ReporterDescription[] = process.env.CI ? [["list"], ["html"], ["github"]] : [["html"]];
 if (isRecordMode()) reporters.push(["./test-fixtures/har-recording-reporter.ts"]);
+// The nightly recorder builds its Mattermost post from this report (scripts/nightly-summary.mjs). CI only: the
+// report includes the config, and a local run's webServer env holds the provider and mail passwords.
+if (isRecordMode() && process.env.CI) reporters.push(["json", { outputFile: "test-results/record-report.json" }]);
 
 // Replay mode: deterministic (0 retries), instant responses (short timeout)
 // Record mode: 2 workers to balance speed vs deterministic capture
@@ -59,6 +62,9 @@ export default defineConfig({
     {
       name: "deployment-tests",
       testDir: "./tests/deployments",
+      // Room for the sign-in, the instances page's 3-minute load and a 10-minute status poll, so a slow backend
+      // ends in a [backend] skip rather than a test timeout
+      timeout: isRecordMode() ? 16 * 60 * 1000 : undefined,
       use: {
         ...devices["Desktop Chrome"],
         storageState: path.resolve("./playwright/auth/user.json"),

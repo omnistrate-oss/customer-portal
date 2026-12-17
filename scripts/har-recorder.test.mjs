@@ -356,7 +356,7 @@ for (const status of ["failed", "skipped"]) {
         "fixtures/global-setup.fixture.json.gz",
         "deployment-tests/basic-tests/old.har.gz",
         "fixtures/operational-tests.fixture.json.gz",
-        "deployment-tests/byoa-instance/old.har.gz",
+        "deployment-tests/helm-instance/old.har.gz",
       ];
       for (const file of original) {
         fs.mkdirSync(path.dirname(path.join(root, file)), { recursive: true });
@@ -397,7 +397,7 @@ test("an environment-specific auth skip keeps unrelated updated recordings and f
     fs.writeFileSync(file, "before");
     const before = snapshotRecordings(root);
     fs.writeFileSync(file, "after");
-    restoreRecordings(root, before, new Set(["auth/reset-password.spec.ts"]), false);
+    restoreRecordings(root, before, new Set(["auth/signin.spec.ts"]), false);
     assert.equal(fs.readFileSync(file, "utf8"), "after");
   });
 });

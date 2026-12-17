@@ -44,6 +44,9 @@ jobs:
       - name: HAR security tests
         run: yarn test:har-security
 
+      - name: Nightly summary tests
+        run: yarn test:nightly-summary
+
       - name: Recorder boundary tests
         run: yarn test:har-recorder-boundary
 

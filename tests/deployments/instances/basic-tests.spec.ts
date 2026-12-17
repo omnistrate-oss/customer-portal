@@ -1,3 +1,4 @@
+import type { Response } from "@playwright/test";
 import { InstanceDetailsPage } from "page-objects/instance-details-page";
 import { InstancesPage } from "page-objects/instances-page";
 import { readRecordedServiceOffering } from "test-fixtures/har-replay";
@@ -21,6 +22,14 @@ import { ResourceInstance } from "src/types/resourceInstance";
 
 const logPrefix = "Instances -> Basic Tests ->";
 
+// The details page fetches the describe and `/service-offering/.../instance/<id>` together; match only the describe
+const isInstanceDescribe = (instanceId: string) => (response: Response) => {
+  const endpoint = new URL(response.url()).searchParams.get("endpoint") ?? "";
+  return (
+    endpoint.startsWith("/2022-09-01-00/resource-instance/") && endpoint.endsWith(`/${instanceId}`) && response.ok()
+  );
+};
+
 test.describe.configure({ mode: "serial" });
 
 test.describe("Instances Page - Basic Lifecycle Tests", () => {
@@ -32,7 +41,7 @@ test.describe("Instances Page - Basic Lifecycle Tests", () => {
   test.beforeEach(async ({ page }) => {
     instancesPage = new InstancesPage(page);
     instanceDetailsPage = new InstanceDetailsPage(page);
-    await instancesPage.navigate();
+    await skipOnBackendError(test, () => instancesPage.navigate());
     await page.waitForLoadState("networkidle");
   });
 
@@ -74,10 +83,9 @@ test.describe("Instances Page - Basic Lifecycle Tests", () => {
     await page.getByTestId("private-radio").click();
 
     await page.waitForTimeout(5000);
-    await page.getByTestId(dataTestIds.submitButton).click();
-    const instanceIdInput = page.getByTestId(dataTestIds.instanceId).locator("input");
-    await expect(instanceIdInput).not.toHaveValue("", { timeout: 30000 });
-    instanceId = await instanceIdInput.inputValue();
+    await skipOnBackendError(test, async () => {
+      instanceId = await instancesPage.submitCreateForm();
+    });
     console.log(logPrefix, "Instance ID:", instanceId);
 
     await page.getByTestId(dataTestIds.closeInstructionsButton).click();
@@ -100,11 +108,10 @@ test.describe("Instances Page - Basic Lifecycle Tests", () => {
       await instancesPage.waitForStatus(instanceId, "Running", logPrefix);
     });
 
-    await instancesPage.navigateToInstanceDetails(instanceId);
-
-    const instanceDetails = await page.waitForResponse((response) =>
-      response.url().includes("/api/action?endpoint=%2F2022-09-01-00%2Fresource-instance%2F")
-    );
+    const [instanceDetails] = await Promise.all([
+      page.waitForResponse(isInstanceDescribe(instanceId)),
+      instancesPage.navigateToInstanceDetails(instanceId),
+    ]);
 
     instance = await instanceDetails.json();
     console.info(logPrefix, "Instance details received");
@@ -124,11 +131,10 @@ test.describe("Instances Page - Basic Lifecycle Tests", () => {
       await instancesPage.waitForStatus(instanceId, "Stopped", logPrefix);
     });
 
-    await instancesPage.navigateToInstanceDetails(instanceId);
-
-    const instanceDetails = await page.waitForResponse((response) =>
-      response.url().includes("/api/action?endpoint=%2F2022-09-01-00%2Fresource-instance%2F")
-    );
+    const [instanceDetails] = await Promise.all([
+      page.waitForResponse(isInstanceDescribe(instanceId)),
+      instancesPage.navigateToInstanceDetails(instanceId),
+    ]);
 
     instance = await instanceDetails.json();
     console.info(logPrefix, "Instance details received");

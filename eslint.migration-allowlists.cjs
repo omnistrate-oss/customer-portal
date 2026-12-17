@@ -397,12 +397,10 @@ const guardrailAllowlists = {
     "src/components/ResourceInstance/Logs/LogsDashboard.tsx",
   ],
   "no-wait-for-timeout": [
-    "page-objects/cloud-accounts-page.ts",
     "page-objects/instances-page.ts",
     "test-fixtures/utils/instance-details-tabs.ts",
     "tests/auth/signin.spec.ts",
     "tests/deployments/instances/basic-tests.spec.ts",
-    "tests/deployments/instances/byoa-instance.spec.ts",
     "tests/deployments/instances/operational-tests.spec.ts",
   ],
   "react/forbid-elements": [

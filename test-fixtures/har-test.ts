@@ -14,12 +14,14 @@
  *   HAR_MODE: "record" | "replay" | "off" (default: "off")
  */
 
-import { expect, test as base } from "@playwright/test";
+import { type BrowserContext, expect, test as base } from "@playwright/test";
 import * as fs from "fs";
 import * as os from "os";
 import * as path from "path";
-import { hasBackendFailure } from "test-utils/backend-error";
+import { hasBackendFailure, skipOnBackendError } from "test-utils/backend-error";
 import { isRecordMode, isReplayMode } from "test-utils/har-mode";
+import { markTestStart } from "test-utils/test-time-left";
+import { UserAPIClient } from "test-utils/user-api-client";
 import * as zlib from "zlib";
 
 import { assertSafeHar, type Har, type HarEntry } from "../scripts/har-security.mjs";
@@ -34,6 +36,7 @@ type HarFixtures = {
   testId: string;
   harFilePath: string;
   skipAfterBackendFailure: void;
+  markTestStart: void;
 };
 
 const getHarMode = (): HarMode => {
@@ -83,6 +86,16 @@ const readHarGz = (gzPath: string): Har => {
 const REPLAY_LIVE_API_PATHS =
   /\/api\/(signin|signup|refresh-token|sign-in-with-idp|logout|reset-password|change-password)(?:\/|$|\?)/i;
 
+// Dev access tokens last 15 minutes and refresh tokens are single-use, so a deployment test outside
+// replay signs in for its own session instead of sharing the one user-setup saved. The new cookies
+// replace the saved ones; `url` derives their domain, path and Secure flag from the portal's URL.
+// A sign-in that fails all its attempts skips the test as a backend failure.
+const signInContext = (context: BrowserContext, url: string) =>
+  skipOnBackendError(base, async () => {
+    const cookies = await new UserAPIClient().userLogin(process.env.USER_EMAIL ?? "", process.env.USER_PASSWORD ?? "");
+    await context.addCookies(cookies.map((cookie) => ({ ...cookie, url })));
+  });
+
 export const test = base.extend<HarFixtures>({
   harMode: async ({}, use) => {
     await use(getHarMode());
@@ -103,13 +116,25 @@ export const test = base.extend<HarFixtures>({
   // Serial suites skip only the test that hit a backend failure; skip the rest of the spec too
   skipAfterBackendFailure: [
     async ({}, use, testInfo) => {
-      testInfo.skip(hasBackendFailure(testInfo.file), "Skipping: an earlier test in this spec hit a backend failure");
+      testInfo.skip(
+        hasBackendFailure(testInfo.file),
+        "Skipping: [backend] an earlier test in this spec hit a backend failure"
+      );
       await use();
     },
     { auto: true },
   ],
 
-  context: async ({ browser, harMode, viewport, storageState }, use, testInfo) => {
+  // Lets a long poll stop in time to report a backend failure before the test times out (InstancesPage.waitForStatus)
+  markTestStart: [
+    async ({}, use, testInfo) => {
+      markTestStart(testInfo);
+      await use();
+    },
+    { auto: true },
+  ],
+
+  context: async ({ browser, harMode, viewport, storageState, baseURL }, use, testInfo) => {
     // Preserve project-level context options (storageState, viewport, device settings)
     const baseContextOptions: Record<string, unknown> = {};
     if (viewport !== undefined) baseContextOptions.viewport = viewport;
@@ -123,9 +148,11 @@ export const test = base.extend<HarFixtures>({
       testInfo.project.name === "mocked-tests" ||
       path.basename(testInfo.file) === "signin.spec.ts";
     const effectiveHarMode = isAlwaysLive ? "off" : harMode;
+    const needsOwnSession = !isReplayMode() && testInfo.project.name === "deployment-tests";
 
     if (effectiveHarMode === "off") {
       const context = await browser.newContext(baseContextOptions);
+      if (needsOwnSession) await signInContext(context, baseURL ?? "");
       await use(context);
       await context.close();
       return;
@@ -155,6 +182,7 @@ export const test = base.extend<HarFixtures>({
           });
 
         try {
+          if (needsOwnSession) await signInContext(context, baseURL ?? "");
           await use(context);
 
           for (const page of context.pages()) {

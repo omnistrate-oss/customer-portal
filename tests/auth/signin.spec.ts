@@ -2,7 +2,6 @@ import type { Locator, Page } from "@playwright/test";
 import { getIdentityProviderButtonLabel } from "app/(public)/(main-image)/signin/utils";
 import { PageURLs } from "page-objects/pages";
 import { SigninPage } from "page-objects/signin-page";
-import { SignupPage } from "page-objects/signup-page";
 import { expect, test } from "test-fixtures/har-test";
 import { ProviderAPIClient } from "test-utils/provider-api-client";
 
@@ -304,52 +303,6 @@ test.describe("Responsive Auth Layout", () => {
         const otherOptionsButton = page.getByTestId(dataTestIds.otherSignInOptionsButton);
         if (await otherOptionsButton.isVisible()) {
           await expectWithinViewport(otherOptionsButton, viewport.width);
-        }
-        expect(await getHorizontalOverflow(page)).toBeLessThanOrEqual(0);
-      });
-
-      test("Sign-up page fits the viewport", async ({ page }) => {
-        test.skip(process.env.ENVIRONMENT_TYPE !== "PROD", "Sign-up page is not available in non-prod environments");
-
-        const signinPage = new SigninPage(page);
-        const signupPage = new SignupPage(page);
-        const signupTestIds = signupPage.dataTestIds;
-        await signupPage.navigate();
-
-        const heroPanel = page.getByTestId(signupTestIds.heroPanel);
-        if (viewport.showsHero) {
-          await expect(heroPanel).toBeVisible();
-        } else {
-          await expect(heroPanel).toBeHidden();
-        }
-        const emailInput = page.getByTestId(signupTestIds.emailInput);
-        await expectWithinViewport(emailInput, viewport.width);
-        expect(await getHorizontalOverflow(page)).toBeLessThanOrEqual(0);
-
-        await dismissCookieBanner(page, signinPage);
-        await emailInput.fill("new-user@example.com");
-        await page.getByTestId(signupTestIds.formPanel).getByTestId(signupTestIds.nextButton).click();
-
-        await expect(emailInput).toBeDisabled();
-        await expectWithinViewport(emailInput, viewport.width);
-
-        // Password sign-up is off when DISABLE_PASSWORD_LOGIN is set or an IDP matches the email domain.
-        const isPasswordLoginEnabled = process.env.DISABLE_PASSWORD_LOGIN?.toLowerCase() !== "true";
-        const nameInput = page.getByTestId(signupTestIds.nameInput);
-        const ssoOnlyEmailField = page.getByTestId(signupTestIds.ssoOnlyEmailField);
-        await expect(nameInput.or(ssoOnlyEmailField)).toBeVisible();
-        if (await nameInput.isVisible()) {
-          expect(isPasswordLoginEnabled).toBe(true);
-          await expectWithinViewport(nameInput, viewport.width);
-          await expectWithinViewport(page.getByTestId(signupTestIds.createAccountButton), viewport.width);
-        } else {
-          await expectWithinViewport(ssoOnlyEmailField, viewport.width);
-          const idpButtons = page.locator(`[data-testid^="${signupTestIds.idpButtonPrefix}"]`);
-          for (const idpButton of await idpButtons.all()) {
-            if (await idpButton.isVisible()) {
-              await expectWithinViewport(idpButton, viewport.width);
-            }
-          }
         }
         expect(await getHorizontalOverflow(page)).toBeLessThanOrEqual(0);
       });

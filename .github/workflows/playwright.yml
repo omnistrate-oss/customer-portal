@@ -90,7 +90,6 @@ jobs:
           AWS_ACCOUNT_ID: ${{ secrets.AWS_ACCOUNT_ID }}
           GCP_PROJECT_ID: ${{ secrets.GCP_PROJECT_ID }}
           GCP_PROJECT_NUMBER: ${{ secrets.GCP_PROJECT_NUMBER }}
-          BYOA_AWS_ACCOUNT_ID: ${{ secrets.BYOA_AWS_ACCOUNT_ID }}
           NEXT_PUBLIC_BACKEND_BASE_DOMAIN: "https://api.omnistrate.dev"
           ENVIRONMENT_TYPE: DEV
           PROVIDER_EMAIL: ${{ secrets.PROVIDER_EMAIL }}
