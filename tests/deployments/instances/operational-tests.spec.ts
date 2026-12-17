@@ -2,8 +2,7 @@ import { randomBytes } from "crypto";
 import { InstancesPage } from "page-objects/instances-page";
 import { ApiFixture } from "test-fixtures/api-fixture";
 import { test } from "test-fixtures/har-test";
-import { BackendError, BackendSetupGuard, skipOnBackendError } from "test-utils/backend-error";
-import { GlobalStateManager } from "test-utils/global-state-manager";
+import { BackendSetupGuard, skipOnBackendError } from "test-utils/backend-error";
 import { registerSoftFailureRecorder } from "test-utils/soft-failure-tracker";
 
 registerSoftFailureRecorder();
@@ -24,23 +23,21 @@ test.describe("Instances Page - Operational Tests", () => {
   test.beforeEach(async ({ page }) => {
     test.skip(guard.setupFailed, `Skipping: ${guard.failureMessage}`);
     instancesPage = new InstancesPage(page);
-    await instancesPage.navigate();
+    await skipOnBackendError(test, () => instancesPage.navigate());
 
     if (!instance) {
       try {
         instance = await instanceFixture.getOrCreate("postgres-instance", async () => {
           const apiClient = instancesPage.apiClient;
-          const serviceOfferings = GlobalStateManager.getServiceOfferings();
-          const serviceOffering = serviceOfferings.find((offering) =>
+          const serviceOffering = (await apiClient.listServiceOffering()).find((offering) =>
             offering.serviceName.startsWith("SaaSBuilder Postgres DT - ")
           );
           if (!serviceOffering) {
             throw new Error("Service Offering not found");
           }
 
-          // The subscription list captured during user-setup predates the subscribe that the
-          // UI specs perform, so it never contains the freshly created service. Resolve it live
-          // and subscribe if it's still missing — an empty subscriptionId makes create return 428.
+          // Resolve the subscription live and subscribe if it's missing: an empty subscriptionId
+          // makes create return 428.
           const subscriptions = await apiClient.listSubscriptions();
           const subscriptionId =
             subscriptions.find(
@@ -81,10 +78,9 @@ test.describe("Instances Page - Operational Tests", () => {
 
         console.log("Instance created:", instance?.id);
       } catch (e) {
-        guard.handleError(
-          e instanceof BackendError ? e : new BackendError(e instanceof Error ? e.message : String(e)),
-          "beforeEach"
-        );
+        // Only BackendErrors (429s, 5xx, the offerings list's "service not found") skip; anything else fails.
+        guard.handleError(e, "beforeEach");
+        test.skip(true, `Skipping: ${guard.failureMessage}`);
       }
     }
   });
@@ -130,9 +126,9 @@ test.describe("Instances Page - Operational Tests", () => {
     await page.getByTestId("username-input").fill("new_username");
 
     await page.waitForTimeout(5000);
-    await page.getByTestId("submit-button").click();
 
     await skipOnBackendError(test, async () => {
+      await instancesPage.submitModifyForm(instance.id!);
       await instancesPage.waitForStatus(instance.id!, "Deploying", logPrefix);
     });
   });

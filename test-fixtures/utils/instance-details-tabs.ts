@@ -2,7 +2,6 @@ import { expect } from "@playwright/test";
 import _ from "lodash";
 import { InstanceDetailsPage } from "page-objects/instance-details-page";
 import { ApiFixture } from "test-fixtures/api-fixture";
-import { GlobalStateManager } from "test-utils/global-state-manager";
 import { UserAPIClient } from "test-utils/user-api-client";
 
 import { getEventTypeStylesAndLabel } from "src/constants/statusChipStyles/eventType";
@@ -27,18 +26,13 @@ export const TestInstanceOverview = async (instanceDetailsPage: InstanceDetailsP
   const instanceOverview = page.getByTestId(dataTestIds.resourceInstanceOverview);
 
   // Expect Instance Region and Status to be Visible
+  expect(instance.region, "region in the instance describe response").toBeTruthy();
   await expect(instanceOverview.getByText(instance.region || "")).toBeVisible();
   await expect(instanceOverview.getByText(_.capitalize(instance.status))).toBeVisible();
 
-  // Prefer the live subscriptions cached in GlobalStateManager (user-setup populates
-  // them). Otherwise fall through to the fixture — record mode does the real call and
-  // caches it, replay mode reads the cached response without touching the backend.
-  const cachedSubscription = GlobalStateManager.getSubscriptions().find((s) => s.id === instance.subscriptionId);
-  const subscription =
-    cachedSubscription ??
-    (await subscriptionFixture.getOrCreate(instance.subscriptionId || "unknown", () =>
-      apiClient.describeSubscription(instance.subscriptionId)
-    ));
+  const subscription = await subscriptionFixture.getOrCreate(instance.subscriptionId || "unknown", () =>
+    apiClient.describeSubscription(instance.subscriptionId)
+  );
 
   // Expect Service Name, Product Tier, and Subscription Owner to be Visible
   await expect(instanceOverview.getByText(subscription.serviceName)).toBeVisible();

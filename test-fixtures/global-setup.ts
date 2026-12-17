@@ -66,11 +66,6 @@ async function globalSetup() {
       "SaaSBuilder Postgres DT Service + Provider Hosted",
       yamlTemplates.postgresProviderHostedDT
     ),
-    apiClient.createServiceFromComposeSpec(
-      `SaaSBuilder Postgres DT BYOA - ${date}`,
-      "SaaSBuilder Postgres DT Service + BYOA Hosted",
-      yamlTemplates.postgresBYOADT
-    ),
     apiClient.createServiceFromServicePlanSpec(
       `SaaSBuilder Redis Helm - ${date}`,
       "SaaSBuilder Redis Helm Service + Provider Hosted",
@@ -89,8 +84,6 @@ async function globalSetup() {
       const state = GlobalStateManager.loadState();
       return {
         date: state.date,
-        serviceOfferings: state.serviceOfferings,
-        subscriptions: state.subscriptions,
       };
     });
     console.log("Global state saved to fixture (record mode)");

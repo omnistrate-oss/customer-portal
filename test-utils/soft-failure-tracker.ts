@@ -55,7 +55,8 @@ const recordSoftFailure = (entry: SoftFailureEntry) => {
     timestamp: new Date().toISOString(),
   });
 
-  const tmpPath = REPORT_PATH + ".tmp";
+  // One temp file per worker, so two workers recording at once don't rename each other's half-written file
+  const tmpPath = `${REPORT_PATH}.${process.pid}.tmp`;
   fs.writeFileSync(tmpPath, JSON.stringify(failures, null, 2));
   fs.renameSync(tmpPath, REPORT_PATH);
 };

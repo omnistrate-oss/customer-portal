@@ -1,9 +1,6 @@
 import fs from "fs";
 import path from "path";
 
-import { ServiceOffering } from "src/types/serviceOffering";
-import { Subscription } from "src/types/subscription";
-
 export type GlobalState = {
   // Provider Data
   providerToken: string;
@@ -11,16 +8,12 @@ export type GlobalState = {
 
   // User Data
   userToken: string;
-  serviceOfferings: ServiceOffering[];
-  subscriptions: Subscription[];
 };
 
 const initialState: GlobalState = {
   providerToken: "",
   date: "",
   userToken: "",
-  serviceOfferings: [],
-  subscriptions: [],
 };
 
 const stateFilePath = path.join(process.cwd(), "test-results", "global-state.json");
@@ -34,7 +27,10 @@ export class GlobalStateManager {
       fs.mkdirSync(dir, { recursive: true });
     }
 
-    fs.writeFileSync(stateFilePath, JSON.stringify(state, null, 2));
+    // Workers sign in concurrently; renaming a finished file means no reader sees a partial one
+    const tmpPath = `${stateFilePath}.${process.pid}.tmp`;
+    fs.writeFileSync(tmpPath, JSON.stringify(state, null, 2));
+    fs.renameSync(tmpPath, stateFilePath);
   }
 
   // Load State from File
@@ -65,15 +61,5 @@ export class GlobalStateManager {
   static getDate() {
     const state = this.loadState();
     return state.date;
-  }
-
-  static getServiceOfferings() {
-    const state = this.loadState();
-    return state.serviceOfferings;
-  }
-
-  static getSubscriptions() {
-    const state = this.loadState();
-    return state.subscriptions;
   }
 }

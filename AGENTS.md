@@ -4,7 +4,7 @@ Rules for everyone changing this repository, people and coding agents alike. Thi
 
 The portal is white-label and self-hostable. SaaS providers deploy it, often from a fork, for their own customers, so everything an end customer sees carries the provider's brand.
 
-**Stack:** Next.js 16 App Router for the UI plus `pages/api` routes as the backend-for-frontend, React 19, MUI 5, TypeScript (`strictNullChecks`), TanStack Query 5 through `openapi-react-query`, Formik + Yup, Tailwind CSS in a few components, Playwright with HAR record/replay, Yarn 4. Install with `YARN_ENABLE_SCRIPTS=false yarn install` (see `README.md`). There is no unit-test runner.
+**Stack:** Next.js 16 App Router for the UI plus `pages/api` routes as the backend-for-frontend, React 19, MUI 5, TypeScript (`strictNullChecks`), TanStack Query 5 through `openapi-react-query`, Formik + Yup, Tailwind CSS in a few components, Playwright with HAR record/replay, Yarn 4. Install with `YARN_ENABLE_SCRIPTS=false yarn install` (see `README.md`). Playwright is the main test tool; `scripts/` also holds small `node --test` suites, for the scripts, the test fixtures and a few portal helpers and API routes, which PR CI runs.
 
 ## Non-negotiables
 

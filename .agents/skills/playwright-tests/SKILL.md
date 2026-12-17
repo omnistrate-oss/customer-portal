@@ -1,11 +1,11 @@
 ---
 name: playwright-tests
-description: Use when writing, running, recording or reviewing customer portal tests — Playwright specs under tests/, page objects in page-objects/, fixtures in test-fixtures/ and test-utils/, the HAR record/replay fixture (test-fixtures/har-test), ApiFixture, yarn record, yarn test:record and yarn test:replay, the tests/fixtures/hars submodule pointer, Playwright projects and discovery, test IDs, waits, backend soft failures, and CI test failures. There is no unit-test runner in this repo; Playwright is the only test tool.
+description: Use when writing, running, recording or reviewing customer portal tests — Playwright specs under tests/, page objects in page-objects/, fixtures in test-fixtures/ and test-utils/, the HAR record/replay fixture (test-fixtures/har-test), ApiFixture, yarn record, yarn test:record and yarn test:replay, the tests/fixtures/hars submodule pointer, Playwright projects and discovery, test IDs, waits, backend soft failures, and CI test failures. Playwright is the main test tool; scripts/ also has small node --test suites.
 ---
 
 # Playwright tests
 
-Playwright 1.60 is the only test tool. There is no Jest or Vitest and no unit-test script; cover behavior with Playwright specs and keep logic you want to test in small functions that a spec exercises through the UI. The long-form guide is `tests/GUIDE.md`.
+Playwright 1.60 is the main test tool. There is no Jest or Vitest; `scripts/` holds small `node --test` suites, for the scripts, the test fixtures and a few portal helpers and API routes, which PR CI runs. Cover UI behavior with Playwright specs and keep logic you want to test in small functions that a spec exercises through the UI. The long-form guide is `tests/GUIDE.md`.
 
 ## 1. Commands
 
@@ -19,7 +19,7 @@ Playwright 1.60 is the only test tool. There is no Jest or Vitest and no unit-te
 | `yarn playwright show-report`                    | Opens the last HTML report                                                                                                                                                                                     |
 | `yarn check:playwright-discovery`                | Fails when a spec is not run by any project in `playwright.config.ts`                                                                                                                                          |
 
-Local runs read `.env.local`: `PROVIDER_EMAIL`, `PROVIDER_PASSWORD`, `USER_EMAIL`, `USER_PASSWORD`, `YOUR_SAAS_DOMAIN_URL`, `NEXT_PUBLIC_BACKEND_BASE_DOMAIN`, `ENVIRONMENT_TYPE`, `MAIL_USER_EMAIL`, `MAIL_USER_PASSWORD`, and `BYOA_AWS_ACCOUNT_ID` for the BYOA spec. Install the browser once with `yarn playwright install --with-deps chromium`.
+Local runs read `.env.local`: `PROVIDER_EMAIL`, `PROVIDER_PASSWORD`, `USER_EMAIL`, `USER_PASSWORD`, `YOUR_SAAS_DOMAIN_URL`, `NEXT_PUBLIC_BACKEND_BASE_DOMAIN`, `ENVIRONMENT_TYPE`, `MAIL_USER_EMAIL` and `MAIL_USER_PASSWORD`. Install the browser once with `yarn playwright install --with-deps chromium`.
 
 ## 2. Where specs live and how they run
 
@@ -27,7 +27,7 @@ Local runs read `.env.local`: `PROVIDER_EMAIL`, `PROVIDER_PASSWORD`, `USER_EMAIL
 | ------------------ | -------------------------- | -------------------------------------------------------------------------- |
 | `auth-tests`       | `tests/auth/`              | Signed out                                                                 |
 | `user-setup`       | `tests/user-setup.spec.ts` | Signs in through the UI and saves the session to playwright/auth/user.json |
-| `deployment-tests` | `tests/deployments/`       | Uses that session (`storageState`) and depends on `user-setup`             |
+| `deployment-tests` | `tests/deployments/`       | Needs `user-setup`; replay uses its session, live runs sign in per test    |
 
 - A spec anywhere else runs in no project, and `yarn check:playwright-discovery` fails. Put signed-in specs under `tests/deployments/<area>/` unless you have a reason for a new project.
 - A new top-level folder needs a project in `playwright.config.ts` (with `storageState` and `dependencies: ["user-setup"]` when signed in) and an entry in `MODULE_TO_PROJECT` in `scripts/record-hars.ts`, or `yarn record -m <folder>` looks for a project with the folder's name.
@@ -52,7 +52,7 @@ Never import `test` or `expect` from `@playwright/test` in a spec `[no-playwrigh
 Details that matter when a test fails:
 
 - Recording skips the auth routes (`/api/signin`, `/api/refresh-token`, `/api/logout` and friends), strips `Authorization`, `Cookie` and `Set-Cookie` headers, and redacts JSON request fields whose names look like a password, secret, token, API key, access key, private key or credential. Skipped tests save no HAR.
-- Replay matches on method plus path and query string, ignoring host and port. Entries are served once each in recorded order; after that, the last response for the same request repeats, which covers polling.
+- Replay matches on method plus path and query string, ignoring host and port, and serves each entry once: an unused entry whose sanitized JSON body also matches first, else the first unused one in recorded order. After that, the last response for the same request repeats, which covers polling.
 - A request with no matching entry is aborted and logs `[HAR REPLAY] No matching HAR entry found`. The test then fails on whatever waited for that response. Re-record rather than weakening the assertion.
 - A test with no HAR file is **skipped, not failed**. There is no separate strict-replay switch in this repo, so check the report for unexpected skips after adding or renaming tests.
 - The file name comes from the spec file name and the full title path. Renaming a spec, a `describe` or a test orphans its HAR; re-record after renaming.
@@ -70,6 +70,8 @@ test.afterAll(async () => {
 ```
 
 `isReplayMode` and `isRecordMode` come from `test-utils/har-mode.ts` (also re-exported by `test-fixtures/api-fixture.ts`).
+
+`UserAPIClient` and `ProviderAPIClient` send their requests with Node's `fetch` through `test-utils/api-request.ts`. Don't send a token through Playwright's request context (`request.newContext` or the `request` fixture): Playwright records its calls in the HTML report, which CI uploads as a public artifact.
 
 ## 5. Recording and the HAR submodule
 
@@ -118,7 +120,7 @@ test.describe("Customer Networks", () => {
 - Select by test ID first (`page.getByTestId`), then by role and accessible name. Avoid CSS classes such as `.MuiPopover-paper` and text that the provider can rebrand.
 - Test IDs are kebab-case `data-testid` values (`dataTestId` in a `FormConfiguration`). When the app and a page object share them, put them in `src/constants/testIds/<page>.ts` and import that in both places; app code cannot import from `page-objects/`.
 - Cover the negative path too: validation errors, disabled actions and their tooltip reason, empty states.
-- Skip tests that cannot apply to the environment with a reason, as the reset-password spec does: `test.skip(process.env.ENVIRONMENT_TYPE !== "PROD", "...")`.
+- Skip tests that cannot apply to the environment with a reason: `test.skip(process.env.ENVIRONMENT_TYPE !== "PROD", "...")`.
 
 ## 7. Waiting
 
@@ -136,7 +138,7 @@ const [response] = await Promise.all([
 
 ## 8. Backend flakiness: skip, don't fail
 
-Instance lifecycle tests depend on real infrastructure. Page objects throw `BackendError` when an instance ends in `Failed` or times out.
+Instance lifecycle tests depend on real infrastructure. Page objects throw `BackendError` when an instance ends in `Failed` or a status poll times out (outside replay, a poll also stops a minute before the test's own timeout, to fit the test's time budget), and `InstancesPage.navigate` throws it outside replay when the page never loads, at least one offerings-list response other than a 401 (an expired session the app refreshes and retries) arrived and every such response failed with HTTP 429, a 5xx or a 400 "service not found", so instance specs call `navigate()` through `skipOnBackendError`.
 
 - Call `registerSoftFailureRecorder()` from `test-utils/soft-failure-tracker.ts` at the top of the spec module.
 - Wrap backend-dependent setup with a `BackendSetupGuard` from `test-utils/backend-error.ts`: call `guard.handleError(error)` in the hook's catch block and `test.skip(guard.setupFailed, ...)` in `beforeEach`.
@@ -154,7 +156,7 @@ Reference: `tests/deployments/instances/operational-tests.spec.ts`.
 | record | 12 min       | 2 in CI, 1 locally | 2                  |
 | off    | 12 min       | 2 in CI, 1 locally | 1 in CI, 2 locally |
 
-Actions time out after 30 s. Traces are kept on the first retry. Long lifecycle suites raise their own limit, for example `tests/deployments/instances/helm-instance.spec.ts` sets 20 minutes.
+Actions time out after 30 s. Traces are kept on the first retry. In record mode the `deployment-tests` project allows 16 minutes, enough for the sign-in, the instances page's 3-minute load and a 10-minute status poll. A poll that would outlast the test stops a minute before its timeout, so a slow test that polls twice ends in a `[backend]` skip rather than a test timeout. Long lifecycle suites raise their own limit, for example `tests/deployments/instances/helm-instance.spec.ts` sets 20 minutes.
 
 ## 10. CI
 
@@ -167,3 +169,4 @@ Actions time out after 30 s. Traces are kept on the first retry. Long lifecycle 
 - [ ] Page object and shared test IDs added; selectors use test IDs or roles.
 - [ ] No `waitForTimeout`, no `.only`, no swallowed assertion errors.
 - [ ] HARs recorded with `yarn record`, `tests/fixtures/hars` pointer bumped in the same PR, and `yarn test:replay` passes with no unexpected skips.
+- [ ] Spec listed in `RECORDING_OWNERS` (`test-fixtures/har-recording-state.ts`), or a `[backend]` skip in it stops the recorder committing any HAR.

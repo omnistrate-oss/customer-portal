@@ -1,8 +1,11 @@
 import { InstancesPage } from "page-objects/instances-page";
 import { readRecordedServiceOffering } from "test-fixtures/har-replay";
-import { expect, test } from "test-fixtures/har-test";
+import { test } from "test-fixtures/har-test";
 import { skipOnBackendError } from "test-utils/backend-error";
 import { GlobalStateManager } from "test-utils/global-state-manager";
+import { registerSoftFailureRecorder } from "test-utils/soft-failure-tracker";
+
+registerSoftFailureRecorder();
 
 const logPrefix = "Instances -> Helm Instance Tests ->";
 test.describe.configure({ mode: "serial", timeout: 20 * 60 * 1000 });
@@ -12,7 +15,7 @@ test.describe("Instances Page - Helm Instance Tests", () => {
 
   test.beforeEach(async ({ page }) => {
     instancesPage = new InstancesPage(page);
-    await instancesPage.navigate();
+    await skipOnBackendError(test, () => instancesPage.navigate());
     await page.waitForLoadState("networkidle");
   });
 
@@ -45,11 +48,9 @@ test.describe("Instances Page - Helm Instance Tests", () => {
 
     await page.getByTestId("private-radio").click();
     await page.getByLabel("Password Generator").click();
-    await page.getByTestId(dataTestIds.submitButton).click();
-
-    const instanceIdInput = page.getByTestId(dataTestIds.instanceId).locator("input");
-    await expect(instanceIdInput).not.toHaveValue("", { timeout: 30000 });
-    instanceId = await instanceIdInput.inputValue();
+    await skipOnBackendError(test, async () => {
+      instanceId = await instancesPage.submitCreateForm();
+    });
     console.log(logPrefix, "Instance ID:", instanceId);
 
     await page.getByTestId(dataTestIds.closeInstructionsButton).click();

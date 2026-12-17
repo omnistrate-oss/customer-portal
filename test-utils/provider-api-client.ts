@@ -1,5 +1,3 @@
-import { request } from "@playwright/test";
-
 import { getEnvironmentType } from "src/server/utils/getEnvironmentType";
 import { getSaaSDomainURL } from "src/server/utils/getSaaSDomainURL";
 import { IdentityProvider } from "src/types/identityProvider";
@@ -8,15 +6,17 @@ import { Service } from "src/types/service";
 
 import { sanitizeDiagnostic } from "../scripts/har-security.mjs";
 
+import { apiContext } from "./api-request";
 import { GlobalStateManager } from "./global-state-manager";
 import { retryOnRateLimit } from "./retry-on-rate-limit";
+import { sanitizeThrownErrors } from "./sanitize-thrown-errors";
 
 export class ProviderAPIClient {
   baseURL = `${process.env.NEXT_PUBLIC_BACKEND_BASE_DOMAIN}`;
   apiVersion = "2022-09-01-00";
 
   async providerLogin(email: string, password: string) {
-    const context = await request.newContext({ baseURL: this.baseURL, timeout: 60000 });
+    const context = apiContext({ baseURL: this.baseURL, timeout: 60000 });
     const response = await context.post(`/${this.apiVersion}/signin`, {
       data: { email, password },
     });
@@ -45,9 +45,9 @@ export class ProviderAPIClient {
       throw new Error("Provider token not found");
     }
 
-    return request.newContext({
+    return apiContext({
       baseURL: this.baseURL,
-      extraHTTPHeaders: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+      headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
       timeout: 60000,
     });
   }
@@ -201,3 +201,5 @@ export class ProviderAPIClient {
     }
   }
 }
+
+sanitizeThrownErrors(ProviderAPIClient);
