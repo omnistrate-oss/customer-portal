@@ -47,11 +47,12 @@ FROM base AS runner
 ARG APP_VERSION="dev"
 ENV APP_VERSION=$APP_VERSION
 
-# Default console layout of the image. The master image leaves it empty, which
-# keeps the default portal layout. The Nebius console image is built with
-# --build-arg PORTAL_CONSOLE_LAYOUT_DEFAULT=nebius. The value is read at request
-# time, so a container can still override it with PORTAL_CONSOLE_LAYOUT.
-ARG PORTAL_CONSOLE_LAYOUT_DEFAULT=""
+# Default console layout of the image. On the nmc2-console-layout branch it is
+# nmc2, which selects the console shell with the NMC² brand. The master image
+# builds with an empty value, which keeps the default portal layout. The value is
+# read at request time, so a container can still override it with
+# PORTAL_CONSOLE_LAYOUT, for example PORTAL_CONSOLE_LAYOUT=default.
+ARG PORTAL_CONSOLE_LAYOUT_DEFAULT="nmc2"
 ENV PORTAL_CONSOLE_LAYOUT=$PORTAL_CONSOLE_LAYOUT_DEFAULT
 
 # Upgrade the Alpine packages to take OS security fixes newer than the pinned

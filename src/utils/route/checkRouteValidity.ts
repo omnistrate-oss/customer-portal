@@ -4,7 +4,7 @@ import { PAGE_TITLE_MAP } from "src/constants/pageTitleMap";
 const DYNAMIC_ROUTE_PATTERNS = [
   // Instance details routes
   "/instances/[serviceId]/[servicePlanId]/[resourceId]/[instanceId]/[subscriptionId]",
-  // Console layout routes (PORTAL_CONSOLE_LAYOUT=nebius)
+  // Console layout routes (PORTAL_CONSOLE_LAYOUT=nmc2)
   "/console/[region]",
   "/console/[region]/[service]",
   "/console/[region]/[service]/create",

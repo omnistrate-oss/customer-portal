@@ -1,5 +1,5 @@
 import GlobalDataProvider from "src/providers/GlobalDataProvider";
-import { getConsoleLayout } from "src/server/utils/getConsoleLayout";
+import { isConsoleLayout } from "src/server/utils/getConsoleLayout";
 
 import Footer from "./components/Layout/Footer";
 import Navbar from "./components/Layout/Navbar";
@@ -8,7 +8,7 @@ import PaymentConfigWarningBanner from "./components/PaymentConfigWarningBanner/
 import ConsoleShell from "./console/components/shell/ConsoleShell";
 
 const DashboardLayout = ({ children }) => {
-  if (getConsoleLayout() === "nebius") {
+  if (isConsoleLayout()) {
     return (
       <GlobalDataProvider>
         <ConsoleShell>{children}</ConsoleShell>

@@ -2,7 +2,7 @@ import { alpha } from "@mui/material/styles";
 
 import { consoleColors } from "src/themeConfig";
 
-const LAYOUT = 'html[data-console-layout="nebius"]';
+const LAYOUT = 'html[data-console-layout="console"]';
 const DARK = 'html[data-console-theme="dark"]';
 
 /** Phones: below the theme's tablet breakpoint of 600 px. */

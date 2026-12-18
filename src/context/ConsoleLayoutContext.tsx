@@ -5,7 +5,7 @@ import { createContext, useContext } from "react";
 export type ConsoleThemePreference = "light" | "dark" | "system";
 
 export type ConsoleLayoutContextValue = {
-  /** True when the page renders inside the console shell (PORTAL_CONSOLE_LAYOUT=nebius) */
+  /** True when the page renders inside the console shell (PORTAL_CONSOLE_LAYOUT=nmc2) */
   enabled: boolean;
   themePreference: ConsoleThemePreference;
   resolvedTheme: "light" | "dark";

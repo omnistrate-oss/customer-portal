@@ -5,7 +5,7 @@ import { isAllowedRoute, normalizeEndpoint } from "src/server/utils/allowedRoute
 import { getAuthToken } from "src/server/utils/authCookie";
 import { httpRequestMethods } from "src/server/utils/constants/httpsRequestMethods";
 import { errorSummary } from "src/server/utils/errorSummary";
-import { getConsoleLayout } from "src/server/utils/getConsoleLayout";
+import { isConsoleLayout } from "src/server/utils/getConsoleLayout";
 import { isInstanceEndpoint, sanitizeInstancePayload } from "src/server/utils/sanitizeInstanceResponse";
 import { isSnapshotEndpoint, sanitizeSnapshotPayload } from "src/server/utils/sanitizeSnapshotResponse";
 import { checkIsNonProtectedEndpoint } from "src/utils/authUtils";
@@ -197,7 +197,7 @@ export default async function handleAction(nextRequest, nextResponse) {
                 : isInstanceEndpoint(normalizedEndpoint)
                   ? sanitizeInstancePayload(responseData, {
                       // The console layout's Monitoring tab never needs the Grafana login
-                      stripMetricsCredentials: getConsoleLayout() === "nebius",
+                      stripMetricsCredentials: isConsoleLayout(),
                     })
                   : responseData
             );

@@ -55,7 +55,7 @@ export const themeConfig = {
   },
 };
 
-// Tokens for the console layout that PORTAL_CONSOLE_LAYOUT=nebius enables.
+// Tokens for the console layout that PORTAL_CONSOLE_LAYOUT=nmc2 enables.
 export const consoleColors = {
   sidebarBg: "var(--console-sidebar-bg)",
   sidebarItemHover: "var(--console-sidebar-item-hover)",

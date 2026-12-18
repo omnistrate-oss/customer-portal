@@ -80,7 +80,7 @@ const ConsoleThemeProvider = ({ children }: { children: ReactNode }) => {
   // Dialogs and menus render in portals outside the shell, so the theme attributes go on <html>.
   useEffect(() => {
     const root = document.documentElement;
-    root.setAttribute("data-console-layout", "nebius");
+    root.setAttribute("data-console-layout", "console");
     root.setAttribute("data-console-theme", resolvedTheme);
     return () => {
       root.removeAttribute("data-console-layout");
