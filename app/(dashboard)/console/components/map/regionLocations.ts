@@ -1,47 +1,34 @@
 /**
- * Where each Nebius region sits on the world map.
- *
- * The Nebius region list (docs.nebius.com/overview/regions) names a city for us-central1
- * (Kansas City, Missouri), us-north1 (Woodbury, Minnesota) and eu-south1 (Madrid), and only a
- * country for the others. For those, the map uses the site of Nebius's published data center
- * in that country: Mäntsälä in Finland and Keflavík in Iceland, where Nebius has one site each.
- * France and the United Kingdom each have two regions and Israel has no published site, so
- * those markers sit at Nebius's published Paris (Equinix PA10, Saint-Denis) and London area
- * (Longcross Park) sites, or at central Israel, and are flagged as approximate.
+ * Where each AWS region sits on the world map. The markers sit in the metropolitan area that
+ * AWS names for each region, for example Ashburn in Northern Virginia for us-east-1. The label
+ * is the area as AWS names it, so no marker is flagged as approximate.
  */
 export type RegionLocation = {
   /** Latitude and longitude in degrees */
   lat: number;
   lon: number;
-  /** The location as Nebius documents it */
+  /** The location as AWS names it */
   label: string;
-  /** True when Nebius documents only the country and the marker shows an approximate site */
+  /** True when the marker shows an approximate site; the footnote on the map explains it */
   approximate: boolean;
 };
 
 export const REGION_LOCATIONS: Record<string, RegionLocation> = {
-  "us-north1": { lat: 44.9239, lon: -92.9594, label: "Woodbury, Minnesota, US", approximate: false },
-  "us-central1": { lat: 39.0997, lon: -94.5786, label: "Kansas City, Missouri, US", approximate: false },
-  "eu-south1": { lat: 40.4168, lon: -3.7038, label: "Madrid, Spain", approximate: false },
-  "eu-north1": { lat: 60.6333, lon: 25.3167, label: "Finland", approximate: false },
-  "eu-north2": { lat: 64.0049, lon: -22.5624, label: "Iceland", approximate: false },
-  "eu-west1": { lat: 48.9362, lon: 2.3574, label: "France", approximate: true },
-  "eu-west2": { lat: 48.9362, lon: 2.3574, label: "France", approximate: true },
-  "uk-south1": { lat: 51.387, lon: -0.5946, label: "United Kingdom", approximate: true },
-  "uk-south2": { lat: 51.387, lon: -0.5946, label: "United Kingdom", approximate: true },
-  "me-west1": { lat: 31.95, lon: 34.85, label: "Israel", approximate: true },
+  "us-east-1": { lat: 39.0438, lon: -77.4874, label: "N. Virginia, US", approximate: false },
+  "us-east-2": { lat: 39.9612, lon: -82.9988, label: "Ohio, US", approximate: false },
+  "us-west-1": { lat: 37.3382, lon: -121.8863, label: "N. California, US", approximate: false },
+  "us-west-2": { lat: 45.8399, lon: -119.7006, label: "Oregon, US", approximate: false },
+  "ca-central-1": { lat: 45.5019, lon: -73.5674, label: "Montréal, Canada", approximate: false },
+  "eu-west-1": { lat: 53.3498, lon: -6.2603, label: "Ireland", approximate: false },
+  "eu-west-2": { lat: 51.5072, lon: -0.1276, label: "London, United Kingdom", approximate: false },
+  "eu-central-1": { lat: 50.1109, lon: 8.6821, label: "Frankfurt, Germany", approximate: false },
+  "eu-north-1": { lat: 59.3293, lon: 18.0686, label: "Stockholm, Sweden", approximate: false },
+  "ap-southeast-1": { lat: 1.3521, lon: 103.8198, label: "Singapore", approximate: false },
+  "ap-northeast-1": { lat: 35.6762, lon: 139.6503, label: "Tokyo, Japan", approximate: false },
 };
 
-/** The regions the plans offer, in the order the console lists them */
-export const MAP_REGIONS = [
-  "us-north1",
-  "us-central1",
-  "eu-north1",
-  "eu-north2",
-  "eu-west1",
-  "eu-west2",
-  "eu-south1",
-  "uk-south1",
-  "uk-south2",
-  "me-west1",
-];
+/**
+ * The regions that the map always shows, in the order the console lists them. Other regions
+ * appear when an offering lists them or a cluster runs there.
+ */
+export const MAP_REGIONS = ["us-east-1", "us-east-2", "us-west-2", "eu-west-1"];

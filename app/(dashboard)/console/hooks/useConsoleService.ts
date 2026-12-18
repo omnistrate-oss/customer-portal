@@ -13,6 +13,7 @@ import {
 } from "src/utils/isAllowedByRBAC";
 
 import { getConsoleService } from "../registry/services";
+import { getOfferingRegions } from "../utils";
 
 import { useConsoleServiceOfferings } from "./useConsoleOfferings";
 import useConsoleRegion from "./useConsoleRegion";
@@ -25,7 +26,7 @@ const useConsoleService = (serviceSlug: string) => {
   const { isServiceOfferingsPending, isSubscriptionsPending } = useGlobalData();
 
   const regionOfferings = useMemo(
-    () => offerings.filter((offering) => !!region && offering.nebiusRegions?.includes(region)),
+    () => offerings.filter((offering) => !!region && getOfferingRegions(offering).includes(region)),
     [offerings, region]
   );
 

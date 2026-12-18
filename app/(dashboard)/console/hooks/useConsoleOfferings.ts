@@ -5,7 +5,7 @@ import { ServiceOffering } from "src/types/serviceOffering";
 
 import { CONSOLE_SERVICES } from "../registry/services";
 import { ConsoleServiceDefinition } from "../registry/types";
-import { offeringMatchesService, sortRegions } from "../utils";
+import { getOfferingRegions, offeringMatchesService, sortRegions } from "../utils";
 
 /** Returns the offerings that belong to one console service, for example every PostgreSQL plan. */
 export const useConsoleServiceOfferings = (service?: ConsoleServiceDefinition): ServiceOffering[] => {
@@ -24,7 +24,7 @@ export const useConsoleRegions = (): string[] => {
   return useMemo(() => {
     const regions = serviceOfferings
       .filter((offering) => CONSOLE_SERVICES.some((service) => offeringMatchesService(offering, service)))
-      .flatMap((offering) => offering.nebiusRegions || []);
+      .flatMap(getOfferingRegions);
     return sortRegions(regions);
   }, [serviceOfferings]);
 };

@@ -5,26 +5,28 @@ import { getResultParams as getInstanceResultParams } from "src/utils/instance";
 
 import { ConsoleServiceDefinition } from "./registry/types";
 
-export const CONSOLE_CLOUD_PROVIDER = "nebius";
+/** The cloud provider whose offerings the console lists. The NMC² services run on AWS. */
+export const CONSOLE_CLOUD_PROVIDER = "aws";
 
 /** Local storage key for the last selected region. It holds a region name only. */
 export const CONSOLE_REGION_STORAGE_KEY = "console-selected-region";
 
 type RegionMetadata = { flag: string; location: string };
 
-// Display order and location of the Nebius regions. Regions that an offering lists but
+// Display order and location of the AWS regions. Regions that an offering lists but
 // this map does not know still appear, after the known ones, without a flag.
 export const REGION_METADATA: Record<string, RegionMetadata> = {
-  "eu-north1": { flag: "🇫🇮", location: "Finland" },
-  "eu-north2": { flag: "🇮🇸", location: "Iceland" },
-  "eu-south1": { flag: "🇪🇸", location: "Spain" },
-  "eu-west1": { flag: "🇫🇷", location: "France" },
-  "eu-west2": { flag: "🇫🇷", location: "France" },
-  "me-west1": { flag: "🇮🇱", location: "Israel" },
-  "uk-south1": { flag: "🇬🇧", location: "United Kingdom" },
-  "uk-south2": { flag: "🇬🇧", location: "United Kingdom" },
-  "us-central1": { flag: "🇺🇸", location: "United States" },
-  "us-north1": { flag: "🇺🇸", location: "United States" },
+  "us-east-1": { flag: "🇺🇸", location: "N. Virginia, United States" },
+  "us-east-2": { flag: "🇺🇸", location: "Ohio, United States" },
+  "us-west-1": { flag: "🇺🇸", location: "N. California, United States" },
+  "us-west-2": { flag: "🇺🇸", location: "Oregon, United States" },
+  "ca-central-1": { flag: "🇨🇦", location: "Central, Canada" },
+  "eu-west-1": { flag: "🇮🇪", location: "Ireland" },
+  "eu-west-2": { flag: "🇬🇧", location: "London, United Kingdom" },
+  "eu-central-1": { flag: "🇩🇪", location: "Frankfurt, Germany" },
+  "eu-north-1": { flag: "🇸🇪", location: "Stockholm, Sweden" },
+  "ap-southeast-1": { flag: "🇸🇬", location: "Singapore" },
+  "ap-northeast-1": { flag: "🇯🇵", location: "Tokyo, Japan" },
 };
 
 const KNOWN_REGION_ORDER = Object.keys(REGION_METADATA);
@@ -39,8 +41,11 @@ export const sortRegions = (regions: string[]): string[] =>
     return indexA - indexB;
   });
 
+/** The regions in which an offering runs on the console's cloud provider */
+export const getOfferingRegions = (offering: ServiceOffering): string[] => offering.awsRegions || [];
+
 export const isConsoleOffering = (offering: ServiceOffering): boolean =>
-  Boolean(offering.cloudProviders?.includes(CONSOLE_CLOUD_PROVIDER) || offering.nebiusRegions?.length);
+  Boolean(offering.cloudProviders?.includes(CONSOLE_CLOUD_PROVIDER) || getOfferingRegions(offering).length);
 
 export const offeringMatchesService = (offering: ServiceOffering, service: ConsoleServiceDefinition): boolean => {
   if (!isConsoleOffering(offering)) return false;
@@ -112,7 +117,7 @@ export const STATUS_TONE_COLORS: Record<ConsoleStatusTone, { bg: string; text: s
   info: { bg: consoleColors.infoBg, text: consoleColors.infoText },
 };
 
-/** Renders a date the way the Nebius console does in lists, for example "14 hr. ago". */
+/** Renders a date the way the console does in lists, for example "14 hr. ago". */
 export const formatRelativeTime = (isoDate?: string, now: number = Date.now()): string => {
   if (!isoDate) return "-";
   const time = new Date(isoDate).getTime();

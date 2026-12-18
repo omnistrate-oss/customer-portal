@@ -203,7 +203,7 @@ const RegionTooltip: FC<RegionTooltipProps> = ({ region, loads, x, y, above }) =
 };
 
 /**
- * Global overview: every Nebius region on a world map, with the customer's clusters, their
+ * Global overview: every region on a world map, with the customer's clusters, their
  * status, their recent load from the Monitoring tab's metrics and the recent audit events.
  */
 const ConsoleMapPage = () => {
@@ -272,7 +272,7 @@ const ConsoleMapPage = () => {
         title="Global overview"
         subtitle={
           <Text size="small" weight="regular" color={consoleColors.textSecondary}>
-            Your clusters in every Nebius region and their load. Hover a region for a summary, and select it for its
+            Your clusters in every region and their load. Hover a region for a summary, and select it for its
             clusters, their load and recent activity.
           </Text>
         }
@@ -429,7 +429,7 @@ const ConsoleMapPage = () => {
             </Text>
             {!!hasApproximate && (
               <Text size="xsmall" weight="regular" color={consoleColors.textHint}>
-                Nebius publishes only the country of some regions; their markers show an approximate site.
+                Some markers show an approximate site, because the cloud provider publishes only the country of their region.
               </Text>
             )}
           </Stack>

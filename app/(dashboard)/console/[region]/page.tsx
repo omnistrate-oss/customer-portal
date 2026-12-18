@@ -39,6 +39,7 @@ import {
   CONSOLE_CLOUD_PROVIDER,
   formatRelativeTime,
   getConsoleStatus,
+  getOfferingRegions,
   offeringMatchesService,
   REGION_METADATA,
 } from "../utils";
@@ -97,7 +98,7 @@ const ConsoleRegionHomePage = () => {
         });
         return {
           service,
-          available: offerings.some((offering) => !!region && offering.nebiusRegions?.includes(region)),
+          available: offerings.some((offering) => !!region && getOfferingRegions(offering).includes(region)),
           total: instances.length,
           statusCounts: [...counts.values()],
         };

@@ -14,6 +14,7 @@ import {
   getConsoleStatus,
   getDeploymentMode,
   getInstanceName,
+  getOfferingRegions,
   getResultParams,
   offeringMatchesService,
 } from "../../utils";
@@ -102,7 +103,7 @@ const useMapData = () => {
     const offered = new Set<string>();
     serviceOfferings
       .filter((offering) => CONSOLE_SERVICES.some((service) => offeringMatchesService(offering, service)))
-      .forEach((offering) => offering.nebiusRegions?.forEach((region) => offered.add(region)));
+      .forEach((offering) => getOfferingRegions(offering).forEach((region) => offered.add(region)));
     return offered;
   }, [serviceOfferings]);
 

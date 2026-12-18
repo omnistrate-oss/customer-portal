@@ -87,8 +87,8 @@ type WorldMapProps = {
 };
 
 /**
- * The world map: land from Natural Earth, one marker of the same size per Nebius region. Regions
- * with clusters are filled with the Nebius lime, and their edge shows the highest CPU use of
+ * The world map: land from Natural Earth, one marker of the same size per region. Regions
+ * with clusters are filled with the brand accent, and their edge shows the highest CPU use of
  * their clusters; regions without clusters are neutral. A region with clusters that need
  * attention glows in the critical color.
  */
@@ -223,7 +223,7 @@ const WorldMap: FC<WorldMapProps> = ({ regions, loads, fit, selectedRegion, hove
         ref={svgRef}
         viewBox={`0 0 ${MAP_WIDTH} ${MAP_HEIGHT}`}
         role="img"
-        aria-label="World map of Nebius regions and your clusters"
+        aria-label="World map of regions and your clusters"
         style={{ display: "block", width: "100%", height: "auto" }}
       >
         <rect x={0} y={0} width={MAP_WIDTH} height={MAP_HEIGHT} fill={consoleColors.mapOcean} rx={10} />
@@ -253,7 +253,7 @@ const WorldMap: FC<WorldMapProps> = ({ regions, loads, fit, selectedRegion, hove
           const load = summarizeRegionLoad(region, loads);
 
           const cpu = Math.max(0, Math.min(100, load.cpuPercent ?? 0));
-          // The fill stays the Nebius lime; the edge takes the severity color of the region's
+          // The fill stays the brand accent; the edge takes the severity color of the region's
           // highest CPU use. While metrics load the edge is the plain dark green, and only a
           // region whose metrics are known to be missing gets the dotted edge.
           let stroke: string = consoleColors.mapOcean;
