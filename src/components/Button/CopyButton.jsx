@@ -2,6 +2,7 @@ import { useState } from "react";
 import { IconButton } from "@mui/material";
 import clipboard from "clipboardy";
 
+import { colors } from "src/themeConfig";
 import CopyIcon from "components/Icons/CopyIcon/DataGridCopyIcon";
 
 import Tooltip from "../Tooltip/Tooltip";
@@ -27,7 +28,7 @@ const CopyButton = ({
   return (
     <Tooltip title={tooltipText} {...tooltipProps}>
       <IconButton onClick={handleClick} sx={{ ...iconButtonProps }}>
-        <CopyIcon color="#7F56D9" sx={{ width: "16px", height: "18px", ...iconStyle }} {...iconProps} />
+        <CopyIcon color={colors.purple600} sx={{ width: "16px", height: "18px", ...iconStyle }} {...iconProps} />
       </IconButton>
     </Tooltip>
   );
