@@ -109,7 +109,7 @@ const slurmDashboard: ServiceDashboard = {
               color: 3,
             },
           ],
-          limit: { expr: `max(${series("slurm_node_memory_total_bytes")})`, label: "Memory per node" },
+          limit: { expr: `max(${series("slurm_node_memory_bytes")})`, label: "Memory per node" },
           emptyMessage: "The nodes report no allocated memory.",
         },
         {
@@ -204,20 +204,20 @@ const slurmDashboard: ServiceDashboard = {
           id: "sched-cycle",
           label: "Last scheduling cycle",
           unit: "milliseconds",
-          expr: `max(${series("slurm_sched_cycle_last_microseconds")}) / 1000`,
+          expr: `max(${series("slurm_schedule_cycle_last")}) / 1000`,
         },
         {
           id: "bf-cycle",
           label: "Last backfill cycle",
           unit: "milliseconds",
-          expr: `max(${series("slurm_bf_cycle_last_microseconds")}) / 1000`,
+          expr: `max(${series("slurm_bf_cycle_last")}) / 1000`,
         },
         {
-          id: "bf-jobs",
-          label: "Jobs started by backfill",
+          id: "bf-queue",
+          label: "Backfill queue",
           unit: "count",
-          expr: `max(${series("slurm_bf_backfilled_jobs")})`,
-          caption: "since the scheduler started",
+          expr: `max(${series("slurm_bf_queue_len")})`,
+          caption: "jobs the last backfill cycle considered",
         },
       ],
       charts: [
@@ -231,13 +231,13 @@ const slurmDashboard: ServiceDashboard = {
           queries: [
             {
               id: "main",
-              expr: `max(${series("slurm_sched_cycle_last_microseconds")}) / 1000`,
+              expr: `max(${series("slurm_schedule_cycle_last")}) / 1000`,
               legend: "Main",
               color: 1,
             },
             {
               id: "backfill",
-              expr: `max(${series("slurm_bf_cycle_last_microseconds")}) / 1000`,
+              expr: `max(${series("slurm_bf_cycle_last")}) / 1000`,
               legend: "Backfill",
               color: 2,
             },
