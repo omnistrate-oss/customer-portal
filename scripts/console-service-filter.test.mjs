@@ -12,7 +12,7 @@ import {
 const services = [
   {
     serviceId: "s-rustfs",
-    serviceName: "RustFS Object Storage",
+    serviceName: "RustFS",
     offerings: [
       { productTierID: "pt-rustfs", serviceURLKey: "rustfs", resourceParameters: [{ resourceId: "r-rustfs" }] },
     ],
@@ -23,11 +23,11 @@ const services = [
     serviceURLKey: "postgres",
     offerings: [{ productTierID: "pt-postgres", resourceParameters: [{ resourceId: "r-postgres" }] }],
   },
-  { serviceId: "s-armada", serviceName: "Armada Batch", offerings: [{ productTierID: "pt-armada" }] },
-  { serviceId: "s-slurm", serviceName: "Soperator Slurm", offerings: [{ productTierID: "pt-slurm" }] },
+  { serviceId: "s-armada", serviceName: "Armada", offerings: [{ productTierID: "pt-armada" }] },
+  { serviceId: "s-slurm", serviceName: "Soperator", offerings: [{ productTierID: "pt-slurm" }] },
 ];
 const subscriptions = [
-  { id: "sub-rustfs", serviceId: "s-rustfs", serviceName: "RustFS Object Storage" },
+  { id: "sub-rustfs", serviceId: "s-rustfs", serviceName: "RustFS" },
   { id: "sub-postgres", serviceId: "s-postgres", serviceName: "Postgres" },
   { id: "sub-supabase", serviceId: "s-supabase", serviceName: "Supabase" },
 ];
@@ -46,7 +46,7 @@ test("removes hidden offerings, subscriptions and instances from list responses"
   const offerings = filterConsolePayload({ services }, visibility);
   assert.deepEqual(
     offerings.services.map((service) => service.serviceName),
-    ["RustFS Object Storage", "Armada Batch", "Soperator Slurm"]
+    ["RustFS", "Armada", "Soperator"]
   );
   const instances = filterConsolePayload(
     {
@@ -112,4 +112,12 @@ test("rejects requests that name a hidden service, plan or subscription", () => 
   );
   assert.equal(isHiddenRequest("/2022-09-01-00/service-offering", { environmentType: "DEV" }, visibility), false);
   assert.equal(isHiddenRequest("/2022-09-01-00/user", {}, visibility), false);
+});
+
+test("matches only the exact console service names", async () => {
+  const { isConsoleServiceName } = await import("../src/constants/consoleServiceMatch.ts");
+  for (const name of ["RustFS", "Armada", "Soperator", "rustfs"]) assert.equal(isConsoleServiceName(name), true, name);
+  // The Demo Org also has these services; they must stay hidden.
+  for (const name of ["SLURM", "Slurm Cluster", "Armada Batch", "RustFS Legacy", "Postgres"])
+    assert.equal(isConsoleServiceName(name), false, name);
 });
