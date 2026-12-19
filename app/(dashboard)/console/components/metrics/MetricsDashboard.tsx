@@ -129,7 +129,12 @@ const Toolbar: FC<{
           direction="row"
           role="group"
           aria-label="Time range"
-          sx={{ backgroundColor: consoleColors.neutralBg, borderRadius: consoleShape.radius, padding: "2px", gap: "2px" }}
+          sx={{
+            backgroundColor: consoleColors.neutralBg,
+            borderRadius: consoleShape.radius,
+            padding: "2px",
+            gap: "2px",
+          }}
         >
           {RANGE_PRESETS.map((preset) => {
             const selected = range.kind === "preset" && range.preset === preset.id && !customOpen;

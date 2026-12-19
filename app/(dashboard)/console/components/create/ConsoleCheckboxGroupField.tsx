@@ -82,7 +82,12 @@ const ConsoleCheckboxGroupField: FC<ConsoleCheckboxGroupFieldProps> = ({
       </Stack>
 
       <Box
-        sx={{ border: `1px solid ${consoleColors.line}`, borderRadius: consoleShape.radius, maxHeight: 440, overflowY: "auto" }}
+        sx={{
+          border: `1px solid ${consoleColors.line}`,
+          borderRadius: consoleShape.radius,
+          maxHeight: 440,
+          overflowY: "auto",
+        }}
         role="group"
         aria-label={group.title}
       >

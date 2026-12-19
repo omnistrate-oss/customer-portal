@@ -93,7 +93,11 @@ const RegionPanel: FC<RegionPanelProps> = ({ region, loads, onClose }) => {
                 return (
                   <Box
                     key={cluster.id}
-                    sx={{ border: `1px solid ${consoleColors.line}`, borderRadius: consoleShape.radius, padding: "10px 12px" }}
+                    sx={{
+                      border: `1px solid ${consoleColors.line}`,
+                      borderRadius: consoleShape.radius,
+                      padding: "10px 12px",
+                    }}
                     data-testid={`console-map-cluster-${cluster.id}`}
                   >
                     <Stack direction="row" alignItems="center" justifyContent="space-between" gap="8px">

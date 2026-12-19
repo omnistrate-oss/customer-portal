@@ -188,7 +188,12 @@ const ConsoleRegionHomePage = () => {
 
       {regionInstances.length === 0 && getOtherRegions(regionTotals, region).length > 0 && (
         <Box
-          sx={{ mt: "8px", padding: "12px 16px", borderRadius: consoleShape.radius, backgroundColor: consoleColors.infoBg }}
+          sx={{
+            mt: "8px",
+            padding: "12px 16px",
+            borderRadius: consoleShape.radius,
+            backgroundColor: consoleColors.infoBg,
+          }}
           data-testid="console-home-other-regions"
         >
           <OtherRegionsLinks

@@ -241,7 +241,12 @@ const ConnectionTab: FC<ConnectionTabProps> = ({ service, instance }) => {
 
       {networkAccess === "public" && (
         <Box
-          sx={{ mt: "16px", padding: "12px 16px", borderRadius: consoleShape.radius, backgroundColor: consoleColors.infoBg }}
+          sx={{
+            mt: "16px",
+            padding: "12px 16px",
+            borderRadius: consoleShape.radius,
+            backgroundColor: consoleColors.infoBg,
+          }}
           data-testid="console-connection-public"
         >
           <Text size="small" weight="regular" color={consoleColors.infoText}>
@@ -254,7 +259,12 @@ const ConnectionTab: FC<ConnectionTabProps> = ({ service, instance }) => {
 
       {!!isPrivateOnly && (
         <Box
-          sx={{ mt: "16px", padding: "12px 16px", borderRadius: consoleShape.radius, backgroundColor: consoleColors.infoBg }}
+          sx={{
+            mt: "16px",
+            padding: "12px 16px",
+            borderRadius: consoleShape.radius,
+            backgroundColor: consoleColors.infoBg,
+          }}
           data-testid="console-connection-private"
         >
           <Text size="small" weight="regular" color={consoleColors.infoText}>

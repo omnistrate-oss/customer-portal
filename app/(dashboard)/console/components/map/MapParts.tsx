@@ -55,7 +55,13 @@ export const LoadBar: FC<{ percent: number | null; width?: number }> = ({ percen
   const value = percent === null ? 0 : Math.max(0, Math.min(100, percent));
   return (
     <Box
-      sx={{ width, height: "6px", borderRadius: consoleShape.radius, backgroundColor: consoleColors.mapTrack, flexShrink: 0 }}
+      sx={{
+        width,
+        height: "6px",
+        borderRadius: consoleShape.radius,
+        backgroundColor: consoleColors.mapTrack,
+        flexShrink: 0,
+      }}
       aria-hidden
     >
       {percent !== null && (

@@ -94,7 +94,12 @@ const SourceRangesField: FC<SourceRangesFieldProps> = ({
       )}
       {!!isOpenToAll && (
         <Box
-          sx={{ mt: "12px", padding: "12px 16px", borderRadius: consoleShape.radius, backgroundColor: consoleColors.warningBg }}
+          sx={{
+            mt: "12px",
+            padding: "12px 16px",
+            borderRadius: consoleShape.radius,
+            backgroundColor: consoleColors.warningBg,
+          }}
           data-testid={`console-field-${name}-open-warning`}
         >
           <Text size="small" weight="regular" color={consoleColors.warningText}>

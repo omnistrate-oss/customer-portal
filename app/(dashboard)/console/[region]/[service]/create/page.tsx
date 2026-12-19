@@ -260,7 +260,12 @@ const ConsoleCreatePage = ({ params }: { params: Promise<{ region: string; servi
 
           {!subscription && !!offering && (
             <Box
-              sx={{ mb: "24px", padding: "12px 16px", borderRadius: consoleShape.radius, backgroundColor: consoleColors.warningBg }}
+              sx={{
+                mb: "24px",
+                padding: "12px 16px",
+                borderRadius: consoleShape.radius,
+                backgroundColor: consoleColors.warningBg,
+              }}
             >
               <Text size="small" weight="regular" color={consoleColors.warningText}>
                 You need a subscription to {offering.productTierName} before you can create a {service.entity.singular}.{" "}

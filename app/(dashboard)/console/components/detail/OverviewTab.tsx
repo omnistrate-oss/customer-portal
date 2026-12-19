@@ -171,7 +171,12 @@ const OverviewTab: FC<OverviewTabProps> = ({
       <PropertyList title="General" rows={generalRows} />
       {!!service.detail.notice && (
         <Box
-          sx={{ mb: "32px", padding: "12px 16px", borderRadius: consoleShape.radius, backgroundColor: consoleColors.infoBg }}
+          sx={{
+            mb: "32px",
+            padding: "12px 16px",
+            borderRadius: consoleShape.radius,
+            backgroundColor: consoleColors.infoBg,
+          }}
           data-testid="console-overview-notice"
         >
           <Text size="small" weight="semibold" color={consoleColors.infoText}>
@@ -193,7 +198,9 @@ const OverviewTab: FC<OverviewTabProps> = ({
             <Stack direction="row" gap="8px" flexWrap="wrap">
               {enabled.map((item) => (
                 <Tooltip key={item.key} title={item.summary}>
-                  <Box sx={{ px: "8px", py: "2px", borderRadius: consoleShape.radius, bgcolor: consoleColors.neutralBg }}>
+                  <Box
+                    sx={{ px: "8px", py: "2px", borderRadius: consoleShape.radius, bgcolor: consoleColors.neutralBg }}
+                  >
                     <Text
                       component="span"
                       size="small"

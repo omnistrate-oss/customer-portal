@@ -208,7 +208,14 @@ const BackupsTab: FC<BackupsTabProps> = ({ service, instance, context, region })
 
   return (
     <Box sx={{ maxWidth: 1040 }} data-testid="console-backups-tab">
-      <Box sx={{ padding: "12px 16px", borderRadius: consoleShape.radius, backgroundColor: consoleColors.infoBg, mb: "20px" }}>
+      <Box
+        sx={{
+          padding: "12px 16px",
+          borderRadius: consoleShape.radius,
+          backgroundColor: consoleColors.infoBg,
+          mb: "20px",
+        }}
+      >
         <Text size="small" weight="regular" color={consoleColors.infoText}>
           Automated backups run every {periodHours === 1 ? "hour" : `${periodHours} hours`} and are kept for{" "}
           {retentionDays} days. Manual backups are kept until you delete them.{" "}
@@ -450,7 +457,12 @@ const BackupsTab: FC<BackupsTabProps> = ({ service, instance, context, region })
           </Box>
 
           <Box
-            sx={{ padding: "12px 16px", borderRadius: consoleShape.radius, backgroundColor: consoleColors.warningBg, mt: "-16px" }}
+            sx={{
+              padding: "12px 16px",
+              borderRadius: consoleShape.radius,
+              backgroundColor: consoleColors.warningBg,
+              mt: "-16px",
+            }}
           >
             <Text size="small" weight="regular" color={consoleColors.warningText}>
               Keep {sourceName} until the restore finishes. The new {service.entity.singular} reads this backup from the

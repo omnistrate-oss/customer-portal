@@ -55,7 +55,13 @@ const MetricsSection: FC<MetricsSectionProps> = ({ section, open, onToggle, para
       <ButtonBase
         onClick={onToggle}
         aria-expanded={open}
-        sx={{ width: "100%", justifyContent: "flex-start", gap: "8px", padding: "8px 0", borderRadius: consoleShape.radius }}
+        sx={{
+          width: "100%",
+          justifyContent: "flex-start",
+          gap: "8px",
+          padding: "8px 0",
+          borderRadius: consoleShape.radius,
+        }}
       >
         {open ? (
           <ChevronDownIcon color={consoleColors.textSecondary} />

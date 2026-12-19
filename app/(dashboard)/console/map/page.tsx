@@ -272,8 +272,8 @@ const ConsoleMapPage = () => {
         title="Global overview"
         subtitle={
           <Text size="small" weight="regular" color={consoleColors.textSecondary}>
-            Your clusters in every region and their load. Hover a region for a summary, and select it for its
-            clusters, their load and recent activity.
+            Your clusters in every region and their load. Hover a region for a summary, and select it for its clusters,
+            their load and recent activity.
           </Text>
         }
         actions={
@@ -429,7 +429,8 @@ const ConsoleMapPage = () => {
             </Text>
             {!!hasApproximate && (
               <Text size="xsmall" weight="regular" color={consoleColors.textHint}>
-                Some markers show an approximate site, because the cloud provider publishes only the country of their region.
+                Some markers show an approximate site, because the cloud provider publishes only the country of their
+                region.
               </Text>
             )}
           </Stack>

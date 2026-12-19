@@ -71,7 +71,9 @@ const ConsoleProfileMenu = () => {
         onClose={() => setAnchorEl(null)}
         anchorOrigin={{ vertical: "bottom", horizontal: "right" }}
         transformOrigin={{ vertical: "top", horizontal: "right" }}
-        slotProps={{ paper: { sx: { width: 280, maxWidth: "calc(100vw - 16px)", mt: "6px", borderRadius: consoleShape.radius } } }}
+        slotProps={{
+          paper: { sx: { width: 280, maxWidth: "calc(100vw - 16px)", mt: "6px", borderRadius: consoleShape.radius } },
+        }}
       >
         <Box sx={{ padding: "14px 16px" }}>
           <Text size="small" weight="semibold" color={consoleColors.textPrimary}>
@@ -90,7 +92,11 @@ const ConsoleProfileMenu = () => {
             direction="row"
             role="radiogroup"
             aria-label="Theme"
-            sx={{ border: `1px solid ${consoleColors.inputBorder}`, borderRadius: consoleShape.radius, overflow: "hidden" }}
+            sx={{
+              border: `1px solid ${consoleColors.inputBorder}`,
+              borderRadius: consoleShape.radius,
+              overflow: "hidden",
+            }}
             data-testid="console-theme-toggle"
           >
             {THEME_OPTIONS.map((option, index) => {
@@ -122,7 +128,9 @@ const ConsoleProfileMenu = () => {
         <Divider />
         <Box sx={{ padding: "4px" }}>
           <Link href={getSettingsRoute()} onClick={() => setAnchorEl(null)}>
-            <MenuItem sx={{ borderRadius: consoleShape.radius, minHeight: { xs: "44px", md: "auto" } }}>Profile settings</MenuItem>
+            <MenuItem sx={{ borderRadius: consoleShape.radius, minHeight: { xs: "44px", md: "auto" } }}>
+              Profile settings
+            </MenuItem>
           </Link>
           <MenuItem sx={{ borderRadius: consoleShape.radius, minHeight: { xs: "44px", md: "auto" } }} onClick={logout}>
             Sign out
