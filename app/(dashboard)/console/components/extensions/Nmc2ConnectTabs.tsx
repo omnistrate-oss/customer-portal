@@ -1,6 +1,6 @@
 "use client";
 
-import { FC } from "react";
+import { FC, useState } from "react";
 
 import { ConsoleExtraTabProps } from "../../registry/types";
 import { getResultParams } from "../../utils";
@@ -8,6 +8,7 @@ import { TabPlaceholder } from "../detail/ConsoleDetailParts";
 
 import ConnectGuide from "./ConnectGuide";
 import { getEndpointURL } from "./nmc2Resources";
+import SecretValue from "./SecretValue";
 
 /** The AWS region of the NMC² object stores; RustFS accepts it in request signatures */
 const S3_REGION = "us-east-1";
@@ -16,13 +17,27 @@ const ADMIN_PASSWORD_PLACEHOLDER = "<admin password>";
 
 const hostOf = (url: string) => url.replace(/^https:\/\//, "");
 
+/** The value for use inside single quotes in a POSIX shell */
+const shellQuoted = (value: string) => value.split("'").join("'\\''");
+/** The value for use inside double quotes in Python */
+const pythonQuoted = (value: string) => value.replace(/\\/g, "\\\\").replace(/"/g, '\\"');
+
+/** An exported password from the instance's result parameters, or an empty string */
+const exportedSecret = (params: Record<string, unknown>, key: string) =>
+  typeof params[key] === "string" ? (params[key] as string) : "";
+
 const fill = (template: string, values: Record<string, string>) =>
   Object.entries(values).reduce((text, [key, value]) => text.split(`{${key}}`).join(value), template);
 
 /** How to reach an Object Storage instance with S3 clients */
 export const ObjectStorageConnectTab: FC<ConsoleExtraTabProps> = ({ instance }) => {
+  // Snippets show the real secret key only while it is revealed
+  const [revealed, setRevealed] = useState(false);
+  const params = getResultParams(instance);
   const endpoint = getEndpointURL(instance, "s3");
-  const rootUser = String(getResultParams(instance).rootUser ?? "") || "<root user>";
+  const rootUser = String(params.rootUser ?? "") || "<root user>";
+  const rootPassword = exportedSecret(params, "rootPassword");
+  const showSecret = revealed && !!rootPassword;
   if (!endpoint) {
     return (
       <TabPlaceholder
@@ -31,7 +46,15 @@ export const ObjectStorageConnectTab: FC<ConsoleExtraTabProps> = ({ instance }) 
       />
     );
   }
-  const values = { endpoint, rootUser, region: S3_REGION, secret: SECRET_PLACEHOLDER };
+  const secret = showSecret ? rootPassword : SECRET_PLACEHOLDER;
+  const values = {
+    endpoint,
+    rootUser,
+    region: S3_REGION,
+    secret,
+    shellSecret: shellQuoted(secret),
+    pythonSecret: pythonQuoted(secret),
+  };
   return (
     <ConnectGuide
       title="Connect with an S3 client"
@@ -41,7 +64,18 @@ export const ObjectStorageConnectTab: FC<ConsoleExtraTabProps> = ({ instance }) 
         { label: "S3 endpoint", value: endpoint, copyText: endpoint },
         { label: "Region", value: S3_REGION, copyText: S3_REGION },
         { label: "Access key (root user)", value: rootUser, copyText: rootUser },
-        { label: "Secret key", value: "The root password that you set when you created the object store" },
+        {
+          label: "Secret key (root password)",
+          value: (
+            <SecretValue
+              value={rootPassword}
+              revealed={revealed}
+              onToggle={() => setRevealed((current) => !current)}
+              label="secret key"
+              testId="console-object-storage-secret"
+            />
+          ),
+        },
       ]}
       note="Use path-style requests, in which the bucket name follows the endpoint (https://endpoint/bucket/key). The endpoint has no wildcard host names, so virtual-hosted requests such as https://bucket.endpoint/key fail."
       snippets={[
@@ -51,7 +85,7 @@ export const ObjectStorageConnectTab: FC<ConsoleExtraTabProps> = ({ instance }) 
           code: fill(
             [
               "aws configure set aws_access_key_id {rootUser} --profile nmc2",
-              "aws configure set aws_secret_access_key '{secret}' --profile nmc2",
+              "aws configure set aws_secret_access_key '{shellSecret}' --profile nmc2",
               "aws configure set region {region} --profile nmc2",
               "aws configure set s3.addressing_style path --profile nmc2",
               "aws s3 ls --profile nmc2 --endpoint-url {endpoint}",
@@ -61,8 +95,9 @@ export const ObjectStorageConnectTab: FC<ConsoleExtraTabProps> = ({ instance }) 
         },
         {
           title: "Python (boto3)",
-          description:
-            "Replace the secret key placeholder with the root password, or read it from an environment variable.",
+          description: showSecret
+            ? "Uses the root password. Keep the script private, or read the key from an environment variable."
+            : "Shows the secret key as a placeholder. Show the password above to fill it in, or read it from an environment variable.",
           code: fill(
             [
               "import boto3",
@@ -73,7 +108,7 @@ export const ObjectStorageConnectTab: FC<ConsoleExtraTabProps> = ({ instance }) 
               '    endpoint_url="{endpoint}",',
               '    region_name="{region}",',
               '    aws_access_key_id="{rootUser}",',
-              '    aws_secret_access_key="{secret}",',
+              '    aws_secret_access_key="{pythonSecret}",',
               '    config=Config(signature_version="s3v4", s3={"addressing_style": "path"}),',
               ")",
               'print([bucket["Name"] for bucket in s3.list_buckets()["Buckets"]])',
@@ -105,6 +140,10 @@ export const ObjectStorageConnectTab: FC<ConsoleExtraTabProps> = ({ instance }) 
 
 /** How to reach a Batch Scheduling instance through the REST API and armadactl */
 export const ArmadaConnectTab: FC<ConsoleExtraTabProps> = ({ instance }) => {
+  // The curl example shows the real password only while it is revealed
+  const [revealed, setRevealed] = useState(false);
+  const adminPassword = exportedSecret(getResultParams(instance), "adminPassword");
+  const showSecret = revealed && !!adminPassword;
   const api = getEndpointURL(instance, "api");
   if (!api) {
     return (
@@ -115,16 +154,31 @@ export const ArmadaConnectTab: FC<ConsoleExtraTabProps> = ({ instance }) => {
     );
   }
   // Jobs run in the instance's own namespace, which is named after the instance ID
-  const values = { api, namespace: instance.id || "<instance ID>", password: ADMIN_PASSWORD_PLACEHOLDER };
+  const values = {
+    api,
+    namespace: instance.id || "<instance ID>",
+    password: shellQuoted(showSecret ? adminPassword : ADMIN_PASSWORD_PLACEHOLDER),
+  };
   return (
     <ConnectGuide
       title="Submit jobs"
-      intro="Armada accepts jobs through its REST API. Requests use basic authentication as the admin user with the admin password that you set when you created the cluster."
+      intro="Armada accepts jobs through its REST API. Requests use basic authentication as the admin user with the admin password shown below."
       testId="console-armada-connect"
       rows={[
         { label: "REST API", value: api, copyText: api },
         { label: "User", value: "admin", copyText: "admin" },
-        { label: "Password", value: "The admin password that you set when you created the cluster" },
+        {
+          label: "Password",
+          value: (
+            <SecretValue
+              value={adminPassword}
+              revealed={revealed}
+              onToggle={() => setRevealed((current) => !current)}
+              label="password"
+              testId="console-armada-password"
+            />
+          ),
+        },
       ]}
       note={`A job goes to a queue, which must exist first. Create one on the Queues tab, for example smoke, and follow the jobs on the Jobs tab or in Lookout. Jobs run in this cluster's namespace, ${values.namespace}, with the priority class armada-default. armadactl talks to Armada over gRPC, which this plan does not expose yet, so use the REST API for now.`}
       snippets={[
