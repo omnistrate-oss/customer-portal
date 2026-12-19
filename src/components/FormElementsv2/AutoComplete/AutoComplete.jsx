@@ -124,13 +124,28 @@ const StyledDoneIcon = styled(DoneIcon)(({ theme }) => ({
 // Example: if option is of format {label:"string", value:"string"}, then to display label in options and tags getOptionLabel = (option)=>option.label;
 
 function Autocomplete(props) {
-  const { marginTop = "6px", placeholder, getOptionLabel = (option) => option, disabled, error, ...restProps } = props;
+  const {
+    marginTop = "6px",
+    placeholder,
+    getOptionLabel = (option) => option,
+    disabled,
+    error,
+    inputProps,
+    ...restProps
+  } = props;
   return (
     <StyledAutoComplete
       marginTop={marginTop}
       getOptionLabel={getOptionLabel}
       disabled={disabled}
-      renderInput={(params) => <StyledTextField {...params} placeholder={placeholder} error={error} />}
+      renderInput={(params) => (
+        <StyledTextField
+          {...params}
+          inputProps={{ ...params.inputProps, ...inputProps }}
+          placeholder={placeholder}
+          error={error}
+        />
+      )}
       renderTags={(value, getTagProps) =>
         value.map((option, index) => (
           <StyledTag
