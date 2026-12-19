@@ -10,6 +10,7 @@ import FieldContainer from "src/components/FormElementsv2/FieldContainer/FieldCo
 import TextField from "src/components/FormElementsv2/TextField/TextField";
 import DisplayHeading from "src/components/NonDashboardComponents/DisplayHeading";
 import { Text } from "src/components/Typography/Typography";
+import { CONSOLE_BRAND } from "src/constants/consoleBrand";
 import useEnvironmentType from "src/hooks/useEnvironmentType";
 import { colors } from "src/themeConfig";
 import { SetState } from "src/types/common/reactGenerics";
@@ -211,7 +212,7 @@ const LoginMethodStep: FC<LoginMethodStepProps> = (props) => {
 
   return (
     <>
-      <DisplayHeading>Sign in to Nebius</DisplayHeading>
+      <DisplayHeading>Sign in to {CONSOLE_BRAND.name}</DisplayHeading>
       <Stack gap="24px" mt="24px">
         <FieldContainer marginTop={0}>
           <TextField

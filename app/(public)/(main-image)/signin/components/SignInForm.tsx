@@ -11,6 +11,7 @@ import ReCAPTCHA from "react-google-recaptcha";
 
 import { customerUserSignin } from "src/api/customer-user";
 import { Text } from "src/components/Typography/Typography";
+import { CONSOLE_BRAND } from "src/constants/consoleBrand";
 import useEnvironmentType from "src/hooks/useEnvironmentType";
 import useSnackbar from "src/hooks/useSnackbar";
 import { IdentityProvider } from "src/types/identityProvider";
@@ -170,7 +171,7 @@ const SignInForm: FC<SignInFormProps> = ({
 
       {environmentType === "PROD" && (
         <Text size="small" weight="regular" sx={{ color: "rgb(17, 28, 48)", textAlign: "center", fontSize: "15px", mt: "24px" }}>
-          New to Nebius?{" "}
+          New to {CONSOLE_BRAND.name}?{" "}
           <Link href="/signup" style={{ color: theme.palette.primary.main, fontWeight: 500, textDecoration: "none" }}>
             Sign up
           </Link>

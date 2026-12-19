@@ -8,6 +8,7 @@ import FieldContainer from "src/components/FormElementsv2/FieldContainer/FieldCo
 import TextField from "src/components/FormElementsv2/TextField/TextField";
 import DisplayHeading from "src/components/NonDashboardComponents/DisplayHeading";
 import SubmitButton from "src/components/NonDashboardComponents/FormElementsV2/SubmitButton";
+import { CONSOLE_BRAND } from "src/constants/consoleBrand";
 import { SetState } from "src/types/common/reactGenerics";
 
 import { useLastLoginDetails } from "../hooks/useLastLoginDetails";
@@ -49,7 +50,7 @@ const EmailStep: FC<EmailStepProps> = (props) => {
 
   return (
     <>
-      <DisplayHeading>Welcome to Nebius</DisplayHeading>
+      <DisplayHeading>Welcome to {CONSOLE_BRAND.name}</DisplayHeading>
       <Typography mt="12px" fontSize="15px" lineHeight="22px" color="rgb(17, 28, 48)">
         Sign in to create and manage PostgreSQL, MySQL, ClickHouse, Kafka and Cassandra clusters.
       </Typography>

@@ -4,7 +4,7 @@ import { usePathname } from "next/navigation";
 
 import useEnvironmentType from "src/hooks/useEnvironmentType";
 
-import NebiusAuthLayout from "../components/NebiusAuthLayout";
+import Nmc2AuthLayout from "../components/Nmc2AuthLayout";
 
 import NonProdPortalBanner from "./signin/components/NonProdPortalBanner";
 
@@ -17,12 +17,12 @@ const MainImageLayout = ({ children }: { children: React.ReactNode }) => {
   const showNonProdBanner = isNonProdEnvironment && isSignInPage;
 
   return (
-    <NebiusAuthLayout
+    <Nmc2AuthLayout
       topBanner={showNonProdBanner ? <NonProdPortalBanner /> : undefined}
       topBannerHeight={showNonProdBanner ? 77 : 0}
     >
       {children}
-    </NebiusAuthLayout>
+    </Nmc2AuthLayout>
   );
 };
 

@@ -21,7 +21,7 @@ export class SigninPage {
   };
 
   pageElements = {
-    heading: "Sign in to Nebius",
+    heading: "Sign in to NMC²",
     title: "Sign In",
     emailRequiredText: "Email is required",
     passwordRequiredText: "Password is required",

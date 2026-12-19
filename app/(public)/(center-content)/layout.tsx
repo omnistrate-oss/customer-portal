@@ -2,13 +2,13 @@
 
 import { Stack } from "@mui/material";
 
-import NebiusAuthLayout from "../components/NebiusAuthLayout";
+import Nmc2AuthLayout from "../components/Nmc2AuthLayout";
 
 const CenterContentLayout = ({ children }) => {
   return (
-    <NebiusAuthLayout cardWidth={480}>
+    <Nmc2AuthLayout cardWidth={480}>
       <Stack gap="32px">{children}</Stack>
-    </NebiusAuthLayout>
+    </Nmc2AuthLayout>
   );
 };
 
