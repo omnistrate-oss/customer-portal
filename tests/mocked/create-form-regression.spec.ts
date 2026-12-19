@@ -89,7 +89,7 @@ test.describe("Create instance form regression", () => {
     await toggle(page).hover();
     await expect(toggle(page)).not.toHaveAttribute("title", /.+/);
     await expect(page.getByRole("tooltip")).toHaveCount(0);
-    await expect(page.getByText("Enter a new value to show it")).toHaveCount(0);
+    await expect(page.getByText("The current value can't be shown")).toHaveCount(0);
 
     await toggle(page).click();
     await expect(toggle(page)).toHaveText("Hide");
@@ -257,7 +257,7 @@ test.describe("Create instance form regression", () => {
     const modifyToggle = page.getByTestId("requestParams.dbPassword-visibility-toggle");
     await expect(modifyToggle).toHaveAttribute("aria-disabled", "true");
     await modifyToggle.hover();
-    await expect(page.getByRole("tooltip", { name: "Enter a new value to show it" })).toBeVisible();
+    await expect(page.getByRole("tooltip", { name: "The current value can't be shown" })).toBeVisible();
 
     await expect(input(page, "adminEmail")).toHaveValue("");
     await expect(input(page, "adminEmail")).toHaveAttribute("placeholder", HIDDEN_PLACEHOLDER);

@@ -324,7 +324,7 @@ test.describe("Modify instance with required fields", () => {
     await toggle.click({ force: true });
     await expect(toggle).toHaveText("Show");
     await toggle.hover();
-    await expect(page.getByRole("tooltip", { name: "Enter a new value to show it" })).toBeVisible();
+    await expect(page.getByRole("tooltip", { name: "The current value can't be shown" })).toBeVisible();
 
     await input(page, "dbPassword").pressSequentially("new-secret");
     await expect(toggle).toHaveAttribute("aria-disabled", "false");

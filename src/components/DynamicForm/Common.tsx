@@ -31,7 +31,7 @@ const updateCursorPosition = (element, position) => {
 };
 
 // Tooltip on the disabled Show control of a hidden password that has no typed value yet.
-const SHOW_TOGGLE_DISABLED_MESSAGE = "Enter a new value to show it";
+const SHOW_TOGGLE_DISABLED_MESSAGE = "The current value can't be shown";
 
 export const MultilinePasswordInput = ({ field, formData }) => {
   const [isPasswordVisible, setIsPasswordVisible] = useState(false);
