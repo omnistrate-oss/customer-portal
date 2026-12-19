@@ -227,7 +227,6 @@ const guardrailAllowlists = {
     "src/components/AwsCloudFormationInstructions/AwsCloudFormationInstructions.tsx",
     "src/components/AwsCloudFormationInstructions/CommandBlock.tsx",
     "src/components/Button/Button.jsx",
-    "src/components/Button/CopyButton.jsx",
     "src/components/Card/Card.jsx",
     "src/components/Card/CardWithTitle.tsx",
     "src/components/Checkbox/Checkbox.tsx",
