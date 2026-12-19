@@ -12,9 +12,19 @@ This branch (`nmc2-console-layout`) builds the customer portal with the console 
 
 | Service          | Console slug     | Offering match           | Tabs                                                     |
 | ---------------- | ---------------- | ------------------------ | -------------------------------------------------------- |
-| Object Storage   | `object-storage` | service name `/rustfs/i` | Overview, Buckets, Connect, Console, Settings            |
-| Batch Scheduling | `batch`          | service name `/armada/i` | Overview, Queues, Jobs, Connect, Lookout, Settings       |
-| Slurm Clusters   | `slurm`          | service name `/soperator\|slurm/i` | Overview, Nodes, Jobs, Connect, Settings       |
+| Object Storage   | `object-storage` | service name `/rustfs/i` | Overview, Buckets, Connect, Console, Monitoring, Logs, Settings|
+| Batch Scheduling | `batch`          | service name `/armada/i` | Overview, Queues, Jobs, Connect, Lookout, Monitoring, Logs, Settings|
+| Slurm Clusters   | `slurm`          | service name `/soperator\|slurm/i` | Overview, Nodes, Jobs, Connect, Monitoring, Logs, Settings|
+
+## Monitoring and Logs
+
+The Monitoring tab renders the service's dashboard from `src/constants/consoleMetrics/dashboards/` when the plan enables customer metrics. The portal server resolves the dashboard's query IDs to PromQL in `pages/api/console-metrics.ts` and runs them against the instance's Grafana datasource `prom-<instance ID>`, with the Grafana login from the instance's metrics configuration; the browser never sees an expression or a credential. Every expression filters on `namespace="$namespace"`.
+
+- Object Storage: capacity used against usable, objects and buckets, size and objects by bucket, S3 requests by operation and by outcome, latency percentiles, ingress and egress, and container CPU, memory and volumes.
+- Batch Scheduling: scheduler leader and cycle time, queued jobs per queue, jobs scheduled, job state changes, job pods by phase, job run duration, and container CPU, memory and volumes. The executor's cluster capacity is left out, because on the shared plan it counts the whole shared cell.
+- Slurm Clusters: container CPU, memory and volumes until the Slurm series are verified.
+
+The Logs tab streams pod logs when the plan enables logs and Omnistrate reports the instance's pods.
 
 ## Tab contract
 
