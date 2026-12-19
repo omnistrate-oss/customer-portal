@@ -144,6 +144,20 @@ body,
   }
 
   /*
+   * Shared components draw accents with the portal's purple tokens. Inside the console layout
+   * they take the NMC² blues instead, so copy buttons, links and highlights match the brand.
+   */
+  html[data-console-layout="console"] {
+    --purple-50: #e6f3ff;
+    --purple-200: #b3dafe;
+    --purple-500: #2b9cfc;
+    --purple-600: #0066cc;
+    --purple-700: #0057ad;
+    --purple-800: #004a94;
+    --purple-900: #00305f;
+  }
+
+  /*
    * Dark theme of the console layout. The console shell sets data-console-theme on <html>,
    * so the default layout never matches these selectors. Besides the console tokens, the
    * portal palette is remapped so that shared components built on it follow the theme.
@@ -224,13 +238,13 @@ body,
     --gray-900: #f2f2f5;
     --neutral-50: #141414;
 
-    --purple-50: #2a2546;
-    --purple-200: #463d7a;
-    --purple-500: #9e8cff;
-    --purple-600: #a99bff;
-    --purple-700: #b7abff;
-    --purple-800: #c4baff;
-    --purple-900: #ddd6ff;
+    --purple-50: #0d2740;
+    --purple-200: #12406b;
+    --purple-500: #2b9cfc;
+    --purple-600: #2b9cfc;
+    --purple-700: #5ab1fd;
+    --purple-800: #7cc2ff;
+    --purple-900: #b3dafe;
 
     --success-50: #1d3317;
     --success-200: #2f5a24;
