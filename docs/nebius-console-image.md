@@ -1,5 +1,7 @@
 # Nebius console image
 
+This document describes the Nebius variant of the console image, built from the `nebius-console-layout` branch. The `nmc2-console-layout` branch builds the NMC² variant, which `docs/nmc2-console-image.md` describes.
+
 This branch (`nebius-console-layout`) builds the customer portal with the Nebius console layout as a container image. The image is meant to be set as the custom image of an Omnistrate customer portal. The master image (`ghcr.io/omnistrate-oss/customer-portal`) and its tags are built by `package.yml` and do not change.
 
 ## Image
