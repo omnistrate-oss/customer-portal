@@ -52,7 +52,7 @@ const EmailStep: FC<EmailStepProps> = (props) => {
     <>
       <DisplayHeading>Welcome to {CONSOLE_BRAND.name}</DisplayHeading>
       <Typography mt="12px" fontSize="15px" lineHeight="22px" color="rgb(17, 28, 48)">
-        Sign in to create and manage PostgreSQL, MySQL, ClickHouse, Kafka and Cassandra clusters.
+        Sign in to manage your object storage, batch scheduling and Slurm clusters.
       </Typography>
       <Stack gap="30px" mt="32px">
         <FieldContainer>

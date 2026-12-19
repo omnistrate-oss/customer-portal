@@ -98,7 +98,7 @@ const ConsoleServiceListPage = ({ params }: { params: Promise<{ region: string; 
           title={`No ${service.entity.plural} in ${region}`}
           description={
             otherRegions.length
-              ? `Your ${service.navLabel} ${service.entity.plural} run in other regions. Open a region to see them, or create one here.`
+              ? `Your ${service.entity.plural} run in other regions. Open a region to see them, or create one here.`
               : regionOfferings.length
                 ? service.description
                 : `${service.navLabel} is not available in ${region}. Select another region in the top bar.`

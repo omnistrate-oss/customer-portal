@@ -415,7 +415,7 @@ const ConsoleCreatePage = ({ params }: { params: Promise<{ region: string; servi
               <service.icon width={56} height={56} />
             </Box>
             <Text size="large" weight="semibold" color={consoleColors.textPrimary}>
-              {service.title} {service.entity.plural}
+              {service.title}
             </Text>
             <Text size="small" weight="regular" color={consoleColors.textSecondary} sx={{ mt: "12px" }}>
               {service.description}

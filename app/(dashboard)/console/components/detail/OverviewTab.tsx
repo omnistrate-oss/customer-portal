@@ -223,7 +223,8 @@ const OverviewTab: FC<OverviewTabProps> = ({
       ))}
       {getWorkflowOperation(instance, service.detail.workflows?.describeMembers) ? (
         <DbInstancesSection service={service} instance={instance} />
-      ) : (
+      ) : nodes.length > 0 ? (
+        // Helm and operator resources report no hosts, so the section appears only when there are some
         <Box>
           <Text size="large" weight="semibold" color={consoleColors.textPrimary} sx={{ mb: "4px" }}>
             Hosts
@@ -255,7 +256,7 @@ const OverviewTab: FC<OverviewTabProps> = ({
             ]}
           />
         </Box>
-      )}
+      ) : null}
     </Box>
   );
 };
