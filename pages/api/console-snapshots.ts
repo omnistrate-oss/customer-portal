@@ -3,6 +3,9 @@ import createFetchClient from "openapi-fetch";
 
 import { baseDomain } from "src/api/client";
 import type { ConsoleSnapshot } from "src/constants/consoleSnapshots";
+import { getConsoleVisibility } from "src/server/api/consoleVisibility";
+import { isHiddenRecord } from "src/server/utils/consoleServiceFilter";
+import { isConsoleLayout } from "src/server/utils/getConsoleLayout";
 import { getEnvironmentType } from "src/server/utils/getEnvironmentType";
 import { validateUserToken } from "src/server/utils/validateUserToken";
 import type { paths } from "src/types/schema";
@@ -49,8 +52,10 @@ export default async function handler(
       return res.status(response.status === 403 ? 403 : 500).json(DEFAULT_ERROR);
     }
 
+    const visibility = isConsoleLayout() ? await getConsoleVisibility(`Bearer ${authentication.authToken}`) : undefined;
     const snapshots: ConsoleSnapshot[] = (data?.snapshots || [])
       .filter((snapshot) => snapshot.sourceInstanceId === instanceId && !!snapshot.snapshotId)
+      .filter((snapshot) => !visibility || !isHiddenRecord(snapshot, visibility))
       .map((snapshot) => ({
         snapshotId: snapshot.snapshotId as string,
         snapshotType: snapshot.snapshotType || "",

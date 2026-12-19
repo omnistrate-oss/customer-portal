@@ -11,6 +11,7 @@ import {
   resolveMetricsTarget,
   toUnixSeconds,
 } from "src/server/api/consoleMetrics";
+import { isHiddenConsoleSubscription } from "src/server/api/consoleVisibility";
 import { getEnvironmentType } from "src/server/utils/getEnvironmentType";
 import { validateUserToken } from "src/server/utils/validateUserToken";
 import type { paths } from "src/types/schema";
@@ -99,7 +100,9 @@ export default async function handler(
 
   try {
     const target = await resolveMetricsTarget(instanceId, authentication.authToken);
-    if (!target) return res.status(404).json({ message: "Instance not found" });
+    if (!target || (await isHiddenConsoleSubscription(target.subscriptionId, authentication.authToken))) {
+      return res.status(404).json({ message: "Instance not found" });
+    }
     const result = await listLifecycleEvents(target, authentication.authToken, start, end, getSwitchoverEvents);
     res.setHeader("Cache-Control", "private, no-store");
     return res.status(200).json(result);

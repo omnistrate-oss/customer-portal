@@ -22,6 +22,7 @@ import {
   toSeries,
   writeCache,
 } from "src/server/api/consoleMetrics";
+import { isHiddenConsoleSubscription } from "src/server/api/consoleVisibility";
 import { validateUserToken } from "src/server/utils/validateUserToken";
 
 // IDs go into PromQL and Grafana URLs, so only word characters and hyphens pass
@@ -179,7 +180,9 @@ export default async function handler(
 
   try {
     const target = await resolveMetricsTarget(request.instanceId, authentication.authToken);
-    if (!target) return res.status(404).json({ message: "Instance not found" });
+    if (!target || (await isHiddenConsoleSubscription(target.subscriptionId, authentication.authToken))) {
+      return res.status(404).json({ message: "Instance not found" });
+    }
 
     const queries = request.queries.map((id) => ({ id, expr: expressions.get(id) as string }));
     const membersExpr = request.members ? dashboard.members?.roleExpr : undefined;

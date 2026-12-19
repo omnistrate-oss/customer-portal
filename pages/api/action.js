@@ -1,8 +1,10 @@
 import createFetchClient from "openapi-fetch";
 
 import { baseDomain } from "src/api/client";
+import { getConsoleVisibility } from "src/server/api/consoleVisibility";
 import { isAllowedRoute, normalizeEndpoint } from "src/server/utils/allowedRoutes";
 import { getAuthToken } from "src/server/utils/authCookie";
+import { filterConsolePayload, isHiddenRecord, isHiddenRequest } from "src/server/utils/consoleServiceFilter";
 import { httpRequestMethods } from "src/server/utils/constants/httpsRequestMethods";
 import { errorSummary } from "src/server/utils/errorSummary";
 import { isConsoleLayout } from "src/server/utils/getConsoleLayout";
@@ -125,6 +127,14 @@ export default async function handleAction(nextRequest, nextResponse) {
           return nextResponse.status(401).json({ message: "Not authenticated" });
         }
 
+        // The console layout shows only the NMC² services: requests that name another service
+        // end here, and responses lose every record of another service (consoleServiceFilter.ts)
+        const consoleVisibility =
+          isConsoleLayout() && authorization ? await getConsoleVisibility(authorization) : undefined;
+        if (consoleVisibility && isHiddenRequest(endpoint, queryParams, consoleVisibility)) {
+          return nextResponse.status(404).send({ message: "Not found" });
+        }
+
         // Prepare request options
         const requestOptions = {
           params: {
@@ -178,6 +188,10 @@ export default async function handleAction(nextRequest, nextResponse) {
             });
           }
 
+          if (consoleVisibility && isHiddenRecord(responseData, consoleVisibility)) {
+            return nextResponse.status(404).send({ message: "Not found" });
+          }
+
           // Set response status
           const responseStatusCode = fetchResponse?.status || 200;
           nextResponse.status(responseStatusCode);
@@ -191,15 +205,18 @@ export default async function handleAction(nextRequest, nextResponse) {
           // Send response data. Snapshot and instance responses lose their credentials first:
           // their records carry database passwords and object storage keys.
           if (responseData) {
+            const visibleData = consoleVisibility
+              ? filterConsolePayload(responseData, consoleVisibility)
+              : responseData;
             nextResponse.send(
               isSnapshotEndpoint(normalizedEndpoint)
-                ? sanitizeSnapshotPayload(responseData)
+                ? sanitizeSnapshotPayload(visibleData)
                 : isInstanceEndpoint(normalizedEndpoint)
-                  ? sanitizeInstancePayload(responseData, {
+                  ? sanitizeInstancePayload(visibleData, {
                       // The console layout's Monitoring tab never needs the Grafana login
                       stripMetricsCredentials: isConsoleLayout(),
                     })
-                  : responseData
+                  : visibleData
             );
           } else {
             nextResponse.send();

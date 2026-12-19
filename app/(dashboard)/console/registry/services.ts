@@ -1,6 +1,7 @@
 import BucketIcon from "src/components/Icons/Bucket/BucketIcon";
 import ClusterIcon from "src/components/Icons/Cluster/ClusterIcon";
 import QueueIcon from "src/components/Icons/Queue/QueueIcon";
+import { CONSOLE_SERVICE_NAME_PATTERNS } from "src/constants/consoleServiceMatch";
 import { CONSOLE_WORKFLOW_VERBS } from "src/constants/consoleWorkflows";
 
 import ArmadaQueuesTab from "../components/extensions/ArmadaQueuesTab";
@@ -37,7 +38,7 @@ const objectStorage: ConsoleServiceDefinition = {
   entity: { singular: "object store", plural: "object stores" },
   description:
     "An object store runs RustFS, an S3-compatible object storage server, with its own S3 endpoint and web console. Create buckets here and connect any S3 client, such as the AWS CLI, boto3 or rclone.",
-  match: { serviceNamePattern: /rustfs/i },
+  match: { serviceNamePattern: CONSOLE_SERVICE_NAME_PATTERNS["object-storage"] },
   nameTagKey: "name",
   namePrefix: "storage",
   list: {
@@ -105,7 +106,7 @@ const batch: ConsoleServiceDefinition = {
   entity: { singular: "cluster", plural: "clusters" },
   description:
     "A batch cluster runs Armada, which queues batch jobs and schedules them on Kubernetes with fair sharing between queues. Create queues here, submit jobs through the REST API or armadactl, and follow them in Lookout.",
-  match: { serviceNamePattern: /armada/i },
+  match: { serviceNamePattern: CONSOLE_SERVICE_NAME_PATTERNS.batch },
   nameTagKey: "name",
   namePrefix: "batch",
   list: {
@@ -157,7 +158,7 @@ const slurm: ConsoleServiceDefinition = {
   entity: { singular: "cluster", plural: "clusters" },
   description:
     "A Slurm cluster runs Slurm on Kubernetes with Soperator. You work on it from the login node over SSH, and this console shows its nodes and jobs.",
-  match: { serviceNamePattern: /soperator|slurm/i },
+  match: { serviceNamePattern: CONSOLE_SERVICE_NAME_PATTERNS.slurm },
   nameTagKey: "name",
   namePrefix: "slurm",
   list: {

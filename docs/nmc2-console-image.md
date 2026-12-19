@@ -16,6 +16,18 @@ This branch (`nmc2-console-layout`) builds the customer portal with the console 
 | Batch Scheduling | `batch`          | service name `/armada/i` | Overview, Queues, Jobs, Connect, Lookout, Monitoring, Logs, Settings|
 | Slurm Clusters   | `slurm`          | service name `/soperator\|slurm/i` | Overview, Nodes, Jobs, Connect, Monitoring, Logs, Settings|
 
+## Service filter
+
+While the console layout is active, the portal shows only the NMC² services, even when the provider org offers others, such as the Demo Org's Postgres and Supabase offerings. The filter runs on the server, so hidden services never reach the browser:
+
+- `src/constants/consoleServiceMatch.ts` holds the service name patterns (`/rustfs/i`, `/armada/i`, `/soperator|slurm/i`). The console registry matches offerings with the same patterns, so the filter and the registry cannot drift apart.
+- `src/server/api/consoleVisibility.ts` reads the signed-in user's offerings and subscriptions with the user's own token, caches them for a minute per token, and collects the IDs of every other service with its plans, resources, URL keys and subscriptions.
+- `src/server/utils/consoleServiceFilter.ts` applies them in the API proxy (`pages/api/action.js`). A request whose path or query names a hidden service, plan or subscription returns 404 without reaching the backend. A response that is itself a hidden record, such as a hidden instance, returns 404. Every list in every other response loses its hidden records, by service ID, plan ID, subscription ID, resource ID or service name. This covers the offerings and subscriptions that every page loads, and the instance, snapshot, audit event, notification, cloud account and billing lists built on them.
+- The portal's own routes apply the same rules: `/api/console-billing-usage` reads only NMC² subscriptions, and the workflow runs, metrics, metrics events and snapshots routes answer 404 for an instance of a hidden service.
+- If the backend cannot be read, the visibility sets are empty and records are still filtered by their service name.
+
+Direct URLs to a hidden instance render the console's "not found" state. The default portal routes show "Product Not Found", because the hidden offering and subscription are missing from their data. The unit test is `scripts/console-service-filter.test.mjs` (`yarn test:console-service-filter`).
+
 ## Monitoring and Logs
 
 The Monitoring tab renders the service's dashboard from `src/constants/consoleMetrics/dashboards/` when the plan enables customer metrics. The portal server resolves the dashboard's query IDs to PromQL in `pages/api/console-metrics.ts` and runs them against the instance's Grafana datasource `prom-<instance ID>`, with the Grafana login from the instance's metrics configuration; the browser never sees an expression or a credential. Every expression filters on `namespace="$namespace"`.

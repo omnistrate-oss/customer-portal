@@ -1,6 +1,8 @@
 import type { NextApiRequest, NextApiResponse } from "next";
 
+import { isConsoleServiceName } from "src/constants/consoleServiceMatch";
 import { getConsoleBillingUsage, getUserSubscriptions } from "src/server/api/console-billing-usage";
+import { isConsoleLayout } from "src/server/utils/getConsoleLayout";
 import { getEnvironmentType } from "src/server/utils/getEnvironmentType";
 import { validateUserToken } from "src/server/utils/validateUserToken";
 import type { ConsoleBillingUsageResponse } from "src/types/consoleBillingUsage";
@@ -43,7 +45,10 @@ export default async function handler(
   }
 
   try {
-    const subscriptions = await getUserSubscriptions(authentication.authToken);
+    // The console layout shows only the NMC² services, so other subscriptions are not read
+    const subscriptions = (await getUserSubscriptions(authentication.authToken)).filter(
+      (subscription) => !isConsoleLayout() || isConsoleServiceName(subscription.serviceName)
+    );
     const response = subscriptions.length
       ? await getConsoleBillingUsage(subscriptions, {
           startDate: startDate.toISOString(),

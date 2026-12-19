@@ -2,7 +2,9 @@ import type { NextApiRequest, NextApiResponse } from "next";
 import createFetchClient from "openapi-fetch";
 
 import { baseDomain } from "src/api/client";
+import { isConsoleServiceName } from "src/constants/consoleServiceMatch";
 import { CONSOLE_WORKFLOW_VERB_LIST, type ConsoleWorkflowRunResponse } from "src/constants/consoleWorkflows";
+import { isConsoleLayout } from "src/server/utils/getConsoleLayout";
 import { getEnvironmentType } from "src/server/utils/getEnvironmentType";
 import { validateUserToken } from "src/server/utils/validateUserToken";
 import type { paths } from "src/types/schema";
@@ -62,6 +64,8 @@ async function resolveInstanceScope(instanceId: string, authToken: string): Prom
     headers,
   });
   if (!service.response.ok) return null;
+  // The console layout hides every service other than the NMC² services
+  if (isConsoleLayout() && !isConsoleServiceName(service.data?.serviceName)) return null;
   const offering = service.data?.offerings?.find((item) => item.productTierID === productTierId);
   if (!offering?.serviceEnvironmentID) return null;
 
