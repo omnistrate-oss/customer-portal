@@ -7,12 +7,13 @@ import { consoleColors } from "src/themeConfig";
 import { Text } from "components/Typography/Typography";
 
 import { formatRelativeTime } from "../../utils";
+import { TabPlaceholder } from "../detail/ConsoleDetailParts";
 import { ConsoleButton, ConsoleCard } from "../ui/ConsoleUI";
 
 import { isRunActive, WorkflowRun } from "./workflowRuns";
 import WorkflowRunStatusBadge from "./WorkflowRunStatusBadge";
 
-type KafkaListHeaderProps = {
+type WorkflowListHeaderProps = {
   title: string;
   /** The latest list run, successful or not */
   latestRun?: WorkflowRun;
@@ -30,7 +31,7 @@ type KafkaListHeaderProps = {
 };
 
 /** Title, freshness and Refresh button of a list that a custom workflow reads */
-export const KafkaListHeader: FC<KafkaListHeaderProps> = ({
+export const WorkflowListHeader: FC<WorkflowListHeaderProps> = ({
   title,
   latestRun,
   latestSuccess,
@@ -53,7 +54,7 @@ export const KafkaListHeader: FC<KafkaListHeaderProps> = ({
           </Text>
           <Text size="xsmall" weight="regular" color={consoleColors.textSecondary}>
             {loading
-              ? "Reading the list. This takes about 15 seconds."
+              ? "Reading the list. This usually takes under a minute."
               : latestSuccess
                 ? `As of ${formatRelativeTime(latestSuccess.finishedAt || latestSuccess.startedAt)}${
                     appliesChanges ? ", with later changes from this console applied" : ""
@@ -88,7 +89,7 @@ export const KafkaListHeader: FC<KafkaListHeaderProps> = ({
   );
 };
 
-type KafkaRecentRunsProps = {
+type WorkflowRecentRunsProps = {
   runs: WorkflowRun[];
   isAwaiting: boolean;
   /** Title of a run, from what the console requested or from the run's result. It never includes a password. */
@@ -99,7 +100,7 @@ type KafkaRecentRunsProps = {
 const RECENT_RUN_LIMIT = 8;
 
 /** The latest create and delete runs with their status and, for failed runs, the workflow's error */
-export const KafkaRecentRuns: FC<KafkaRecentRunsProps> = ({ runs, isAwaiting, describe, testId }) => (
+export const WorkflowRecentRuns: FC<WorkflowRecentRunsProps> = ({ runs, isAwaiting, describe, testId }) => (
   <>
     <Text size="small" weight="semibold" color={consoleColors.textPrimary} sx={{ mt: "24px", mb: "8px" }}>
       Recent changes
@@ -158,11 +159,10 @@ export const KafkaRecentRuns: FC<KafkaRecentRunsProps> = ({ runs, isAwaiting, de
   </>
 );
 
-/** Shown when the instance's plan does not offer the tab's workflows */
-export const KafkaWorkflowsUnavailable: FC<{ entity: string; what: string }> = ({ entity, what }) => (
-  <Box sx={{ padding: "12px 16px", borderRadius: "8px", backgroundColor: consoleColors.neutralBg }}>
-    <Text size="small" weight="regular" color={consoleColors.neutralText}>
-      Managing {what} from the console is not available for this {entity} yet.
-    </Text>
-  </Box>
+/** Shown when the instance's plan version does not offer the tab's workflows */
+export const WorkflowUnavailable: FC<{ what: string }> = ({ what }) => (
+  <TabPlaceholder
+    title="Not available for this plan version"
+    description={`${what} needs a workflow that this instance's plan version does not offer yet. The tab works once the instance runs a plan version that includes it.`}
+  />
 );

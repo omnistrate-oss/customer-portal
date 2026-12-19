@@ -105,6 +105,12 @@ const ConsoleInstancePage = ({
   const requestedTab = searchParams?.get("tab");
   const currentTab: string = requestedTab && tabs.some((tab) => tab.id === requestedTab) ? requestedTab : "overview";
   const currentExtraTab = extraTabs.find((tab) => tab.id === currentTab);
+  // "How to connect" opens the standard Connection tab, or a service's own Connect tab
+  const connectTabId = baseTabs.includes("connection")
+    ? "connection"
+    : extraTabs.some((tab) => tab.id === "connect")
+      ? "connect"
+      : "";
 
   const primaryEndpoint = instance
     ? getEndpointRows(instance, service?.detail.connection?.defaultPort || 0)[0]
@@ -196,8 +202,8 @@ const ConsoleInstancePage = ({
                 refetchInstances();
               }}
             />
-            {baseTabs.includes("connection") && (
-              <ConsoleButton tone="secondary" onClick={() => selectTab("connection")}>
+            {!!connectTabId && (
+              <ConsoleButton tone="secondary" onClick={() => selectTab(connectTabId)}>
                 How to connect
               </ConsoleButton>
             )}

@@ -14,7 +14,7 @@ import { ResourceInstance } from "src/types/resourceInstance";
  * "Additional parameters".
  */
 
-export type ConsoleNavSectionId = "data-infrastructure";
+export type ConsoleNavSectionId = "storage" | "compute";
 
 export type ConsoleNavSection = {
   id: ConsoleNavSectionId;
@@ -210,7 +210,7 @@ export type ConsoleConnectionConfig = {
 };
 
 export type ConsoleServiceDefinition = {
-  /** URL segment, for example "postgresql" */
+  /** URL segment, for example "object-storage" */
   slug: string;
   navLabel: string;
   navSection: ConsoleNavSectionId;

@@ -12,35 +12,12 @@ import { InputParameter } from "src/types/serviceOffering";
  */
 export type WorkflowRunStatus = "PENDING" | "RUNNING" | "SUCCEEDED" | "FAILED";
 
-export type VectorIndexRow = {
-  schema: string;
-  table: string;
-  column: string;
-  type: string;
-  indexName: string | null;
-  indexMethod: string | null;
-  indexSize: string | null;
-};
-
-export type CreatedVectorIndex = {
-  indexName: string;
-  schema?: string;
-  table?: string;
-  column?: string;
-  method?: string;
-  distance?: string;
-  indexSize?: string;
-  durationMs?: number;
-};
-
 export type WorkflowRun = {
   executionId: string;
   verb: string;
   status: WorkflowRunStatus;
   startedAt?: string;
   finishedAt?: string;
-  rows?: VectorIndexRow[];
-  createdIndex?: CreatedVectorIndex;
   error?: string;
   /** The parsed result JSON of a successful run, for consumers with their own result shape */
   result?: Record<string, unknown>;
@@ -94,44 +71,11 @@ export const toWorkflowRun = (run: ConsoleWorkflowRunResponse): WorkflowRun => {
   }
   if (status !== "SUCCESS" && status !== "SUCCEEDED" && status !== "COMPLETED") return { ...base, status: "RUNNING" };
 
-  // The SQL can fail inside a run that the platform reports as successful
-  if (text(result?.error)) return { ...base, status: "FAILED", error: text(result?.error) };
-  if (!Array.isArray(result?.rows) && !text(result?.index)) return { ...base, status: "SUCCEEDED", result };
-
-  if (Array.isArray(result?.rows)) {
-    // Other workflows, such as the ClickHouse runQuery, return rows of their own shape in `result`
-    const rows = (result.rows as unknown[])
-      .map((row) => (row && typeof row === "object" ? (row as Record<string, unknown>) : {}))
-      .map((row) => ({
-        schema: text(row.schema) || "",
-        table: text(row.table) || "",
-        column: text(row.column) || "",
-        type: text(row.type) || "",
-        indexName: text(row.index) || null,
-        indexMethod: text(row.method) || null,
-        indexSize: text(row.index_size) || null,
-      }));
-    return { ...base, status: "SUCCEEDED", rows, result };
+  // A workflow can report a failure inside a run that the platform reports as successful. The
+  // NMC² workflows return { "ok": false, "error": "..." } then.
+  if (text(result?.error) || result?.ok === false) {
+    return { ...base, status: "FAILED", error: text(result?.error) || "The workflow failed." };
   }
-
-  if (text(result?.index)) {
-    return {
-      ...base,
-      status: "SUCCEEDED",
-      result,
-      createdIndex: {
-        indexName: text(result?.index) as string,
-        schema: text(result?.schema),
-        table: text(result?.table),
-        column: text(result?.column),
-        method: text(result?.method),
-        distance: text(result?.distance),
-        indexSize: text(result?.index_size),
-        durationMs: typeof result?.duration_ms === "number" ? result.duration_ms : undefined,
-      },
-    };
-  }
-
   return { ...base, status: "SUCCEEDED", result };
 };
 

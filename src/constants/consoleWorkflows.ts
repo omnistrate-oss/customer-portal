@@ -3,29 +3,22 @@
  * workflow runs only for these verbs, and the console registry refers to them by purpose.
  */
 export const CONSOLE_WORKFLOW_VERBS = {
-  listVectorIndexes: "VECTORLISTINDEXES",
-  createVectorIndex: "VECTORCREATEINDEX",
-  // Deployment modes contract (omnistrate/nebius-poc#10): workflow keys describeMembers and switchover
-  describeMembers: "DESCRIBEMEMBERS",
+  // The NMC² tab contract (docs/nmc2-tab-contract.md). The plans declare
+  // the verbs in camelCase, for example listBuckets; the portal compares them in upper case.
+  // Object Storage (RustFS)
+  listBuckets: "LISTBUCKETS",
+  createBucket: "CREATEBUCKET",
+  deleteBucket: "DELETEBUCKET",
+  // Batch Scheduling (Armada)
+  listQueues: "LISTQUEUES",
+  createQueue: "CREATEQUEUE",
+  listJobs: "LISTJOBS",
+  // Slurm Clusters (Soperator)
+  slurmNodes: "SLURMNODES",
+  slurmJobs: "SLURMJOBS",
+  // Deployment modes contract (omnistrate/nebius-poc#10). The metrics events route reads
+  // switchover runs, so the verb stays although no NMC² service runs it.
   switchover: "SWITCHOVER",
-  // Point-in-time recovery (omnistrate/nebius-poc#15)
-  recoveryWindow: "RECOVERYWINDOW",
-  // Kafka plan (omnistrate/nebius-poc#27): topics and users
-  listTopics: "LISTTOPICS",
-  createTopic: "CREATETOPIC",
-  deleteTopic: "DELETETOPIC",
-  listUsers: "LISTUSERS",
-  createUser: "CREATEUSER",
-  deleteUser: "DELETEUSER",
-  // ClickHouse plan (omnistrate/nebius-poc#43): databases, tables and read-only queries
-  listTables: "LISTTABLES",
-  runQuery: "RUNQUERY",
-  createDatabase: "CREATEDATABASE",
-  dropDatabase: "DROPDATABASE",
-  // Cassandra plan (omnistrate/nebius-poc#35): keyspaces and Reaper repairs
-  listKeyspaces: "LISTKEYSPACES",
-  createKeyspace: "CREATEKEYSPACE",
-  describeRepairs: "DESCRIBEREPAIRS",
 } as const;
 
 export const CONSOLE_WORKFLOW_VERB_LIST: string[] = Object.values(CONSOLE_WORKFLOW_VERBS);
