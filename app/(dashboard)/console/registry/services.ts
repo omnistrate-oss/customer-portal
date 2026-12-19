@@ -157,7 +157,7 @@ const slurm: ConsoleServiceDefinition = {
   createTitle: "Create Slurm cluster",
   entity: { singular: "cluster", plural: "clusters" },
   description:
-    "A Slurm cluster runs Slurm on Kubernetes with Soperator. You work on it from the login node over SSH, and this console shows its nodes and jobs.",
+    "A Slurm cluster runs Slurm on Kubernetes with Soperator. You work on it from the login node over SSH as root with your SSH key, and this console shows its nodes and jobs.",
   match: { serviceNamePattern: CONSOLE_SERVICE_NAME_PATTERNS.slurm },
   nameTagKey: "name",
   namePrefix: "slurm",
@@ -170,9 +170,14 @@ const slurm: ConsoleServiceDefinition = {
     ],
   },
   create: {
-    // The plan is still being built, so every parameter appears under "Additional parameters"
-    sections: [],
-    fields: {},
+    sections: [{ title: "Access", params: ["sshPublicKey"] }],
+    fields: {
+      sshPublicKey: {
+        label: "SSH public key",
+        description:
+          "The public key for root on the login node, such as the contents of ~/.ssh/id_ed25519.pub. You sign in with the matching private key.",
+      },
+    },
   },
   detail: {
     tabs: ["overview", "monitoring", "logs", "settings"],

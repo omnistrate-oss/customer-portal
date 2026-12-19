@@ -167,43 +167,61 @@ export const ArmadaConnectTab: FC<ConsoleExtraTabProps> = ({ instance }) => {
   );
 };
 
-const LOGIN_ENDPOINT_KEYS = ["login", "ssh"];
-const LOGIN_PLACEHOLDER = "<login node address>";
+const SBATCH_EXAMPLE = [
+  "cat > hello.sbatch <<'EOF'",
+  "#!/bin/bash",
+  "#SBATCH --job-name=hello",
+  "#SBATCH --nodes=1",
+  "#SBATCH --ntasks=1",
+  "#SBATCH --time=00:01:00",
+  "#SBATCH --output=hello-%j.out",
+  "srun hostname",
+  "EOF",
+  "sbatch hello.sbatch",
+  "squeue",
+  "cat hello-*.out",
+].join("\n");
 
-/** How to reach the login node of a Slurm cluster over SSH */
+/** How to reach the login node of a Slurm cluster over SSH, from the instance's login endpoint */
 export const SlurmConnectTab: FC<ConsoleExtraTabProps> = ({ instance }) => {
-  const loginURL = LOGIN_ENDPOINT_KEYS.map((key) => getEndpointURL(instance, key)).find(Boolean) || "";
-  // SSH has no scheme or port in the address; the helper adds https:// for web endpoints
-  const host = loginURL ? hostOf(loginURL).replace(/:\d+$/, "") : LOGIN_PLACEHOLDER;
+  const loginURL = getEndpointURL(instance, "login");
+  if (!loginURL) {
+    return (
+      <TabPlaceholder
+        title="The login node is not available yet"
+        description="The login node's address appears here when the cluster is running and reports its endpoints."
+      />
+    );
+  }
+  // The login endpoint serves SSH on port 22; the helper returns it as a URL, so only the host is kept
+  const host = hostOf(loginURL).replace(/:\d+$/, "");
   return (
     <ConnectGuide
       title="Connect to the login node"
-      intro="You work on the cluster from its login node over SSH. The login node accepts the SSH public keys that the cluster was created with."
+      intro="You work on the cluster from its login node over SSH as root. The login node accepts the SSH public key that you entered when you created the cluster."
       testId="console-slurm-connect"
       rows={[
-        {
-          label: "Login node",
-          value: loginURL ? host : "Not reported by this plan version yet",
-          copyText: loginURL ? host : undefined,
-        },
+        { label: "Login node", value: host, copyText: host },
         { label: "Port", value: "22" },
         { label: "User", value: "root" },
+        { label: "Key", value: "The private key that matches the SSH public key of the cluster" },
       ]}
-      note={
-        loginURL
-          ? undefined
-          : "This plan version does not report the address of the login node yet. The commands below use a placeholder until it does."
-      }
       snippets={[
         {
           title: "SSH",
-          description: "Use the private key that matches one of the cluster's public keys.",
+          description: "Replace the key path with the private key that matches the public key you entered.",
           code: `ssh -i ~/.ssh/id_ed25519 root@${host}`,
         },
         {
           title: "Check the cluster",
           description: "On the login node, list the partitions and nodes, then run a command on one node.",
-          code: ["sinfo", "srun -N1 hostname", "squeue"].join("\n"),
+          code: ["sinfo", "srun -N1 hostname"].join("\n"),
+        },
+        {
+          title: "Submit a batch job",
+          description:
+            "Writes a one-node batch script, submits it with sbatch, shows the queue, and prints the job's output when it has finished.",
+          code: SBATCH_EXAMPLE,
         },
       ]}
     />

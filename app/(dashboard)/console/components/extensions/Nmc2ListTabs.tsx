@@ -87,8 +87,8 @@ export const SlurmJobsTab: FC<ConsoleExtraTabProps> = ({ service, instance }) =>
     verb={service.detail.workflows?.slurmJobs}
     title="Jobs"
     what="The Jobs tab"
-    emptyHint="Refresh to read the jobs of this cluster."
-    emptyText="No jobs yet"
+    emptyHint="Refresh to read the running, pending and recently finished jobs of this cluster."
+    emptyText="No jobs. Slurm accounting is off on this cluster, so finished jobs are listed for 10 minutes only."
     rowsNoun="jobs"
     parse={getListedSlurmJobs}
     getRowKey={(job) => job.jobId}
