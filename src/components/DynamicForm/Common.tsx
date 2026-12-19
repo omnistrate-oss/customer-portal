@@ -30,13 +30,19 @@ const updateCursorPosition = (element, position) => {
   });
 };
 
+// Tooltip on the disabled Show control of a hidden password that has no typed value yet.
+const SHOW_TOGGLE_DISABLED_MESSAGE = "The current value can't be shown";
+
 export const MultilinePasswordInput = ({ field, formData }) => {
   const [isPasswordVisible, setIsPasswordVisible] = useState(false);
   const textAreaRef = useRef(null);
   const compositionRef = useRef(false);
 
   const currentValue = field.value ?? formData.values[field.name] ?? "";
-  const displayValue = isPasswordVisible ? currentValue : currentValue.replace(/[^\n]/g, "•");
+  // A hidden value has nothing to reveal until the user types a replacement.
+  const isToggleDisabled = Boolean(field.disabled || field.disableShowToggle);
+  const showPlainText = isPasswordVisible && !field.disableShowToggle;
+  const displayValue = showPlainText ? currentValue : currentValue.replace(/[^\n]/g, "•");
 
   // Create synthetic event helper
   const createChangeEvent = (newValue) => ({
@@ -150,7 +156,7 @@ export const MultilinePasswordInput = ({ field, formData }) => {
   };
 
   // Conditionally apply masked input handlers
-  const maskedInputHandlers = !isPasswordVisible
+  const maskedInputHandlers = !showPlainText
     ? {
         onCopy: preventDefaultHandler,
         onCut: preventDefaultHandler,
@@ -163,7 +169,7 @@ export const MultilinePasswordInput = ({ field, formData }) => {
     : {};
 
   const toggleVisibility = () => {
-    if (!field.disabled) {
+    if (!isToggleDisabled) {
       setIsPasswordVisible(!isPasswordVisible);
     }
   };
@@ -179,7 +185,8 @@ export const MultilinePasswordInput = ({ field, formData }) => {
       inputRef={textAreaRef}
       value={displayValue}
       disabled={field.disabled}
-      onChange={isPasswordVisible ? handleChange : undefined}
+      placeholder={field.placeholder}
+      onChange={showPlainText ? handleChange : undefined}
       sx={{
         "& .MuiInputAdornment-root": {
           border: "none",
@@ -189,29 +196,39 @@ export const MultilinePasswordInput = ({ field, formData }) => {
       }}
       inputProps={{
         "data-testid": field.dataTestId || "multi-line-password-field",
+        "aria-describedby": field.hintId,
         ...maskedInputHandlers,
       }}
       InputProps={{
         endAdornment: (
           <InputAdornment position="end">
-            <Text
-              as="span"
-              size="xsmall"
-              weight="medium"
-              style={{
-                color: "#7F56D9",
-                cursor: field.disabled ? "not-allowed" : "pointer",
-                userSelect: "none",
-                paddingRight: "14px",
-                width: "46px",
-                textAlign: "center",
-                opacity: field.disabled ? 0.6 : 1,
-              }}
-              onClick={toggleVisibility}
-              tabIndex={field.disabled ? -1 : 0}
+            <Tooltip
+              title={field.disableShowToggle ? SHOW_TOGGLE_DISABLED_MESSAGE : ""}
+              placement="top-end"
+              describeChild
             >
-              {isPasswordVisible ? "Hide" : "Show"}
-            </Text>
+              <Text
+                as="span"
+                size="xsmall"
+                weight="medium"
+                role="button"
+                aria-disabled={isToggleDisabled}
+                data-testid={`${field.name}-visibility-toggle`}
+                style={{
+                  color: "#7F56D9",
+                  cursor: isToggleDisabled ? "not-allowed" : "pointer",
+                  userSelect: "none",
+                  paddingRight: "14px",
+                  width: "46px",
+                  textAlign: "center",
+                  opacity: isToggleDisabled ? 0.6 : 1,
+                }}
+                onClick={toggleVisibility}
+                tabIndex={isToggleDisabled ? -1 : 0}
+              >
+                {showPlainText ? "Hide" : "Show"}
+              </Text>
+            </Tooltip>
             {field.showPasswordGenerator && !field.disabled && (
               <Tooltip title="Password Generator" placement="top-end">
                 <Box
@@ -260,6 +277,12 @@ export const TextInput = ({ field, formData }: { field: Field; formData: any }) 
     <TextField
       inputProps={{
         "data-testid": field.dataTestId ?? "",
+        "aria-describedby": field.hintId,
+        // A malformed number ("1e") reads as "" in the DOM; report it so the form can show an inline error.
+        ...(field.onBadNumberInput && {
+          onInput: (e: React.FormEvent<HTMLInputElement>) =>
+            field.onBadNumberInput?.(e.currentTarget.validity.badInput),
+        }),
       }}
       type={field.type === "number" ? "number" : "text"}
       id={field.name}
@@ -370,6 +393,7 @@ export const RadioField = ({ field, formData }) => {
     <RadioGroup
       row={field.radioLayout !== "column"}
       name={field.name}
+      aria-describedby={field.hintId}
       value={field.value !== undefined ? field.value : values[field.name]} // For the case when value might be 'false'
       onChange={(e) => {
         field.onChange?.(e);
@@ -419,6 +443,10 @@ export const RadioField = ({ field, formData }) => {
   );
 };
 
+// The theme's custom gray scale is not in MUI's palette types.
+const placeholderColor = (theme: unknown) =>
+  (theme as { palette: { gray: Record<string, string> } }).palette.gray["500"];
+
 export const SingleSelectAutocomplete = ({ field, formData }) => {
   return (
     <Autocomplete
@@ -436,6 +464,10 @@ export const SingleSelectAutocomplete = ({ field, formData }) => {
       }}
       disabled={field.disabled}
       getOptionLabel={(option) => option}
+      placeholder={field.placeholder}
+      // Match the placeholder color of the text fields next to it.
+      sx={field.placeholder ? { "& .MuiAutocomplete-input::placeholder": { color: placeholderColor } } : undefined}
+      inputProps={{ "aria-describedby": field.hintId }}
       error={Boolean(formData.touched[field.name] && formData.errors[field.name])}
     />
   );
@@ -448,7 +480,9 @@ export const MultiSelectAutocomplete = ({ field, formData }) => {
       multiple
       options={field.menuItems || []}
       name={field.name}
-      value={field.value ?? field.values[field.name] ?? ""}
+      // MUI needs an array here; a required value the API does not return arrives as "" or undefined.
+      value={Array.isArray(field.value) ? field.value : []}
+      inputProps={{ "aria-describedby": field.hintId }}
       onChange={(e, newValue) => {
         field.onChange?.(e);
         formData.setFieldValue(field.name, newValue);

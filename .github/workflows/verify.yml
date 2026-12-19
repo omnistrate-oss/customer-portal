@@ -59,6 +59,9 @@ jobs:
       - name: Password generator tests
         run: yarn test:generate-random-password
 
+      - name: Modify instance required-field tests
+        run: yarn test:modify-required-fields
+
       - name: Auth route tests
         run: yarn test:auth-routes
 
