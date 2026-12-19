@@ -13,7 +13,7 @@ import type { ClusterLoad, LoadMetric } from "./useClusterLoad";
 import type { MapCluster, MapRegion } from "./useMapData";
 import { loadColor } from "./WorldMap";
 
-/** A trend line in the de-emphasis ink with the latest point in the lime and its edge */
+/** A trend line in the de-emphasis ink with the latest point in the map accent and its edge */
 export const Sparkline: FC<{ values: (number | null)[]; width?: number; height?: number }> = ({
   values,
   width = 72,

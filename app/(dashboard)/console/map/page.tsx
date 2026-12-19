@@ -27,7 +27,7 @@ const STATUS_FILTERS: { value: string; label: string; matches: (cluster: MapClus
 ];
 
 const MAP_DESCRIPTION =
-  "Lime marks regions with clusters, and the marker's edge shows the highest CPU use of the region's clusters against their presets over the last 30 minutes. A red glow marks clusters that need attention. Hover or select a region for each cluster's status, CPU, memory, disk and throughput, and its recent activity.";
+  "Blue marks regions with clusters, and the marker's edge shows the highest CPU use of the region's clusters against their presets over the last 30 minutes. A red glow marks clusters that need attention. Hover or select a region for each cluster's status, CPU, memory, disk and throughput, and its recent activity.";
 
 /** A stat tile: sentence-case label and a semibold value, with an optional caption */
 const SummaryTile: FC<{ label: string; value: ReactNode; caption?: ReactNode; testId: string }> = ({
