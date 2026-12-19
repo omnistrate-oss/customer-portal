@@ -170,7 +170,11 @@ const SignInForm: FC<SignInFormProps> = ({
       </Stack>
 
       {environmentType === "PROD" && (
-        <Text size="small" weight="regular" sx={{ color: "rgb(17, 28, 48)", textAlign: "center", fontSize: "15px", mt: "24px" }}>
+        <Text
+          size="small"
+          weight="regular"
+          sx={{ color: "rgb(17, 28, 48)", textAlign: "center", fontSize: "15px", mt: "24px" }}
+        >
           New to {CONSOLE_BRAND.name}?{" "}
           <Link href="/signup" style={{ color: theme.palette.primary.main, fontWeight: 500, textDecoration: "none" }}>
             Sign up

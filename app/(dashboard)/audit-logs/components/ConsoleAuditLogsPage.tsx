@@ -252,7 +252,9 @@ const ConsoleAuditLogsPage = () => {
             <Box role="columnheader" aria-label="Details" />
           </Box>
 
-          <Box sx={{ border: `1px solid ${consoleColors.line}`, borderRadius: consoleShape.radius, overflow: "hidden" }}>
+          <Box
+            sx={{ border: `1px solid ${consoleColors.line}`, borderRadius: consoleShape.radius, overflow: "hidden" }}
+          >
             {isLoading ? (
               <Box sx={{ padding: "48px 0" }}>
                 <LoadingSpinner />
