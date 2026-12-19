@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useQueries } from "@tanstack/react-query";
 import useCustomNetworks from "app/(dashboard)/custom-networks/hooks/useCustomNetworks";
 import { useFormik } from "formik";
@@ -75,14 +75,13 @@ const InstanceForm = ({
   const { orgName } = useProviderOrgDetails();
 
   // Number inputs the browser reports as malformed (for example "1e"); their value reads as "" so the form can't tell.
-  const badNumberKeysRef = useRef(new Set<string>());
+  const [badNumberKeys] = useState(() => new Set<string>());
 
   // Forget malformed-number state when the form closes or switches to another instance.
   useEffect(() => {
-    const badNumberKeys = badNumberKeysRef.current;
     badNumberKeys.clear();
     return () => badNumberKeys.clear();
-  }, [selectedInstance?.id]);
+  }, [badNumberKeys, selectedInstance?.id]);
 
   // State for validation schema
   const [validationSchema, setValidationSchema] = useState(() =>
@@ -578,13 +577,13 @@ const InstanceForm = ({
   const { validateForm } = rawFormData;
   const handleBadNumberInput = useCallback(
     (key: string, isBad: boolean) => {
-      if (badNumberKeysRef.current.has(key) === isBad) return;
-      if (isBad) badNumberKeysRef.current.add(key);
-      else badNumberKeysRef.current.delete(key);
+      if (badNumberKeys.has(key) === isBad) return;
+      if (isBad) badNumberKeys.add(key);
+      else badNumberKeys.delete(key);
       // The form value may not change (for example "1e" then "1e5" keeps reading as ""), so re-validate explicitly.
       queueMicrotask(() => validateForm());
     },
-    [validateForm]
+    [badNumberKeys, validateForm]
   );
   const deploymentOfferingsObj = useMemo(
     () =>
@@ -823,14 +822,14 @@ const InstanceForm = ({
           param,
           isTrimmed ? value.trim() : value,
           previousValues[param.key],
-          badNumberKeysRef.current.has(param.key)
+          badNumberKeys.has(param.key)
         );
         return message ? this.createError({ message }) : true;
       });
     });
 
     return yup.object().shape(requestParamsValidation);
-  }, [resourceSchemaData, formData.values.cloudProvider, selectedInstance]);
+  }, [resourceSchemaData, formData.values.cloudProvider, selectedInstance, badNumberKeys]);
 
   // Check if the current offering is on-prem (has onprem_platform in input params)
   const isOnPremOffering = Boolean(
