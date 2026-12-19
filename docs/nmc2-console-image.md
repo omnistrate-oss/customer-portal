@@ -34,7 +34,9 @@ The Monitoring tab renders the service's dashboard from `src/constants/consoleMe
 
 - Object Storage: capacity used against usable, objects and buckets, size and objects by bucket, S3 requests by operation and by outcome, latency percentiles, ingress and egress, and container CPU, memory and volumes.
 - Batch Scheduling: scheduler leader and cycle time, queued jobs per queue, jobs scheduled, job state changes, job pods by phase, job run duration, and container CPU, memory and volumes. The executor's cluster capacity is left out, because on the shared plan it counts the whole shared cell.
-- Slurm Clusters: container CPU, memory and volumes until the Slurm series are verified.
+- Slurm Clusters: nodes by state, CPU and memory allocation per node, jobs by state and per partition, main and backfill scheduler cycle times, and container CPU, memory and volumes.
+
+When the instance has no readable `prom-<instance ID>` datasource, as on the dedicated plan's cell today, the tab says that metrics are not available for the instance yet.
 
 The Logs tab streams pod logs when the plan enables logs and Omnistrate reports the instance's pods.
 
