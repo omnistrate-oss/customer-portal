@@ -27,6 +27,7 @@
     "test:sanitize-html": "node --import tsx --test scripts/sanitize-html.test.mjs",
     "test:generate-random-password": "node --import tsx --test scripts/generate-random-password.test.mjs",
     "test:console-service-filter": "node --import tsx --test scripts/console-service-filter.test.mjs",
+    "test:sanitize-responses": "node --import tsx --test scripts/sanitize-instance-response.test.mjs scripts/sanitize-snapshot-response.test.mjs",
     "test:auth-routes": "node --import tsx --test scripts/reset-password-route.test.mjs scripts/sign-in-with-idp-route.test.mjs",
     "test:har-recorder-boundary": "node --import tsx --test scripts/har-recorder.test.mjs"
   },

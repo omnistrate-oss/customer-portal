@@ -85,3 +85,18 @@ test("removes the ClickHouse admin password and keeps the endpoints", () => {
   assert.equal(describe.result_params.nativeEndpoint, clickhouse.result_params.nativeEndpoint);
   assert.equal(describe.launch_input_params.networkAccess, "public");
 });
+
+test("keeps only the named result parameters when asked, and never launch input credentials", () => {
+  const record = {
+    id: "instance-2",
+    result_params: { rootUser: "admin", rootPassword: "exported-secret", postgresqlPassword: "DO-NOT-SHOW" },
+    launch_input_params: { rootPassword: "DO-NOT-SHOW" },
+  };
+  const kept = sanitizeInstancePayload(record, { keepResultParams: ["rootPassword", "adminPassword"] });
+  assert.equal(kept.result_params.rootPassword, "exported-secret");
+  assert.equal(kept.result_params.rootUser, "admin");
+  assert.equal(kept.result_params.postgresqlPassword, undefined);
+  assert.equal(kept.launch_input_params.rootPassword, undefined);
+  const stripped = sanitizeInstancePayload(record);
+  assert.doesNotMatch(JSON.stringify(stripped), /exported-secret|DO-NOT-SHOW/);
+});

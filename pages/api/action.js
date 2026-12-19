@@ -1,6 +1,7 @@
 import createFetchClient from "openapi-fetch";
 
 import { baseDomain } from "src/api/client";
+import { CONSOLE_EXPORTED_CREDENTIAL_PARAMS } from "src/constants/consoleCredentials";
 import { getConsoleVisibility } from "src/server/api/consoleVisibility";
 import { isAllowedRoute, normalizeEndpoint } from "src/server/utils/allowedRoutes";
 import { getAuthToken } from "src/server/utils/authCookie";
@@ -215,6 +216,8 @@ export default async function handleAction(nextRequest, nextResponse) {
                   ? sanitizeInstancePayload(visibleData, {
                       // The console layout's Monitoring tab never needs the Grafana login
                       stripMetricsCredentials: isConsoleLayout(),
+                      // The console shows the passwords that the NMC² plans export on purpose
+                      keepResultParams: isConsoleLayout() ? CONSOLE_EXPORTED_CREDENTIAL_PARAMS : [],
                     })
                   : visibleData
             );
