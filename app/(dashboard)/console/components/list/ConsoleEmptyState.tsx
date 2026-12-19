@@ -4,7 +4,7 @@ import { FC, ReactNode } from "react";
 import { Box, Stack } from "@mui/material";
 import { useTheme } from "@mui/material/styles";
 
-import { consoleColors } from "src/themeConfig";
+import { consoleColors, consoleShape } from "src/themeConfig";
 import { SVGIconProps } from "src/types/common/generalTypes";
 import { Text } from "components/Typography/Typography";
 
@@ -38,7 +38,7 @@ const ConsoleEmptyState: FC<ConsoleEmptyStateProps> = ({ title, description, ico
           sx={{
             width: { xs: 88, tablet: 132 },
             height: { xs: 88, tablet: 132 },
-            borderRadius: { xs: "24px", tablet: "36px" },
+            borderRadius: consoleShape.radius,
             display: "flex",
             alignItems: "center",
             justifyContent: "center",

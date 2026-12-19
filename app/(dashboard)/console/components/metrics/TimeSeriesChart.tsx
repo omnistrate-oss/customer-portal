@@ -4,7 +4,7 @@ import { FC, KeyboardEvent, memo, PointerEvent, useMemo, useRef } from "react";
 import { Box, Stack } from "@mui/material";
 
 import type { MetricChart, MetricEvent, MetricUnit } from "src/constants/consoleMetrics/types";
-import { consoleColors } from "src/themeConfig";
+import { consoleColors, consoleShape } from "src/themeConfig";
 import { Text } from "components/Typography/Typography";
 
 import { HoverStore, useDashboard, useElementWidth, useHoverSource, useHoverTime } from "./dashboardState";
@@ -386,7 +386,7 @@ export const TooltipBox: FC<{
         minWidth: 160,
         maxWidth: 320,
         padding: "8px 10px",
-        borderRadius: "6px",
+        borderRadius: consoleShape.radius,
         border: `1px solid ${consoleColors.line}`,
         backgroundColor: consoleColors.surfaceRaised,
         boxShadow: `0 4px 12px ${consoleColors.overlayShadow}`,

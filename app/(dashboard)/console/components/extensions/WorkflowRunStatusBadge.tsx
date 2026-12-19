@@ -3,6 +3,7 @@
 import { FC } from "react";
 import { Box } from "@mui/material";
 
+import { consoleShape } from "src/themeConfig";
 import { Text } from "components/Typography/Typography";
 
 import { STATUS_TONE_COLORS } from "../../utils";
@@ -27,7 +28,7 @@ const WorkflowRunStatusBadge: FC<{ status: WorkflowRunStatus }> = ({ status }) =
         height: "20px",
         display: "inline-flex",
         alignItems: "center",
-        borderRadius: "4px",
+        borderRadius: consoleShape.radius,
         bgcolor: STATUS_TONE_COLORS[tone].bg,
       }}
     >

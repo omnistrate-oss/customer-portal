@@ -6,7 +6,7 @@ import dayjs from "dayjs";
 import utc from "dayjs/plugin/utc";
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 
-import { consoleColors } from "src/themeConfig";
+import { consoleColors, consoleShape } from "src/themeConfig";
 import { Text } from "components/Typography/Typography";
 
 import { ConsoleCard } from "../components/ui/ConsoleUI";
@@ -33,7 +33,7 @@ const ChartTooltip = ({
     <Box
       sx={{
         padding: "8px 10px",
-        borderRadius: "6px",
+        borderRadius: consoleShape.radius,
         border: `1px solid ${consoleColors.line}`,
         backgroundColor: consoleColors.surfaceRaised,
         boxShadow: consoleColors.overlayShadow,

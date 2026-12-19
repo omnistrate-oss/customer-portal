@@ -12,7 +12,7 @@ import { $api } from "src/api/query";
 import DotsVerticalIcon from "src/components/Icons/DotsVertical/DotsVerticalIcon";
 import type { ConsoleSnapshot } from "src/constants/consoleSnapshots";
 import useSnackbar from "src/hooks/useSnackbar";
-import { consoleColors } from "src/themeConfig";
+import { consoleColors, consoleShape } from "src/themeConfig";
 import { ResourceInstance } from "src/types/resourceInstance";
 import { getConsoleInstanceRoute } from "src/utils/routes";
 import InformationDialogTopCenter from "components/Dialog/InformationDialogTopCenter";
@@ -208,7 +208,7 @@ const BackupsTab: FC<BackupsTabProps> = ({ service, instance, context, region })
 
   return (
     <Box sx={{ maxWidth: 1040 }} data-testid="console-backups-tab">
-      <Box sx={{ padding: "12px 16px", borderRadius: "8px", backgroundColor: consoleColors.infoBg, mb: "20px" }}>
+      <Box sx={{ padding: "12px 16px", borderRadius: consoleShape.radius, backgroundColor: consoleColors.infoBg, mb: "20px" }}>
         <Text size="small" weight="regular" color={consoleColors.infoText}>
           Automated backups run every {periodHours === 1 ? "hour" : `${periodHours} hours`} and are kept for{" "}
           {retentionDays} days. Manual backups are kept until you delete them.{" "}
@@ -284,7 +284,7 @@ const BackupsTab: FC<BackupsTabProps> = ({ service, instance, context, region })
               return (
                 <Box
                   component="span"
-                  sx={{ px: "6px", py: "1px", borderRadius: "4px", bgcolor: STATUS_TONE_COLORS[tone].bg }}
+                  sx={{ px: "6px", py: "1px", borderRadius: consoleShape.radius, bgcolor: STATUS_TONE_COLORS[tone].bg }}
                 >
                   <Text component="span" size="small" weight="regular" color={STATUS_TONE_COLORS[tone].text}>
                     {label}
@@ -450,7 +450,7 @@ const BackupsTab: FC<BackupsTabProps> = ({ service, instance, context, region })
           </Box>
 
           <Box
-            sx={{ padding: "12px 16px", borderRadius: "8px", backgroundColor: consoleColors.warningBg, mt: "-16px" }}
+            sx={{ padding: "12px 16px", borderRadius: consoleShape.radius, backgroundColor: consoleColors.warningBg, mt: "-16px" }}
           >
             <Text size="small" weight="regular" color={consoleColors.warningText}>
               Keep {sourceName} until the restore finishes. The new {service.entity.singular} reads this backup from the

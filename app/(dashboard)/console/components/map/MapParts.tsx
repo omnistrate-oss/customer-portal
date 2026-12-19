@@ -3,7 +3,7 @@
 import { FC } from "react";
 import { Box, Stack } from "@mui/material";
 
-import { consoleColors } from "src/themeConfig";
+import { consoleColors, consoleShape } from "src/themeConfig";
 import { Text } from "components/Typography/Typography";
 
 import { formatValue } from "../metrics/format";
@@ -55,7 +55,7 @@ export const LoadBar: FC<{ percent: number | null; width?: number }> = ({ percen
   const value = percent === null ? 0 : Math.max(0, Math.min(100, percent));
   return (
     <Box
-      sx={{ width, height: "6px", borderRadius: "999px", backgroundColor: consoleColors.mapTrack, flexShrink: 0 }}
+      sx={{ width, height: "6px", borderRadius: consoleShape.radius, backgroundColor: consoleColors.mapTrack, flexShrink: 0 }}
       aria-hidden
     >
       {percent !== null && (
@@ -63,7 +63,7 @@ export const LoadBar: FC<{ percent: number | null; width?: number }> = ({ percen
           sx={{
             width: `${Math.max(value, 3)}%`,
             height: "100%",
-            borderRadius: "999px",
+            borderRadius: consoleShape.radius,
             backgroundColor: loadColor(value),
           }}
         />

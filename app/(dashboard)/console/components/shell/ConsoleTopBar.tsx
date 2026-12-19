@@ -6,7 +6,7 @@ import { Box, IconButton, Stack } from "@mui/material";
 import { ENVIRONMENT_TYPE_LABEL, ENVIRONMENT_TYPES } from "src/constants/environmentTypes";
 import useEnvironmentType from "src/hooks/useEnvironmentType";
 import useUserData from "src/hooks/usersData";
-import { consoleColors } from "src/themeConfig";
+import { consoleColors, consoleShape } from "src/themeConfig";
 import { Text } from "components/Typography/Typography";
 
 import ConsoleProfileMenu from "./ConsoleProfileMenu";
@@ -19,7 +19,7 @@ type ConsoleTopBarProps = {
 
 /**
  * Top bar of the console layout. It carries the region selector and the profile menu.
- * The Nebius tenant is fixed for the deployment, so the bar has no tenant selector.
+ * The tenant is fixed for the deployment, so the bar has no tenant selector.
  * Below md it also carries the button that opens the navigation drawer.
  */
 const ConsoleTopBar = ({ isNavOpen, onOpenNav }: ConsoleTopBarProps) => {
@@ -39,6 +39,7 @@ const ConsoleTopBar = ({ isNavOpen, onOpenNav }: ConsoleTopBarProps) => {
         justifyContent: "space-between",
         padding: { xs: "0 8px", md: "0 16px" },
         backgroundColor: consoleColors.surface,
+        borderBottom: `1px solid ${consoleColors.line}`,
       }}
       data-testid="console-top-bar"
     >
@@ -58,7 +59,7 @@ const ConsoleTopBar = ({ isNavOpen, onOpenNav }: ConsoleTopBarProps) => {
             sx={{
               display: { xs: "none", tablet: "block" },
               padding: "2px 8px",
-              borderRadius: "999px",
+              borderRadius: consoleShape.radius,
               backgroundColor: consoleColors.warningBg,
               whiteSpace: "nowrap",
             }}

@@ -4,7 +4,7 @@ import { FC, ReactNode } from "react";
 import { Box, Stack } from "@mui/material";
 import { useTheme } from "@mui/material/styles";
 
-import { consoleColors } from "src/themeConfig";
+import { consoleColors, consoleShape } from "src/themeConfig";
 import Button from "components/Button/Button";
 import MenuItem from "components/FormElementsv2/MenuItem/MenuItem";
 import { PasswordField } from "components/FormElementsv2/PasswordField/PasswordField";
@@ -78,7 +78,7 @@ export const SegmentedControl: FC<SegmentedControlProps> = ({
         display: "grid",
         gridTemplateColumns: `repeat(${options.length}, 1fr)`,
         border: `1px solid ${consoleColors.inputBorder}`,
-        borderRadius: "8px",
+        borderRadius: consoleShape.radius,
         overflow: "hidden",
       }}
       data-testid={`segmented-${name}`}
@@ -154,7 +154,7 @@ export const OptionCards: FC<OptionCardsProps> = ({ name, labelledBy, field, val
             position: "relative",
             display: "block",
             padding: "10px 12px",
-            borderRadius: "8px",
+            borderRadius: consoleShape.radius,
             cursor: disabled ? "default" : "pointer",
             border: `1px solid ${consoleColors.inputBorder}`,
             backgroundColor: isSelected ? "var(--console-primary-tint)" : consoleColors.surface,
@@ -326,7 +326,7 @@ const ConsoleParamField: FC<ConsoleParamFieldProps> = ({
               alignItems: "center",
               padding: "0 12px",
               border: `1px solid ${consoleColors.inputBorder}`,
-              borderRadius: "8px",
+              borderRadius: consoleShape.radius,
               minWidth: 64,
               justifyContent: "center",
             }}

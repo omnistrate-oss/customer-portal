@@ -1,6 +1,7 @@
 import { Metadata } from "next";
 import { headers } from "next/headers";
 
+import { CONSOLE_BRAND } from "src/constants/consoleBrand";
 import { ENVIRONMENT_TYPES } from "src/constants/environmentTypes";
 import { getProviderOrgDetails } from "src/server/api/customer-user";
 import { EnvironmentType } from "src/types/common/enums";
@@ -13,8 +14,8 @@ import RootProviders from "./RootProviders";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Omnistrate",
-  description: "Working template for a SaaS service Front-end for Services created using Omnistrate",
+  title: `${CONSOLE_BRAND.name} Console`,
+  description: `${CONSOLE_BRAND.fullName} customer console`,
 };
 
 export const dynamic = "force-dynamic";
@@ -69,7 +70,7 @@ const RootLayout = async ({ children }: { children: React.ReactNode }) => {
             />
           </>
         )}
-        <link rel="icon" href={undefined} id="provider-favicon" />
+        <link rel="icon" href={CONSOLE_BRAND.logos.favicon} id="provider-favicon" />
         <meta httpEquiv="cache-control" content="no-cache" />
         <meta httpEquiv="expires" content="0" />
         <meta httpEquiv="pragma" content="no-cache" />
@@ -83,7 +84,7 @@ const RootLayout = async ({ children }: { children: React.ReactNode }) => {
         />
         {/* eslint-disable-next-line @next/next/no-page-custom-font */}
         <link
-          href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap"
+          href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Roboto:wght@400;500;600;700&display=swap"
           rel="stylesheet"
         />
       </head>

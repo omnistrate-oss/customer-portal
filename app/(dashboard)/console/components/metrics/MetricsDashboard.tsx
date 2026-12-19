@@ -8,7 +8,7 @@ import dayjs from "dayjs";
 import { getConsoleMetricEvents } from "src/api/consoleMetrics";
 import { isShownInMode } from "src/constants/consoleMetrics/resolve";
 import { METRICS_RETENTION_SECONDS, type ServiceDashboard } from "src/constants/consoleMetrics/types";
-import { consoleColors } from "src/themeConfig";
+import { consoleColors, consoleShape } from "src/themeConfig";
 import MenuItem from "components/FormElementsv2/MenuItem/MenuItem";
 import Select from "components/FormElementsv2/Select/Select";
 import TextField from "components/FormElementsv2/TextField/TextField";
@@ -82,7 +82,7 @@ type BodyProps = Omit<MetricsDashboardProps, "createdAt"> & { mode: string | und
 const presetButtonSx = (selected: boolean) => ({
   height: { xs: "40px", md: "32px" },
   padding: "0 12px",
-  borderRadius: "6px",
+  borderRadius: consoleShape.radius,
   backgroundColor: selected ? consoleColors.surface : "transparent",
   boxShadow: selected ? `0 1px 2px ${consoleColors.overlayShadow}` : "none",
 });
@@ -129,7 +129,7 @@ const Toolbar: FC<{
           direction="row"
           role="group"
           aria-label="Time range"
-          sx={{ backgroundColor: consoleColors.neutralBg, borderRadius: "8px", padding: "2px", gap: "2px" }}
+          sx={{ backgroundColor: consoleColors.neutralBg, borderRadius: consoleShape.radius, padding: "2px", gap: "2px" }}
         >
           {RANGE_PRESETS.map((preset) => {
             const selected = range.kind === "preset" && range.preset === preset.id && !customOpen;
@@ -368,7 +368,7 @@ const MetricsDashboard: FC<MetricsDashboardProps> = ({ dashboard, instanceId, st
           sx={{
             mb: "16px",
             padding: "10px 14px",
-            borderRadius: "8px",
+            borderRadius: consoleShape.radius,
             backgroundColor: consoleColors.infoBg,
           }}
         >

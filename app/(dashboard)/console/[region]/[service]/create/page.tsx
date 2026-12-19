@@ -14,7 +14,7 @@ import ChevronDownIcon from "src/components/Icons/ChevronDown/ChevronDownIcon";
 import useServiceOfferingResourceSchema from "src/hooks/useServiceOfferingResourceSchema";
 import useSnackbar from "src/hooks/useSnackbar";
 import { useGlobalData } from "src/providers/GlobalDataProvider";
-import { consoleColors } from "src/themeConfig";
+import { consoleColors, consoleShape } from "src/themeConfig";
 import { getConsoleInstanceRoute, getConsoleServiceRoute, getSubscriptionsRoute } from "src/utils/routes";
 import Button from "components/Button/Button";
 import MenuItem from "components/FormElementsv2/MenuItem/MenuItem";
@@ -260,7 +260,7 @@ const ConsoleCreatePage = ({ params }: { params: Promise<{ region: string; servi
 
           {!subscription && !!offering && (
             <Box
-              sx={{ mb: "24px", padding: "12px 16px", borderRadius: "8px", backgroundColor: consoleColors.warningBg }}
+              sx={{ mb: "24px", padding: "12px 16px", borderRadius: consoleShape.radius, backgroundColor: consoleColors.warningBg }}
             >
               <Text size="small" weight="regular" color={consoleColors.warningText}>
                 You need a subscription to {offering.productTierName} before you can create a {service.entity.singular}.{" "}
@@ -399,7 +399,7 @@ const ConsoleCreatePage = ({ params }: { params: Promise<{ region: string; servi
                 display: { xs: "none", md: "flex" },
                 width: 120,
                 height: 120,
-                borderRadius: "32px",
+                borderRadius: consoleShape.radius,
                 alignItems: "center",
                 justifyContent: "center",
                 backgroundColor: primaryTint(theme.palette.primary.main, 0.07),
@@ -416,7 +416,7 @@ const ConsoleCreatePage = ({ params }: { params: Promise<{ region: string; servi
               {service.description}
             </Text>
 
-            <Box sx={{ mt: "28px", border: `1px solid ${consoleColors.line}`, borderRadius: "10px" }}>
+            <Box sx={{ mt: "28px", border: `1px solid ${consoleColors.line}`, borderRadius: consoleShape.radius }}>
               <Box sx={{ padding: "12px 16px", borderBottom: `1px solid ${consoleColors.line}` }}>
                 <Text size="small" weight="semibold" color={consoleColors.textPrimary}>
                   Summary

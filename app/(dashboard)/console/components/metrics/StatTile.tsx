@@ -4,7 +4,7 @@ import { FC } from "react";
 import { Box, Stack } from "@mui/material";
 
 import type { MetricQueryResult, MetricTile } from "src/constants/consoleMetrics/types";
-import { consoleColors } from "src/themeConfig";
+import { consoleColors, consoleShape } from "src/themeConfig";
 import { Text } from "components/Typography/Typography";
 
 import { getWindow, useDashboard } from "./dashboardState";
@@ -96,7 +96,7 @@ const StatTile: FC<StatTileProps> = ({ tile, results, timestamps, params, isLoad
       data-testid={`metrics-tile-${tile.id}`}
       sx={{
         border: `1px solid ${consoleColors.line}`,
-        borderRadius: "8px",
+        borderRadius: consoleShape.radius,
         padding: "12px 14px",
         backgroundColor: consoleColors.surface,
         minWidth: 0,

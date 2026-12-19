@@ -4,7 +4,7 @@ import { FC } from "react";
 import Link from "next/link";
 import { Box, IconButton, Stack } from "@mui/material";
 
-import { consoleColors } from "src/themeConfig";
+import { consoleColors, consoleShape } from "src/themeConfig";
 import { getConsoleInstanceRoute, getConsoleRegionRoute, getEventsRoute } from "src/utils/routes";
 import { Text } from "components/Typography/Typography";
 
@@ -37,7 +37,7 @@ const RegionPanel: FC<RegionPanelProps> = ({ region, loads, onClose }) => {
       data-testid="console-map-region-panel"
       sx={{
         border: `1px solid ${consoleColors.line}`,
-        borderRadius: "10px",
+        borderRadius: consoleShape.radius,
         backgroundColor: consoleColors.surface,
         padding: "16px",
         "@media (min-width: 1136px)": { maxHeight: "640px", overflowY: "auto" },
@@ -93,7 +93,7 @@ const RegionPanel: FC<RegionPanelProps> = ({ region, loads, onClose }) => {
                 return (
                   <Box
                     key={cluster.id}
-                    sx={{ border: `1px solid ${consoleColors.line}`, borderRadius: "8px", padding: "10px 12px" }}
+                    sx={{ border: `1px solid ${consoleColors.line}`, borderRadius: consoleShape.radius, padding: "10px 12px" }}
                     data-testid={`console-map-cluster-${cluster.id}`}
                   >
                     <Stack direction="row" alignItems="center" justifyContent="space-between" gap="8px">

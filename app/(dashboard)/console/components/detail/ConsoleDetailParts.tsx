@@ -3,7 +3,7 @@
 import { FC, ReactNode } from "react";
 import { Box, Stack } from "@mui/material";
 
-import { consoleColors } from "src/themeConfig";
+import { consoleColors, consoleShape } from "src/themeConfig";
 import CopyButton from "components/Button/CopyButton";
 import { Text } from "components/Typography/Typography";
 
@@ -101,7 +101,7 @@ export const SimpleTable = <T,>({
           </Box>
         ))}
       </Box>
-      <Box sx={{ border: `1px solid ${consoleColors.line}`, borderRadius: "10px", overflow: "hidden" }}>
+      <Box sx={{ border: `1px solid ${consoleColors.line}`, borderRadius: consoleShape.radius, overflow: "hidden" }}>
         {rows.length ? (
           rows.map((row, index) => (
             <Box
@@ -185,7 +185,7 @@ export const TabPlaceholder: FC<{ title: string; description: string; action?: R
   <Box
     sx={{
       border: `1px dashed ${consoleColors.inputBorder}`,
-      borderRadius: "10px",
+      borderRadius: consoleShape.radius,
       padding: "48px 24px",
       textAlign: "center",
     }}
@@ -214,7 +214,7 @@ export const CodeBlock: FC<{ code: string; label: string }> = ({ code, label }) 
     sx={{
       backgroundColor: consoleColors.surfaceMuted,
       border: `1px solid ${consoleColors.line}`,
-      borderRadius: "8px",
+      borderRadius: consoleShape.radius,
       padding: "10px 12px",
     }}
   >

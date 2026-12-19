@@ -4,7 +4,7 @@ import { FC, useMemo, useState } from "react";
 import { Box, Stack } from "@mui/material";
 
 import SearchLens from "src/components/Icons/SearchLens/SearchLens";
-import { consoleColors } from "src/themeConfig";
+import { consoleColors, consoleShape } from "src/themeConfig";
 import Checkbox from "components/Checkbox/Checkbox";
 import TextField from "components/FormElementsv2/TextField/TextField";
 import { Text } from "components/Typography/Typography";
@@ -82,7 +82,7 @@ const ConsoleCheckboxGroupField: FC<ConsoleCheckboxGroupFieldProps> = ({
       </Stack>
 
       <Box
-        sx={{ border: `1px solid ${consoleColors.line}`, borderRadius: "10px", maxHeight: 440, overflowY: "auto" }}
+        sx={{ border: `1px solid ${consoleColors.line}`, borderRadius: consoleShape.radius, maxHeight: 440, overflowY: "auto" }}
         role="group"
         aria-label={group.title}
       >

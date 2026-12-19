@@ -3,7 +3,7 @@
 import { FC } from "react";
 import { Box, Stack } from "@mui/material";
 
-import { consoleColors } from "src/themeConfig";
+import { consoleColors, consoleShape } from "src/themeConfig";
 import { ResourceInstance } from "src/types/resourceInstance";
 import { Text } from "components/Typography/Typography";
 
@@ -98,7 +98,7 @@ const STATUS_TONES: Record<string, keyof typeof STATUS_TONE_COLORS> = {
 const capitalize = (value: string) => value.charAt(0).toUpperCase() + value.slice(1);
 
 const Badge: FC<{ label: string; tone: keyof typeof STATUS_TONE_COLORS }> = ({ label, tone }) => (
-  <Box component="span" sx={{ px: "6px", py: "1px", borderRadius: "4px", bgcolor: STATUS_TONE_COLORS[tone].bg }}>
+  <Box component="span" sx={{ px: "6px", py: "1px", borderRadius: consoleShape.radius, bgcolor: STATUS_TONE_COLORS[tone].bg }}>
     <Text component="span" size="small" weight="regular" color={STATUS_TONE_COLORS[tone].text}>
       {label}
     </Text>

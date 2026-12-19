@@ -55,11 +55,49 @@ export const themeConfig = {
   },
 };
 
+/**
+ * NMC² brand colors as concrete values, for code that needs a color MUI can derive shades from,
+ * such as the console's MUI theme and the sign-in pages. Everything else uses the CSS variables
+ * through consoleColors, so that the light and dark themes switch in one place.
+ */
+export const nmc2BrandColors = {
+  black: "#000000",
+  logoBlack: "#010101",
+  white: "#ffffff",
+  /** Primary accent: active states, focus rings, links on dark surfaces */
+  electricBlue: "#2b9cfc",
+  electricBlueGlow: "rgba(43, 156, 252, 0.3)",
+  /** Secondary: filled controls on light surfaces, where white text needs AA contrast */
+  deepBlue: "#0066cc",
+  /** Sparing tertiary accent */
+  gold: "#ddb67c",
+  neutral950: "#0a0a0a",
+  neutral800: "#313131",
+  neutral700: "#444444",
+  neutral300: "#cccccc",
+  neutral200: "#dddddd",
+  neutral100: "#eeeeee",
+  neutral50: "#f0f0f0",
+};
+
+/** Font stack of the NMC² brand. Roboto is loaded from Google Fonts in app/layout.tsx. */
+export const nmc2FontFamily = "Roboto, 'Helvetica Neue', Helvetica, Arial, sans-serif";
+
+/** Corner radius of the console layout. The NMC² brand uses square corners everywhere. */
+export const consoleShape = {
+  radius: "var(--console-radius)",
+};
+
 // Tokens for the console layout that PORTAL_CONSOLE_LAYOUT=nmc2 enables.
 export const consoleColors = {
+  accent: "var(--console-accent)",
+  accentGlow: "var(--console-accent-glow)",
+  accentDeep: "var(--console-accent-deep)",
+  gold: "var(--console-gold)",
   sidebarBg: "var(--console-sidebar-bg)",
   sidebarItemHover: "var(--console-sidebar-item-hover)",
   sidebarItemActive: "var(--console-sidebar-item-active)",
+  sidebarActiveText: "var(--console-sidebar-active-text)",
   sidebarText: "var(--console-sidebar-text)",
   sidebarMuted: "var(--console-sidebar-muted)",
   surface: "var(--console-surface)",
@@ -84,8 +122,8 @@ export const consoleColors = {
   infoText: "var(--console-info-text)",
   neutralBg: "var(--console-neutral-bg)",
   neutralText: "var(--console-neutral-text)",
-  // World map on the console overview: land, the Nebius lime for regions with clusters and its
-  // dark edge, which gives the lime marks contrast on light land
+  // World map on the console overview: land, the electric blue for regions with clusters and
+  // its deep blue edge, which gives the marks contrast on light land
   mapOcean: "var(--console-map-ocean)",
   mapLand: "var(--console-map-land)",
   mapBorder: "var(--console-map-border)",

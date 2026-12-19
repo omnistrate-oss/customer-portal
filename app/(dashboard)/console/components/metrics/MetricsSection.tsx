@@ -5,7 +5,7 @@ import { Box, ButtonBase } from "@mui/material";
 
 import { getSectionQueryIds, isShownInMode } from "src/constants/consoleMetrics/resolve";
 import type { MetricSection } from "src/constants/consoleMetrics/types";
-import { consoleColors } from "src/themeConfig";
+import { consoleColors, consoleShape } from "src/themeConfig";
 import ChevronDownIcon from "components/Icons/ChevronDown/ChevronDownIcon";
 import ChevronRightIcon from "components/Icons/ChevronRight/ChevronRightIcon";
 import { Text } from "components/Typography/Typography";
@@ -55,7 +55,7 @@ const MetricsSection: FC<MetricsSectionProps> = ({ section, open, onToggle, para
       <ButtonBase
         onClick={onToggle}
         aria-expanded={open}
-        sx={{ width: "100%", justifyContent: "flex-start", gap: "8px", padding: "8px 0", borderRadius: "6px" }}
+        sx={{ width: "100%", justifyContent: "flex-start", gap: "8px", padding: "8px 0", borderRadius: consoleShape.radius }}
       >
         {open ? (
           <ChevronDownIcon color={consoleColors.textSecondary} />

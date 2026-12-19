@@ -5,15 +5,15 @@ import Link from "next/link";
 import { Box, Stack, styled } from "@mui/material";
 import { alpha } from "@mui/material/styles";
 
-import { consoleColors } from "src/themeConfig";
+import { consoleColors, consoleShape } from "src/themeConfig";
 import Button from "components/Button/Button";
 import { Text } from "components/Typography/Typography";
 
 import { getConsoleStatus, STATUS_TONE_COLORS } from "../../utils";
 
-// Pill-shaped buttons as in the Nebius console. The fill comes from the provider's primary color.
-const pillStyles = {
-  borderRadius: "999px",
+// Square buttons as on the NMC² site. The fill comes from the console theme's primary color.
+const buttonStyles = {
+  borderRadius: consoleShape.radius,
   height: "36px",
   // Touch screens below md get the 40 px tap height. A media query keeps a caller's own height,
   // such as the 28 px row buttons, in effect from md up.
@@ -34,7 +34,7 @@ export const ConsoleButton: FC<ConsoleButtonProps> = ({ tone = "primary", sx, ..
       ? {
           "&.MuiButton-contained": {
             backgroundColor: "primary.main",
-            color: consoleColors.surface,
+            color: "primary.contrastText",
             "&:hover": { backgroundColor: "primary.dark" },
           },
         }
@@ -61,13 +61,13 @@ export const ConsoleButton: FC<ConsoleButtonProps> = ({ tone = "primary", sx, ..
     <Button
       variant={tone === "primary" ? "contained" : "outlined"}
       data-console-tone={tone}
-      sx={[pillStyles, toneStyles, ...(Array.isArray(sx) ? sx : sx ? [sx] : [])]}
+      sx={[buttonStyles, toneStyles, ...(Array.isArray(sx) ? sx : sx ? [sx] : [])]}
       {...props}
     />
   );
 };
 
-/** A link styled as the primary pill button, used for navigation such as "Create cluster". */
+/** A link styled as the primary button, used for navigation such as "Create cluster". */
 export const ConsoleLinkButton = styled(Link)(({ theme }) => ({
   display: "inline-flex",
   alignItems: "center",
@@ -76,9 +76,9 @@ export const ConsoleLinkButton = styled(Link)(({ theme }) => ({
   height: "36px",
   [theme.breakpoints.down("md")]: { height: "40px" },
   padding: "0 16px",
-  borderRadius: "999px",
+  borderRadius: consoleShape.radius,
   backgroundColor: theme.palette.primary.main,
-  color: consoleColors.surface,
+  color: theme.palette.primary.contrastText,
   fontSize: "14px",
   lineHeight: "20px",
   fontWeight: 500,
@@ -104,7 +104,7 @@ export const ConsoleStatusBadge: FC<{ status?: string }> = ({ status }) => {
         alignItems: "center",
         height: "20px",
         padding: "0 6px",
-        borderRadius: "4px",
+        borderRadius: consoleShape.radius,
         backgroundColor: toneColors.bg,
         whiteSpace: "nowrap",
       }}
@@ -221,7 +221,7 @@ export const ConsolePage: FC<{ children: ReactNode; maxWidth?: number | string }
 
 export const ConsoleCard = styled(Box)({
   border: `1px solid ${consoleColors.line}`,
-  borderRadius: "8px",
+  borderRadius: consoleShape.radius,
   backgroundColor: consoleColors.surface,
 });
 

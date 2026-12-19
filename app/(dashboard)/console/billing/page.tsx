@@ -15,7 +15,7 @@ import utc from "dayjs/plugin/utc";
 import { getConsoleBillingUsage } from "src/api/consoleBillingUsage";
 import CreditCardIcon from "src/components/Icons/CreditCard/CreditCardIcon";
 import { Tab, Tabs } from "src/components/Tab/Tab";
-import { consoleColors } from "src/themeConfig";
+import { consoleColors, consoleShape } from "src/themeConfig";
 import type { ConsoleBillingSubscriptionUsage } from "src/types/consoleBillingUsage";
 import getSafeExternalURL from "src/utils/getSafeExternalURL";
 import { ConsoleBillingTab, getConsoleBillingRoute, getPaymentSettingsRoute } from "src/utils/routes";
@@ -105,7 +105,7 @@ const InvoiceStatus = ({ status }: { status?: string }) => {
         height: "20px",
         alignItems: "center",
         px: "6px",
-        borderRadius: "4px",
+        borderRadius: consoleShape.radius,
         bgcolor: style.bg,
       }}
     >
@@ -630,7 +630,7 @@ const ConsoleBillingPage = () => {
                         sx={{
                           width: 40,
                           height: 28,
-                          borderRadius: "6px",
+                          borderRadius: consoleShape.radius,
                           border: `1px solid ${consoleColors.line}`,
                           display: "flex",
                           alignItems: "center",
@@ -651,7 +651,7 @@ const ConsoleBillingPage = () => {
                         </Text>
                       </Box>
                       {!!method.isDefault && (
-                        <Box sx={{ px: "6px", borderRadius: "4px", bgcolor: consoleColors.positiveBg }}>
+                        <Box sx={{ px: "6px", borderRadius: consoleShape.radius, bgcolor: consoleColors.positiveBg }}>
                           <Text component="span" size="small" weight="regular" color={consoleColors.positiveText}>
                             Default
                           </Text>

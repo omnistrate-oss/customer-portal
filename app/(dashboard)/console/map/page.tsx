@@ -3,7 +3,7 @@
 import { FC, ReactNode, useEffect, useMemo, useState } from "react";
 import { Box, Stack } from "@mui/material";
 
-import { consoleColors } from "src/themeConfig";
+import { consoleColors, consoleShape } from "src/themeConfig";
 import MenuItem from "components/FormElementsv2/MenuItem/MenuItem";
 import Select from "components/FormElementsv2/Select/Select";
 import LoadingSpinner from "components/LoadingSpinner/LoadingSpinner";
@@ -40,7 +40,7 @@ const SummaryTile: FC<{ label: string; value: ReactNode; caption?: ReactNode; te
     data-testid={testId}
     sx={{
       border: `1px solid ${consoleColors.line}`,
-      borderRadius: "10px",
+      borderRadius: consoleShape.radius,
       padding: "12px 16px",
       backgroundColor: consoleColors.surface,
       minWidth: 0,
@@ -157,7 +157,7 @@ const RegionTooltip: FC<RegionTooltipProps> = ({ region, loads, x, y, above }) =
         pointerEvents: "none",
         backgroundColor: consoleColors.surfaceRaised,
         border: `1px solid ${consoleColors.line}`,
-        borderRadius: "8px",
+        borderRadius: consoleShape.radius,
         boxShadow: `0 8px 24px ${consoleColors.overlayShadow}`,
         padding: "12px",
         zIndex: 2,
@@ -389,7 +389,7 @@ const ConsoleMapPage = () => {
             sx={{
               position: "relative",
               border: `1px solid ${consoleColors.line}`,
-              borderRadius: "10px",
+              borderRadius: consoleShape.radius,
             }}
             data-testid="console-map"
           >

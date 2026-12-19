@@ -6,7 +6,7 @@ import { Box, IconButton, Stack } from "@mui/material";
 
 import DotsVerticalIcon from "src/components/Icons/DotsVertical/DotsVerticalIcon";
 import { useGlobalData } from "src/providers/GlobalDataProvider";
-import { consoleColors } from "src/themeConfig";
+import { consoleColors, consoleShape } from "src/themeConfig";
 import { ResourceInstance } from "src/types/resourceInstance";
 import { getConsoleInstanceRoute } from "src/utils/routes";
 import CopyButton from "components/Button/CopyButton";
@@ -153,7 +153,7 @@ const ConsoleResourceTable: FC<ConsoleResourceTableProps> = ({
           ))}
           <Box role="columnheader" aria-label="Actions" />
         </Box>
-        <Box sx={{ border: `1px solid ${consoleColors.line}`, borderRadius: "10px", overflow: "hidden" }}>
+        <Box sx={{ border: `1px solid ${consoleColors.line}`, borderRadius: consoleShape.radius, overflow: "hidden" }}>
           {instances.map((instance, index) => (
             <Box
               role="row"

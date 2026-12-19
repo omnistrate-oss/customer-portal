@@ -1,6 +1,6 @@
 import { alpha } from "@mui/material/styles";
 
-import { consoleColors } from "src/themeConfig";
+import { consoleColors, consoleShape, nmc2FontFamily } from "src/themeConfig";
 
 const LAYOUT = 'html[data-console-layout="console"]';
 const DARK = 'html[data-console-theme="dark"]';
@@ -14,32 +14,46 @@ const PHONE = "@media (max-width: 599.95px)";
  * shell sets on <html>, so the default layout is not affected. Many shared components
  * hard-code light colors, which is why the dark rules use !important.
  */
-export const getConsoleGlobalStyles = (primary: string) => ({
+export const getConsoleGlobalStyles = (primary: string, primaryContrast: string) => ({
   [LAYOUT]: {
     "--console-primary": primary,
+    "--console-primary-contrast": primaryContrast,
     "--console-primary-tint": alpha(primary, 0.12),
     "--console-link": primary,
   },
   [DARK]: {
-    "--console-link": `color-mix(in srgb, ${primary} 55%, white)`,
+    "--console-link": consoleColors.accent,
     "--console-primary-tint": alpha(primary, 0.24),
   },
   [`${LAYOUT} body`]: {
     backgroundColor: consoleColors.surface,
+    fontFamily: nmc2FontFamily,
     WebkitFontSmoothing: "antialiased",
     MozOsxFontSmoothing: "grayscale",
   },
 
-  // Buttons: pill shapes, primary fill, flat outlines
+  // Square corners on the shared components, as on the NMC² site (--nectar-border-radius: 0)
+  [`${LAYOUT} .MuiButton-root, ${LAYOUT} .MuiOutlinedInput-root, ${LAYOUT} .MuiOutlinedInput-notchedOutline, ${LAYOUT} .MuiPaper-root, ${LAYOUT} .MuiChip-root, ${LAYOUT} .MuiAlert-root, ${LAYOUT} .MuiTooltip-tooltip, ${LAYOUT} .MuiToggleButton-root, ${LAYOUT} .MuiSkeleton-root`]:
+    {
+      borderRadius: `${consoleShape.radius} !important`,
+    },
+
+  // Keyboard focus: the electric blue ring with its glow
+  [`${LAYOUT} :focus-visible`]: {
+    outline: `2px solid ${consoleColors.accent}`,
+    outlineOffset: "1px",
+    boxShadow: `0 0 0 4px ${consoleColors.accentGlow}`,
+  },
+
+  // Buttons: square shapes, primary fill, flat outlines
   [`${LAYOUT} .MuiButton-root.MuiButton-contained, ${LAYOUT} .MuiButton-root.MuiButton-outlined`]: {
-    borderRadius: "999px !important",
     boxShadow: "none !important",
     fontWeight: 500,
   },
   // Dialog buttons keep their own fill, because confirmation dialogs color them by action (red for delete)
   [`${LAYOUT} .MuiButton-root.MuiButton-contained:not(.Mui-disabled):not(.MuiDialog-root .MuiButton-root)`]: {
     backgroundColor: "var(--console-primary) !important",
-    color: "rgb(255, 255, 255) !important",
+    color: "var(--console-primary-contrast) !important",
   },
   [`${LAYOUT} .MuiButton-root.MuiButton-outlined:not(.Mui-disabled):not([data-console-tone="danger"])`]: {
     borderColor: `${consoleColors.inputBorder} !important`,
@@ -60,28 +74,29 @@ export const getConsoleGlobalStyles = (primary: string) => ({
   },
   [`${LAYOUT} .Mui-focused .MuiOutlinedInput-notchedOutline, ${LAYOUT} .MuiOutlinedInput-root.Mui-focused .MuiOutlinedInput-notchedOutline`]:
     {
-      borderColor: "var(--console-primary) !important",
+      borderColor: `${consoleColors.accent} !important`,
+      boxShadow: `0 0 0 3px ${consoleColors.accentGlow} !important`,
     },
   [`${LAYOUT} .Mui-error .MuiOutlinedInput-notchedOutline`]: {
     borderColor: `${consoleColors.dangerText} !important`,
   },
 
-  // Tabs: underline in the primary color
+  // Tabs: underline in the electric blue
   [`${LAYOUT} .MuiTab-root.Mui-selected`]: {
     color: `${consoleColors.textPrimary} !important`,
   },
   [`${LAYOUT} .MuiTab-root.Mui-selected::before, ${LAYOUT} .MuiTab-root:hover::before`]: {
-    backgroundColor: "var(--console-primary) !important",
+    backgroundColor: `${consoleColors.accent} !important`,
   },
   [`${LAYOUT} .MuiTab-root::after`]: {
     display: "none",
   },
 
-  // Tables: flat frames and header rows without fill, as in the Nebius console
+  // Tables: flat square frames and header rows without fill
   [`${LAYOUT} .MuiTableContainer-root`]: {
     boxShadow: "none !important",
     borderColor: `${consoleColors.line} !important`,
-    borderRadius: "10px !important",
+    borderRadius: `${consoleShape.radius} !important`,
   },
   [`${LAYOUT} .MuiTableHead-root .MuiTableCell-head`]: {
     backgroundColor: `${consoleColors.surface} !important`,
@@ -92,7 +107,7 @@ export const getConsoleGlobalStyles = (primary: string) => ({
     borderColor: `${consoleColors.line} !important`,
   },
 
-  // Phones: dialogs fill the screen and scroll their content, as in the Nebius console
+  // Phones: dialogs fill the screen and scroll their content
   [PHONE]: {
     [`${LAYOUT} .MuiDialog-container > .MuiDialog-paper`]: {
       margin: "0 !important",

@@ -5,6 +5,7 @@ import { GlobalStyles, ThemeProvider } from "@mui/material";
 import { createTheme, useTheme } from "@mui/material/styles";
 
 import { ConsoleLayoutContext, ConsoleThemePreference } from "src/context/ConsoleLayoutContext";
+import { nmc2BrandColors, nmc2FontFamily } from "src/themeConfig";
 
 import { getConsoleGlobalStyles } from "./consoleGlobalStyles";
 
@@ -42,17 +43,21 @@ const subscribeSystemTheme = (onChange: () => void) => {
 const readSystemDark = () => window.matchMedia(DARK_QUERY).matches;
 
 // Concrete colors for MUI, which derives hover and focus shades from them. The CSS
-// variables in app/globals.css carry the same palette for everything else.
+// variables in app/globals.css carry the same palette for everything else. The primary
+// color is the NMC² brand blue: deep blue with white text on light surfaces, and the
+// electric blue with black text on dark surfaces, so that both meet AA contrast.
 const MUI_PALETTE = {
   light: {
-    background: { default: "rgb(255, 255, 255)", paper: "rgb(255, 255, 255)" },
-    text: { primary: "rgb(17, 28, 48)", secondary: "rgb(91, 101, 119)" },
-    divider: "rgb(225, 228, 234)",
+    primary: { main: nmc2BrandColors.deepBlue, contrastText: nmc2BrandColors.white },
+    background: { default: nmc2BrandColors.white, paper: nmc2BrandColors.white },
+    text: { primary: nmc2BrandColors.black, secondary: nmc2BrandColors.neutral700 },
+    divider: nmc2BrandColors.neutral200,
   },
   dark: {
-    background: { default: "rgb(28, 28, 31)", paper: "rgb(38, 38, 43)" },
-    text: { primary: "rgb(242, 242, 245)", secondary: "rgb(166, 166, 176)" },
-    divider: "rgb(52, 52, 58)",
+    primary: { main: nmc2BrandColors.electricBlue, contrastText: nmc2BrandColors.black },
+    background: { default: nmc2BrandColors.neutral950, paper: nmc2BrandColors.neutral950 },
+    text: { primary: nmc2BrandColors.white, secondary: nmc2BrandColors.neutral300 },
+    divider: nmc2BrandColors.neutral800,
   },
 };
 
@@ -92,6 +97,8 @@ const ConsoleThemeProvider = ({ children }: { children: ReactNode }) => {
     () =>
       createTheme(baseTheme, {
         palette: { mode: resolvedTheme, ...MUI_PALETTE[resolvedTheme] },
+        typography: { fontFamily: nmc2FontFamily },
+        shape: { borderRadius: 0 },
       }),
     [baseTheme, resolvedTheme]
   );
@@ -104,7 +111,7 @@ const ConsoleThemeProvider = ({ children }: { children: ReactNode }) => {
   return (
     <ConsoleLayoutContext.Provider value={contextValue}>
       <ThemeProvider theme={theme}>
-        <GlobalStyles styles={getConsoleGlobalStyles(theme.palette.primary.main)} />
+        <GlobalStyles styles={getConsoleGlobalStyles(theme.palette.primary.main, theme.palette.primary.contrastText)} />
         {children}
       </ThemeProvider>
     </ConsoleLayoutContext.Provider>

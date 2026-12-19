@@ -1,6 +1,6 @@
 import { consoleColors } from "src/themeConfig";
 
-// Text tabs with a primary underline, as in the Nebius console. The doubled selectors
+// Text tabs with an electric blue underline. The doubled selectors
 // outrank the shared Tab styles, which the wrapper applies after sx.
 export const consoleTabSx = {
   "&&": {
@@ -14,6 +14,6 @@ export const consoleTabSx = {
   "&&::after": { display: "none" },
   "&&::before": { left: 0, right: 0 },
   "&&.Mui-selected": { color: consoleColors.textPrimary },
-  "&&.Mui-selected::before": { backgroundColor: "primary.main" },
+  "&&.Mui-selected::before": { backgroundColor: consoleColors.accent },
   "&&:hover": { color: consoleColors.textPrimary },
 };

@@ -7,7 +7,7 @@ import { useTheme } from "@mui/material/styles";
 
 import ChevronDownIcon from "src/components/Icons/ChevronDown/ChevronDownIcon";
 import FolderIcon from "src/components/Icons/Folder/FolderIcon";
-import { consoleColors } from "src/themeConfig";
+import { consoleColors, consoleShape } from "src/themeConfig";
 import { getConsoleRegionRoute, getConsoleServiceRoute } from "src/utils/routes";
 import Button from "components/Button/Button";
 import TextField from "components/FormElementsv2/TextField/TextField";
@@ -77,7 +77,7 @@ const RegionSelector = () => {
           minWidth: 0,
           padding: "0 8px",
           gap: "6px",
-          borderRadius: "6px",
+          borderRadius: consoleShape.radius,
           color: consoleColors.textPrimary,
           backgroundColor: anchorEl ? consoleColors.surfaceMuted : "transparent",
           "&:hover": { backgroundColor: consoleColors.surfaceMuted },
@@ -105,7 +105,7 @@ const RegionSelector = () => {
         anchorOrigin={{ vertical: "bottom", horizontal: "left" }}
         transformOrigin={{ vertical: "top", horizontal: "left" }}
         slotProps={{
-          paper: { sx: { width: 396, maxWidth: "calc(100vw - 16px)", mt: "4px", borderRadius: "10px" } },
+          paper: { sx: { width: 396, maxWidth: "calc(100vw - 16px)", mt: "4px", borderRadius: consoleShape.radius } },
         }}
       >
         <Box sx={{ padding: "8px", borderBottom: `1px solid ${consoleColors.line}` }}>
@@ -135,7 +135,7 @@ const RegionSelector = () => {
                 aria-selected={isSelected}
                 onClick={() => selectRegion(name)}
                 sx={{
-                  borderRadius: "6px",
+                  borderRadius: consoleShape.radius,
                   padding: "8px 12px",
                   minHeight: { xs: "44px", md: "auto" },
                   backgroundColor: isSelected ? primaryTint(theme.palette.primary.main) : "transparent",
@@ -164,7 +164,7 @@ const RegionSelector = () => {
                       minWidth: 22,
                       textAlign: "center",
                       px: "6px",
-                      borderRadius: "999px",
+                      borderRadius: consoleShape.radius,
                       bgcolor: total[name] ? "var(--console-primary-tint)" : "transparent",
                     }}
                     data-testid={`console-region-count-${name}`}

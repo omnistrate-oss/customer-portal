@@ -5,7 +5,7 @@ import { Box } from "@mui/material";
 import { useQuery } from "@tanstack/react-query";
 
 import { getPublicIpv4Address } from "src/api/publicAddress";
-import { consoleColors } from "src/themeConfig";
+import { consoleColors, consoleShape } from "src/themeConfig";
 import TextField from "components/FormElementsv2/TextField/TextField";
 import { Text } from "components/Typography/Typography";
 
@@ -94,7 +94,7 @@ const SourceRangesField: FC<SourceRangesFieldProps> = ({
       )}
       {!!isOpenToAll && (
         <Box
-          sx={{ mt: "12px", padding: "12px 16px", borderRadius: "8px", backgroundColor: consoleColors.warningBg }}
+          sx={{ mt: "12px", padding: "12px 16px", borderRadius: consoleShape.radius, backgroundColor: consoleColors.warningBg }}
           data-testid={`console-field-${name}-open-warning`}
         >
           <Text size="small" weight="regular" color={consoleColors.warningText}>

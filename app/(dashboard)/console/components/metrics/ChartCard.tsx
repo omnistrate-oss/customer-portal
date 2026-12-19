@@ -8,7 +8,7 @@ import {
   type MetricQueryResult,
   METRICS_RETENTION_SECONDS,
 } from "src/constants/consoleMetrics/types";
-import { consoleColors } from "src/themeConfig";
+import { consoleColors, consoleShape } from "src/themeConfig";
 import CloseIcon from "components/Icons/Close/CloseIcon";
 import FullscreenIcon from "components/Icons/Fullscreen/FullscreenIcon";
 import { Text } from "components/Typography/Typography";
@@ -64,7 +64,7 @@ const Legend: FC<{
           onClick={() => onToggle(item.key)}
           aria-pressed={!isHidden}
           title={isHidden ? `Show ${item.label}` : `Hide ${item.label}`}
-          sx={{ gap: "6px", borderRadius: "4px", padding: "2px 4px", opacity: isHidden ? 0.45 : 1 }}
+          sx={{ gap: "6px", borderRadius: consoleShape.radius, padding: "2px 4px", opacity: isHidden ? 0.45 : 1 }}
         >
           <Box
             sx={{
@@ -230,7 +230,7 @@ const ChartCard: FC<ChartCardProps> = ({
           <ButtonBase
             onClick={() => setExpanded(false)}
             aria-label="Close"
-            sx={{ borderRadius: "6px", padding: { xs: "10px", md: "4px" } }}
+            sx={{ borderRadius: consoleShape.radius, padding: { xs: "10px", md: "4px" } }}
           >
             <CloseIcon color={consoleColors.textSecondary} width="20" height="20" />
           </ButtonBase>
@@ -241,7 +241,7 @@ const ChartCard: FC<ChartCardProps> = ({
           aria-label={`Open ${chart.title} full width`}
           title="Open full width"
           sx={{
-            borderRadius: "6px",
+            borderRadius: consoleShape.radius,
             // A 40 px tap target on touch screens; the negative margin keeps the header height
             padding: { xs: "12px", md: "4px" },
             margin: { xs: "-8px -8px 0 0", md: 0 },
@@ -324,7 +324,7 @@ const ChartCard: FC<ChartCardProps> = ({
           sx: {
             backgroundColor: consoleColors.surface,
             padding: { xs: "16px", md: "20px 24px" },
-            borderRadius: "10px",
+            borderRadius: consoleShape.radius,
           },
         }}
       >

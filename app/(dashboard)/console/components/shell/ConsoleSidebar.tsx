@@ -12,9 +12,8 @@ import ChevronDownIcon from "src/components/Icons/ChevronDown/ChevronDownIcon";
 import CreditCardIcon from "src/components/Icons/CreditCard/CreditCardIcon";
 import GlobeIcon from "src/components/Icons/Globe/GlobeIcon";
 import HomeIcon from "src/components/Icons/Home/HomeIcon";
-import { useProviderOrgDetails } from "src/providers/ProviderOrgDetailsProvider";
-import { consoleColors } from "src/themeConfig";
-import getSafeExternalURL from "src/utils/getSafeExternalURL";
+import { CONSOLE_BRAND } from "src/constants/consoleBrand";
+import { consoleColors, consoleShape } from "src/themeConfig";
 import {
   ConsoleBillingTab,
   getAccessControlRoute,
@@ -46,7 +45,7 @@ const BILLING_TABS: { id: ConsoleBillingTab; label: string }[] = [
   { id: "payment-methods", label: "Payment methods" },
 ];
 
-const LogoImage = styled("img")({ maxHeight: 28, maxWidth: 180, objectFit: "contain" });
+const LogoImage = styled("img")({ height: 30, width: "auto", display: "block" });
 
 const NavLink = styled(Link)({
   display: "flex",
@@ -54,11 +53,17 @@ const NavLink = styled(Link)({
   gap: "10px",
   height: "32px",
   padding: "0 12px",
-  borderRadius: "6px",
+  borderRadius: consoleShape.radius,
   color: consoleColors.sidebarText,
   transition: "background-color 0.1s",
   "&:hover": { backgroundColor: consoleColors.sidebarItemHover },
-  "&[data-active='true']": { backgroundColor: consoleColors.sidebarItemActive },
+  // The active item carries the electric blue: a tinted row, a bar on the left and blue text
+  "&[data-active='true']": {
+    backgroundColor: consoleColors.sidebarItemActive,
+    boxShadow: `inset 2px 0 0 ${consoleColors.sidebarActiveText}`,
+    color: consoleColors.sidebarActiveText,
+  },
+  "&[data-active='true'] *": { color: `${consoleColors.sidebarActiveText} !important` },
 });
 
 const NavGroupToggle = styled("div")({
@@ -67,7 +72,7 @@ const NavGroupToggle = styled("div")({
   gap: "10px",
   height: "32px",
   padding: "0 12px",
-  borderRadius: "6px",
+  borderRadius: consoleShape.radius,
   color: consoleColors.sidebarText,
   cursor: "pointer",
   userSelect: "none",
@@ -81,8 +86,8 @@ const NavText: FC<{ children: ReactNode }> = ({ children }) => (
 );
 
 const SectionLabel: FC<{ children: ReactNode }> = ({ children }) => (
-  <Box sx={{ padding: "20px 14px 8px" }}>
-    <Text size="small" weight="regular" color={consoleColors.sidebarMuted}>
+  <Box sx={{ padding: "20px 14px 8px", textTransform: "uppercase", letterSpacing: "0.08em" }}>
+    <Text size="xsmall" weight="medium" color={consoleColors.sidebarMuted}>
       {children}
     </Text>
   </Box>
@@ -141,7 +146,6 @@ const ConsoleSidebar = ({ inDrawer = false, onNavigate }: ConsoleSidebarProps) =
   const currentPath = usePathname() || "";
   const searchParams = useSearchParams();
   const billingTab = (searchParams?.get("tab") as ConsoleBillingTab | null) || "overview";
-  const { orgName, orgLogoURL } = useProviderOrgDetails();
   const { region, regions } = useConsoleRegion();
   const billingStatusQuery = useBillingStatus();
   const isBillingEnabled = Boolean(billingStatusQuery.data?.enabled);
@@ -150,8 +154,6 @@ const ConsoleSidebar = ({ inDrawer = false, onNavigate }: ConsoleSidebarProps) =
   const storedRegion = useStoredRegion();
   const { total } = useConsoleRegionCounts();
   const navRegion = region || pickDefaultRegion(regions, storedRegion, total);
-
-  const logoURL = getSafeExternalURL(orgLogoURL);
 
   return (
     <Box
@@ -182,15 +184,9 @@ const ConsoleSidebar = ({ inDrawer = false, onNavigate }: ConsoleSidebarProps) =
       data-testid={inDrawer ? "console-sidebar-drawer" : "console-sidebar"}
     >
       <Stack direction="row" alignItems="center" justifyContent="space-between">
-        <Link href={getConsoleRoute()} aria-label={orgName || "Home"}>
-          <Box sx={{ height: "56px", display: "flex", alignItems: "center", padding: "0 14px" }}>
-            {logoURL ? (
-              <LogoImage src={logoURL} alt={orgName} />
-            ) : (
-              <Text size="large" weight="bold" color={consoleColors.sidebarText}>
-                {orgName}
-              </Text>
-            )}
+        <Link href={getConsoleRoute()} aria-label={`${CONSOLE_BRAND.name} home`}>
+          <Box sx={{ height: "64px", display: "flex", alignItems: "center", padding: "0 14px" }}>
+            <LogoImage src={CONSOLE_BRAND.logos.markWhite} alt={CONSOLE_BRAND.name} />
           </Box>
         </Link>
         {inDrawer ? (

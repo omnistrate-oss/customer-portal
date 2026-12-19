@@ -8,7 +8,7 @@ import { DateRange, DateTimePickerPopover } from "src/components/DateRangePicker
 import EventDetailsView from "src/components/EventsTable/EventDetailsView";
 import ChevronDown from "src/components/Icons/ChevronDown/ChevronDownIcon";
 import { useGlobalData } from "src/providers/GlobalDataProvider";
-import { consoleColors } from "src/themeConfig";
+import { consoleColors, consoleShape } from "src/themeConfig";
 import { AuditEvent } from "src/types/auditEvent";
 import { EventType } from "src/types/event";
 import CopyButton from "components/Button/CopyButton";
@@ -81,7 +81,7 @@ const EventTypeBadge: FC<{ eventType?: string }> = ({ eventType }) => {
         alignItems: "center",
         height: "20px",
         padding: "0 6px",
-        borderRadius: "4px",
+        borderRadius: consoleShape.radius,
         backgroundColor: colors.bg,
         whiteSpace: "nowrap",
       }}
@@ -252,7 +252,7 @@ const ConsoleAuditLogsPage = () => {
             <Box role="columnheader" aria-label="Details" />
           </Box>
 
-          <Box sx={{ border: `1px solid ${consoleColors.line}`, borderRadius: "10px", overflow: "hidden" }}>
+          <Box sx={{ border: `1px solid ${consoleColors.line}`, borderRadius: consoleShape.radius, overflow: "hidden" }}>
             {isLoading ? (
               <Box sx={{ padding: "48px 0" }}>
                 <LoadingSpinner />

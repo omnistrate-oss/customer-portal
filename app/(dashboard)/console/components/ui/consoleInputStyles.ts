@@ -1,13 +1,13 @@
 import { SxProps, Theme } from "@mui/material";
 
-import { consoleColors } from "src/themeConfig";
+import { consoleColors, consoleShape } from "src/themeConfig";
 
-// Input styling of the Nebius console: 36px controls, 8px radius, 14px text and a
-// one-pixel outline that takes the primary color on focus. These sx objects are applied
+// Input styling of the console: 36px square controls, 14px text and a one-pixel outline
+// that takes the electric blue with its glow on focus. These sx objects are applied
 // to the shared FormElementsv2 wrappers.
 
 const outline = {
-  borderRadius: "8px",
+  borderRadius: consoleShape.radius,
   boxShadow: "none",
   border: `1px solid ${consoleColors.inputBorder}`,
 };
@@ -19,7 +19,7 @@ export const consoleInputSx: SxProps<Theme> = {
     color: consoleColors.textPrimary,
     fontSize: "14px",
     backgroundColor: consoleColors.surface,
-    borderRadius: "8px",
+    borderRadius: consoleShape.radius,
     "& .MuiOutlinedInput-input": {
       padding: "8px 12px",
       height: "20px",
@@ -29,8 +29,8 @@ export const consoleInputSx: SxProps<Theme> = {
     "&:hover .MuiOutlinedInput-notchedOutline": { borderColor: consoleColors.textHint },
   },
   "& .MuiOutlinedInput-root.Mui-focused .MuiOutlinedInput-notchedOutline": {
-    border: "1px solid",
-    borderColor: "primary.main",
+    border: `1px solid ${consoleColors.accent}`,
+    boxShadow: `0 0 0 3px ${consoleColors.accentGlow}`,
   },
   "& .MuiOutlinedInput-root.Mui-error .MuiOutlinedInput-notchedOutline": {
     border: `1px solid ${consoleColors.dangerText}`,
@@ -45,7 +45,7 @@ export const consoleInputSx: SxProps<Theme> = {
 export const consoleSelectSx: SxProps<Theme> = {
   marginTop: 0,
   boxShadow: "none",
-  borderRadius: "8px",
+  borderRadius: consoleShape.radius,
   backgroundColor: consoleColors.surface,
   color: consoleColors.textPrimary,
   "& .MuiOutlinedInput-input": {
@@ -55,7 +55,10 @@ export const consoleSelectSx: SxProps<Theme> = {
   },
   "& .MuiOutlinedInput-notchedOutline": outline,
   "&:hover .MuiOutlinedInput-notchedOutline": { borderColor: consoleColors.textHint },
-  "&.Mui-focused .MuiOutlinedInput-notchedOutline": { border: "1px solid", borderColor: "primary.main" },
+  "&.Mui-focused .MuiOutlinedInput-notchedOutline": {
+    border: `1px solid ${consoleColors.accent}`,
+    boxShadow: `0 0 0 3px ${consoleColors.accentGlow}`,
+  },
   "&.Mui-disabled": { backgroundColor: consoleColors.inputDisabled },
   "& .MuiSelect-icon": { color: consoleColors.textSecondary },
 };

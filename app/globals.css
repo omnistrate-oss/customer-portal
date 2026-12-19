@@ -63,41 +63,52 @@ body,
     --pink-600: #dd2590;
     --pink-700: #c11574;
 
-    /* Console layout tokens (PORTAL_CONSOLE_LAYOUT=nebius), sampled from the Nebius web console */
-    --console-sidebar-bg: #31343c;
-    --console-sidebar-item-hover: #43464e;
-    --console-sidebar-item-active: #5c5e65;
-    --console-sidebar-text: #f2f3f5;
-    --console-sidebar-muted: #9ea3ab;
+    /*
+     * Console layout tokens (PORTAL_CONSOLE_LAYOUT=nmc2), from the NMC² site (nmc2.com): a black
+     * and white base, electric blue #2b9cfc as the accent, deep blue #0066cc for filled controls
+     * on light surfaces, gold #ddb67c as a sparing tertiary accent, and square corners.
+     */
+    --console-radius: 0px;
+    --console-accent: #2b9cfc;
+    --console-accent-glow: rgba(43, 156, 252, 0.3);
+    --console-accent-deep: #0066cc;
+    --console-gold: #ddb67c;
+    --console-sidebar-bg: #000000;
+    --console-sidebar-item-hover: #1a1a1a;
+    --console-sidebar-item-active: rgba(43, 156, 252, 0.16);
+    --console-sidebar-active-text: #2b9cfc;
+    --console-sidebar-text: #ffffff;
+    --console-sidebar-muted: #a3a3a3;
     --console-surface: #ffffff;
-    --console-surface-muted: #f7f8f9;
-    --console-text-primary: #111c30;
-    --console-text-secondary: #5b6577;
-    --console-text-hint: #8a93a3;
-    --console-line: #e1e4ea;
-    --console-input-border: #d4d8df;
-    --console-input-disabled: #eff0f3;
-    --console-positive-bg: #e5f5dc;
-    --console-positive-text: #2c7a0c;
-    --console-warning-bg: #fff2d9;
-    --console-warning-text: #9a5b00;
-    --console-danger-bg: #fde9e7;
-    --console-danger-text: #c4281c;
-    --console-danger-solid: #d92d20;
-    --console-info-bg: #e6efff;
-    --console-info-text: #2a5bd7;
-    --console-neutral-bg: #eff0f3;
-    --console-neutral-text: #4c5566;
+    --console-surface-muted: #f0f0f0;
+    --console-text-primary: #000000;
+    --console-text-secondary: #444444;
+    --console-text-hint: #737373;
+    --console-line: #dddddd;
+    --console-input-border: #444444;
+    --console-input-disabled: #eeeeee;
+    --console-positive-bg: #e7f5ec;
+    --console-positive-text: #146c2e;
+    --console-warning-bg: #f8efe1;
+    --console-warning-text: #7a5418;
+    --console-danger-bg: #fdecec;
+    --console-danger-text: #b3261e;
+    --console-danger-solid: #c62828;
+    --console-info-bg: #e6f3ff;
+    --console-info-text: #0066cc;
+    --console-neutral-bg: #eeeeee;
+    --console-neutral-text: #313131;
     --console-surface-raised: #ffffff;
-    --console-overlay-shadow: rgba(17, 28, 48, 0.12);
+    --console-overlay-shadow: rgba(0, 0, 0, 0.12);
 
     /*
-     * Metrics dashboard palettes (omnistrate/nebius-poc#72), validated with the dataviz palette
-     * checks against the console surfaces (#ffffff light, #1c1c1f dark). Categorical slots are
-     * assigned in this fixed order and never cycled. Sequential steps run from near zero to the
-     * maximum. Status colors are reserved for thresholds and always come with a text label.
+     * Metrics dashboard palettes, validated with the dataviz palette checks against the console
+     * surfaces (#ffffff light, #0a0a0a dark). Slot 1 is the NMC² electric blue; the other slots
+     * keep the validated order. Categorical slots are assigned in this fixed order and never
+     * cycled. Sequential steps run from near zero to the maximum. Status colors are reserved for
+     * thresholds and always come with a text label.
      */
-    --console-chart-1: #257de0;
+    --console-chart-1: #2b9cfc;
     --console-chart-2: #f47230;
     --console-chart-3: #00b894;
     --console-chart-4: #f2a600;
@@ -108,25 +119,25 @@ body,
     --console-chart-seq-1: #cce3fd;
     --console-chart-seq-2: #9dc8f7;
     --console-chart-seq-3: #6aabf1;
-    --console-chart-seq-4: #338ced;
-    --console-chart-seq-5: #2370cd;
+    --console-chart-seq-4: #2b9cfc;
+    --console-chart-seq-5: #0066cc;
     --console-chart-seq-6: #1757ac;
     --console-chart-seq-7: #0e3d7e;
     --console-chart-good: #0aac23;
     --console-chart-warning: #fbb315;
     --console-chart-critical: #dc3c3d;
     --console-chart-neutral: #666666;
-    --console-chart-grid: #e7e7e7;
-    --console-chart-axis: #c2c2c2;
-    --console-chart-event: #8a93a3;
-    /* World map. Lime is the Nebius brand color; on light land it needs the dark green edge. */
-    --console-map-ocean: #f7f8f9;
-    --console-map-land: #e4e7ec;
+    --console-chart-grid: #eeeeee;
+    --console-chart-axis: #cccccc;
+    --console-chart-event: #737373;
+    /* World map. Regions with clusters take the electric blue with a deep blue edge. */
+    --console-map-ocean: #f0f0f0;
+    --console-map-land: #dddddd;
     --console-map-border: #ffffff;
-    --console-map-idle: #6f7889;
-    --console-map-active: #e0ff4f;
-    --console-map-active-edge: #3d5a00;
-    --console-map-track: #d4d8df;
+    --console-map-idle: #444444;
+    --console-map-active: #2b9cfc;
+    --console-map-active-edge: #0066cc;
+    --console-map-track: #cccccc;
 
     /* Default color of the shared Text component */
     --text-default: #101828;
@@ -140,33 +151,34 @@ body,
   html[data-console-theme="dark"] {
     color-scheme: dark;
 
-    --console-sidebar-bg: #141417;
-    --console-sidebar-item-hover: #26262b;
-    --console-sidebar-item-active: #34343a;
-    --console-sidebar-text: #f2f2f5;
-    --console-sidebar-muted: #8d8d96;
-    --console-surface: #1c1c1f;
-    --console-surface-muted: #25252a;
-    --console-surface-raised: #26262b;
-    --console-text-primary: #f2f2f5;
-    --console-text-secondary: #a6a6b0;
-    --console-text-hint: #7c7c86;
-    --console-line: #34343a;
-    --console-input-border: #45454d;
-    --console-input-disabled: #2a2a2f;
-    --console-positive-bg: #1d3317;
-    --console-positive-text: #8fd96f;
-    --console-warning-bg: #3a2c12;
-    --console-warning-text: #f2c063;
-    --console-danger-bg: #3d1c1a;
+    --console-sidebar-bg: #000000;
+    --console-sidebar-item-hover: #1a1a1a;
+    --console-sidebar-item-active: rgba(43, 156, 252, 0.2);
+    --console-sidebar-active-text: #2b9cfc;
+    --console-sidebar-text: #ffffff;
+    --console-sidebar-muted: #a3a3a3;
+    --console-surface: #0a0a0a;
+    --console-surface-muted: #1a1a1a;
+    --console-surface-raised: #161616;
+    --console-text-primary: #ffffff;
+    --console-text-secondary: #cccccc;
+    --console-text-hint: #8f8f8f;
+    --console-line: #313131;
+    --console-input-border: #5c5c5c;
+    --console-input-disabled: #1f1f1f;
+    --console-positive-bg: #12301c;
+    --console-positive-text: #7fd99a;
+    --console-warning-bg: #33281a;
+    --console-warning-text: #ddb67c;
+    --console-danger-bg: #3a1716;
     --console-danger-text: #ff8f85;
-    --console-info-bg: #1b2846;
-    --console-info-text: #8fb1ff;
-    --console-neutral-bg: #2c2c32;
-    --console-neutral-text: #c2c2cb;
-    --console-overlay-shadow: rgba(0, 0, 0, 0.5);
+    --console-info-bg: #0d2740;
+    --console-info-text: #7cc2ff;
+    --console-neutral-bg: #262626;
+    --console-neutral-text: #dddddd;
+    --console-overlay-shadow: rgba(0, 0, 0, 0.6);
 
-    --console-chart-1: #338ced;
+    --console-chart-1: #2b9cfc;
     --console-chart-2: #e76624;
     --console-chart-3: #00a888;
     --console-chart-4: #d28e05;
@@ -176,8 +188,8 @@ body,
     --console-chart-8: #eb6263;
     --console-chart-seq-1: #0e3d7e;
     --console-chart-seq-2: #1757ac;
-    --console-chart-seq-3: #2370cd;
-    --console-chart-seq-4: #338ced;
+    --console-chart-seq-3: #0066cc;
+    --console-chart-seq-4: #2b9cfc;
     --console-chart-seq-5: #519ced;
     --console-chart-seq-6: #84b9f3;
     --console-chart-seq-7: #b6d5f8;
@@ -185,22 +197,22 @@ body,
     --console-chart-warning: #fbb315;
     --console-chart-critical: #dc3c3d;
     --console-chart-neutral: #9c9c9c;
-    --console-chart-grid: #303035;
-    --console-chart-axis: #4a4a52;
-    --console-chart-event: #7c7c86;
-    --console-map-ocean: #18181b;
-    --console-map-land: #2e2e34;
-    --console-map-border: #1c1c1f;
-    --console-map-idle: #8d8d96;
-    --console-map-active: #e0ff4f;
-    --console-map-active-edge: #c6e63a;
-    --console-map-track: #45454d;
+    --console-chart-grid: #262626;
+    --console-chart-axis: #444444;
+    --console-chart-event: #8f8f8f;
+    --console-map-ocean: #000000;
+    --console-map-land: #262626;
+    --console-map-border: #0a0a0a;
+    --console-map-idle: #a3a3a3;
+    --console-map-active: #2b9cfc;
+    --console-map-active-edge: #7cc2ff;
+    --console-map-track: #444444;
 
-    --text-default: #f2f2f5;
-    --white: #1c1c1f;
+    --text-default: #ffffff;
+    --white: #0a0a0a;
 
-    --gray-25: #1c1c1f;
-    --gray-50: #222226;
+    --gray-25: #0a0a0a;
+    --gray-50: #141414;
     --gray-100: #2a2a2f;
     --gray-200: #34343a;
     --gray-300: #45454d;
@@ -210,7 +222,7 @@ body,
     --gray-700: #cfcfd7;
     --gray-800: #e4e4ea;
     --gray-900: #f2f2f5;
-    --neutral-50: #222226;
+    --neutral-50: #141414;
 
     --purple-50: #2a2546;
     --purple-200: #463d7a;

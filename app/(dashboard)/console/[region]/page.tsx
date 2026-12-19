@@ -9,7 +9,7 @@ import useInstances from "app/(dashboard)/instances/hooks/useInstances";
 import ChevronDownIcon from "src/components/Icons/ChevronDown/ChevronDownIcon";
 import PlusIcon from "src/components/Icons/Plus/PlusIcon";
 import { useGlobalData } from "src/providers/GlobalDataProvider";
-import { consoleColors } from "src/themeConfig";
+import { consoleColors, consoleShape } from "src/themeConfig";
 import {
   getConsoleCreateRoute,
   getConsoleInstanceRoute,
@@ -188,7 +188,7 @@ const ConsoleRegionHomePage = () => {
 
       {regionInstances.length === 0 && getOtherRegions(regionTotals, region).length > 0 && (
         <Box
-          sx={{ mt: "8px", padding: "12px 16px", borderRadius: "8px", backgroundColor: consoleColors.infoBg }}
+          sx={{ mt: "8px", padding: "12px 16px", borderRadius: consoleShape.radius, backgroundColor: consoleColors.infoBg }}
           data-testid="console-home-other-regions"
         >
           <OtherRegionsLinks
@@ -216,7 +216,7 @@ const ConsoleRegionHomePage = () => {
                   sx={{
                     width: 40,
                     height: 40,
-                    borderRadius: "10px",
+                    borderRadius: consoleShape.radius,
                     display: "flex",
                     alignItems: "center",
                     justifyContent: "center",
