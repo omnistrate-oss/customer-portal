@@ -5,7 +5,7 @@ import { GlobalStyles, ThemeProvider } from "@mui/material";
 import { createTheme, useTheme } from "@mui/material/styles";
 
 import { ConsoleLayoutContext, ConsoleThemePreference } from "src/context/ConsoleLayoutContext";
-import { nmc2BrandColors, nmc2FontFamily } from "src/themeConfig";
+import { nmc2BrandColors, nmc2Typography } from "src/themeConfig";
 
 import { getConsoleGlobalStyles } from "./consoleGlobalStyles";
 
@@ -97,7 +97,7 @@ const ConsoleThemeProvider = ({ children }: { children: ReactNode }) => {
     () =>
       createTheme(baseTheme, {
         palette: { mode: resolvedTheme, ...MUI_PALETTE[resolvedTheme] },
-        typography: { fontFamily: nmc2FontFamily },
+        typography: nmc2Typography,
         shape: { borderRadius: 0 },
       }),
     [baseTheme, resolvedTheme]

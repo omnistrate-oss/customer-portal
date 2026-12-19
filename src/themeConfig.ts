@@ -83,6 +83,31 @@ export const nmc2BrandColors = {
 /** Font stack of the NMC² brand. Roboto is loaded from Google Fonts in app/layout.tsx. */
 export const nmc2FontFamily = "Roboto, 'Helvetica Neue', Helvetica, Arial, sans-serif";
 
+const TYPOGRAPHY_VARIANTS = [
+  "h1",
+  "h2",
+  "h3",
+  "h4",
+  "h5",
+  "h6",
+  "subtitle1",
+  "subtitle2",
+  "body1",
+  "body2",
+  "button",
+  "caption",
+  "overline",
+] as const;
+
+/**
+ * MUI typography options that set Roboto. A theme derived from the portal theme keeps the
+ * font of each variant, so every variant is set as well as the base font family.
+ */
+export const nmc2Typography = {
+  fontFamily: nmc2FontFamily,
+  ...Object.fromEntries(TYPOGRAPHY_VARIANTS.map((variant) => [variant, { fontFamily: nmc2FontFamily }])),
+};
+
 /** Corner radius of the console layout. The NMC² brand uses square corners everywhere. */
 export const consoleShape = {
   radius: "var(--console-radius)",

@@ -38,6 +38,28 @@ export const getConsoleGlobalStyles = (primary: string, primaryContrast: string)
       borderRadius: `${consoleShape.radius} !important`,
     },
 
+  // Checkboxes: square boxes that fill with the primary color and a tick when checked. The shared
+  // Checkbox draws its checked state as an image, which is replaced here.
+  [`${LAYOUT} .MuiCheckbox-root > span`]: {
+    borderRadius: `${consoleShape.radius} !important`,
+  },
+  [`${LAYOUT} .MuiCheckbox-root.Mui-checked > span`]: {
+    position: "relative",
+    backgroundImage: "none !important",
+    backgroundColor: "var(--console-primary) !important",
+    "&::after": {
+      content: '""',
+      position: "absolute",
+      left: "7px",
+      top: "3px",
+      width: "6px",
+      height: "11px",
+      border: "solid var(--console-primary-contrast)",
+      borderWidth: "0 2px 2px 0",
+      transform: "rotate(45deg)",
+    },
+  },
+
   // Keyboard focus: the electric blue ring with its glow
   [`${LAYOUT} :focus-visible`]: {
     outline: `2px solid ${consoleColors.accent}`,

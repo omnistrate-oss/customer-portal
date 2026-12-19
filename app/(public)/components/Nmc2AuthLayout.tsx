@@ -8,7 +8,7 @@ import { createTheme, ThemeProvider, useTheme } from "@mui/material/styles";
 import { CONSOLE_BRAND } from "src/constants/consoleBrand";
 import { useCookieConsentContext } from "src/context/cookieConsentContext";
 import { useProviderOrgDetails } from "src/providers/ProviderOrgDetailsProvider";
-import { nmc2BrandColors, nmc2FontFamily } from "src/themeConfig";
+import { nmc2BrandColors, nmc2FontFamily, nmc2Typography } from "src/themeConfig";
 import { getPolicyLink } from "src/utils/getPolicyLink";
 import { getPrivacyPolicyRoute, getTermsOfUseRoute } from "src/utils/routes";
 
@@ -95,7 +95,7 @@ const Nmc2AuthLayout = ({ children, cardWidth = 420, topBanner, topBannerHeight 
     () =>
       createTheme(baseTheme, {
         palette: { primary: { main: authColors.button, contrastText: nmc2BrandColors.white } },
-        typography: { fontFamily: nmc2FontFamily },
+        typography: nmc2Typography,
         shape: { borderRadius: 0 },
       }),
     [baseTheme]
@@ -223,6 +223,29 @@ const Nmc2AuthLayout = ({ children, cardWidth = 420, topBanner, topBannerHeight 
                   outline: `2px solid ${authColors.accent}`,
                   outlineOffset: "1px",
                   boxShadow: `0 0 0 4px ${authColors.accentGlow}`,
+                },
+
+                // Checkboxes are square boxes that fill with the deep blue and a white tick when checked.
+                // The shared Checkbox draws its checked state as an image, which is replaced here.
+                "& .MuiCheckbox-root > span": {
+                  borderRadius: 0,
+                  borderColor: authColors.inputBorder,
+                },
+                "& .MuiCheckbox-root.Mui-checked > span": {
+                  position: "relative",
+                  backgroundImage: "none",
+                  backgroundColor: authColors.button,
+                  "&::after": {
+                    content: '""',
+                    position: "absolute",
+                    left: "7px",
+                    top: "3px",
+                    width: "6px",
+                    height: "11px",
+                    border: `solid ${nmc2BrandColors.white}`,
+                    borderWidth: "0 2px 2px 0",
+                    transform: "rotate(45deg)",
+                  },
                 },
 
                 // Inputs are 44px tall and square, with a 1px border that takes the electric blue
