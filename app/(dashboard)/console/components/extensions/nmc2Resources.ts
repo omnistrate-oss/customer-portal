@@ -146,12 +146,28 @@ export const formatBytes = (bytes?: number): string => {
 };
 
 /**
+ * A named endpoint on any resource of the instance. getEndpointRows reads only the main resource,
+ * but a plan can expose an endpoint on another resource: the Slurm plan's "login" endpoint belongs
+ * to its slurmCluster resource, while the resource that customers create is "slurm".
+ */
+const findEndpointOnAnyResource = (
+  instance: ResourceInstance,
+  key: string
+): { endpoint: string; port?: number } | undefined => {
+  for (const topology of Object.values(instance.detailedNetworkTopology || {})) {
+    const endpoint = topology.additionalEndpoints?.[key];
+    if (endpoint?.endpoint) return { endpoint: endpoint.endpoint, port: endpoint.openPorts?.[0] };
+  }
+  return undefined;
+};
+
+/**
  * The HTTPS URL of one of the instance's named endpoints, such as "s3" or "lookout", or an empty
  * string while the instance does not report it. The endpoints serve HTTPS on port 443, so the URL
  * names a port only when the endpoint reports another one.
  */
 export const getEndpointURL = (instance: ResourceInstance, key: string): string => {
-  const row = getEndpointRows(instance, 443).find((endpoint) => endpoint.key === key);
+  const row = getEndpointRows(instance, 443).find((endpoint) => endpoint.key === key) || findEndpointOnAnyResource(instance, key);
   if (!row?.endpoint) return "";
   const host = row.endpoint.replace(/^[a-z]+:\/\//i, "").replace(/\/+$/, "");
   const hasPort = /:\d+$/.test(host);
