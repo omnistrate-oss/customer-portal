@@ -105,7 +105,7 @@ const batch: ConsoleServiceDefinition = {
   createTitle: "Create batch cluster",
   entity: { singular: "cluster", plural: "clusters" },
   description:
-    "A batch cluster runs Armada, which queues batch jobs and schedules them on Kubernetes with fair sharing between queues. Create queues here, submit jobs through the REST API or armadactl, and follow them in Lookout.",
+    "A batch cluster runs Armada, which queues batch jobs and schedules them on Kubernetes with fair sharing between queues. Create queues here, submit jobs through the REST API, and follow them in Lookout.",
   match: { serviceNamePattern: CONSOLE_SERVICE_NAME_PATTERNS.batch },
   nameTagKey: "name",
   namePrefix: "batch",
