@@ -70,7 +70,7 @@ const Legend: FC<{
             sx={{
               width: area && item.kind === "series" ? 10 : 14,
               height: area && item.kind === "series" ? 10 : 2,
-              borderRadius: area && item.kind === "series" ? "2px" : "1px",
+              borderRadius: 0,
               backgroundColor: item.color,
               flexShrink: 0,
             }}

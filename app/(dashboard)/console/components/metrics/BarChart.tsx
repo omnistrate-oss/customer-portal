@@ -13,7 +13,8 @@ import { TooltipBox } from "./TimeSeriesChart";
 
 const ROW_HEIGHT = 28;
 const BAR_THICKNESS = 16;
-const RADIUS = 4;
+// Square data ends, as the NMC² brand uses square corners everywhere
+const RADIUS = 0;
 const VALUE_SPACE = 72;
 
 /** A bar with a 4px rounded data end and a square end at the baseline */

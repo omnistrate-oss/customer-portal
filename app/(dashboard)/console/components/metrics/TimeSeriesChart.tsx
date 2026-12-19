@@ -398,7 +398,7 @@ export const TooltipBox: FC<{
       {rows.map((row) => (
         <Stack key={row.key} direction="row" alignItems="center" gap="8px" sx={{ mt: "4px" }}>
           {!!row.color && (
-            <Box sx={{ width: 12, height: 2, borderRadius: 1, backgroundColor: row.color, flexShrink: 0 }} />
+            <Box sx={{ width: 12, height: 2, borderRadius: 0, backgroundColor: row.color, flexShrink: 0 }} />
           )}
           <Text size="xsmall" weight="semibold" color={consoleColors.textPrimary} sx={{ whiteSpace: "nowrap" }}>
             {row.value}

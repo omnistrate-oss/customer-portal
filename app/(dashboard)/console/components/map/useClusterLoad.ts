@@ -18,37 +18,13 @@ type LoadSpec = {
   throughput: { ids: string[]; label: string };
 };
 
+// The NMC² dashboards share the container sections, whose tile IDs start with "resources-" and "volumes-"
+const CONTAINER_LOAD = { cpu: ["resources-cpu"], memory: ["resources-memory"], disk: "volumes-used-percent" };
+
 const LOAD_QUERIES: Record<string, LoadSpec> = {
-  postgresql: {
-    cpu: ["cpu"],
-    memory: ["memory"],
-    disk: "volume-used",
-    throughput: { ids: ["tps"], label: "Transactions/s" },
-  },
-  mysql: {
-    cpu: ["cpu"],
-    memory: ["memory"],
-    disk: "volume-used",
-    throughput: { ids: ["qps"], label: "Queries/s" },
-  },
-  clickhouse: {
-    cpu: ["cpu"],
-    memory: ["memory"],
-    disk: "volume-used",
-    throughput: { ids: ["qps"], label: "Queries/s" },
-  },
-  kafka: {
-    cpu: ["cpu.cpu"],
-    memory: ["memory.memory"],
-    disk: "disk-used",
-    throughput: { ids: ["messages-in"], label: "Messages in/s" },
-  },
-  cassandra: {
-    cpu: ["cpu.cpu"],
-    memory: ["memory.memory"],
-    disk: "disk-used",
-    throughput: { ids: ["reads", "writes"], label: "Requests/s" },
-  },
+  "object-storage": { ...CONTAINER_LOAD, throughput: { ids: ["requests-rate"], label: "Requests/s" } },
+  batch: { ...CONTAINER_LOAD, throughput: { ids: [], label: "Requests/s" } },
+  slurm: { ...CONTAINER_LOAD, throughput: { ids: [], label: "Requests/s" } },
 };
 
 // The last 30 minutes in 15 points: enough for a trend, cheap for the metrics backend

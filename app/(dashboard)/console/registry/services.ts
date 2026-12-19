@@ -18,9 +18,9 @@ export const CONSOLE_NAV_SECTIONS: ConsoleNavSection[] = [
   { id: "compute", label: "Compute" },
 ];
 
-// The NMC² services and their tabs follow docs/nmc2-tab-contract.md. Their plans offer no
-// metrics dashboard, no log streaming without a describeMembers workflow and no snapshot
-// backups, so the detail pages show Overview, the service's own tabs, and Settings.
+// The NMC² services and their tabs follow docs/nmc2-tab-contract.md. Monitoring renders the
+// service's dashboard in src/constants/consoleMetrics/dashboards when the plan enables metrics,
+// and Logs streams pod logs when the plan enables logs. The plans offer no snapshot backups.
 const always = () => true;
 
 const STORAGE_SIZES = ["20Gi", "100Gi", "500Gi", "1000Gi"];
@@ -79,7 +79,7 @@ const objectStorage: ConsoleServiceDefinition = {
     },
   },
   detail: {
-    tabs: ["overview", "settings"],
+    tabs: ["overview", "monitoring", "logs", "settings"],
     overviewParams: ["storageSize", "rootUser"],
     hiddenOverviewParams: ["rootPassword"],
     workflows: {
@@ -130,7 +130,7 @@ const batch: ConsoleServiceDefinition = {
     },
   },
   detail: {
-    tabs: ["overview", "settings"],
+    tabs: ["overview", "monitoring", "logs", "settings"],
     overviewParams: [],
     hiddenOverviewParams: ["adminPassword"],
     workflows: {
@@ -174,7 +174,7 @@ const slurm: ConsoleServiceDefinition = {
     fields: {},
   },
   detail: {
-    tabs: ["overview", "settings"],
+    tabs: ["overview", "monitoring", "logs", "settings"],
     overviewParams: [],
     workflows: {
       slurmNodes: CONSOLE_WORKFLOW_VERBS.slurmNodes,

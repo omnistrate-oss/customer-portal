@@ -103,19 +103,20 @@ body,
 
     /*
      * Metrics dashboard palettes, validated with the dataviz palette checks against the console
-     * surfaces (#ffffff light, #0a0a0a dark). Slot 1 is the NMC² electric blue; the other slots
-     * keep the validated order. Categorical slots are assigned in this fixed order and never
-     * cycled. Sequential steps run from near zero to the maximum. Status colors are reserved for
+     * surfaces (#ffffff light, #0a0a0a dark). Slots 1 to 3 are the NMC² electric blue, a gold
+     * step from #ddb67c that passes the lightness and chroma checks, and the deep blue; slots 4 to
+     * 8 are validated supporting hues. Neutrals carry totals, grid and axes. Categorical slots are
+     * assigned in this fixed order and never cycled. Sequential steps run from near zero to the maximum. Status colors are reserved for
      * thresholds and always come with a text label.
      */
     --console-chart-1: #2b9cfc;
-    --console-chart-2: #f47230;
-    --console-chart-3: #00b894;
-    --console-chart-4: #f2a600;
-    --console-chart-5: #ee7fac;
-    --console-chart-6: #008a17;
-    --console-chart-7: #6a4ce2;
-    --console-chart-8: #ec4647;
+    --console-chart-2: #c08a3e;
+    --console-chart-3: #0066cc;
+    --console-chart-4: #ec4647;
+    --console-chart-5: #00b894;
+    --console-chart-6: #6a4ce2;
+    --console-chart-7: #ee7fac;
+    --console-chart-8: #008a17;
     --console-chart-seq-1: #cce3fd;
     --console-chart-seq-2: #9dc8f7;
     --console-chart-seq-3: #6aabf1;
@@ -193,13 +194,13 @@ body,
     --console-overlay-shadow: rgba(0, 0, 0, 0.6);
 
     --console-chart-1: #2b9cfc;
-    --console-chart-2: #e76624;
-    --console-chart-3: #00a888;
-    --console-chart-4: #d28e05;
-    --console-chart-5: #e24d8b;
-    --console-chart-6: #0aac23;
-    --console-chart-7: #9887ef;
-    --console-chart-8: #eb6263;
+    --console-chart-2: #c4903f;
+    --console-chart-3: #0066cc;
+    --console-chart-4: #eb6263;
+    --console-chart-5: #00a888;
+    --console-chart-6: #9887ef;
+    --console-chart-7: #e24d8b;
+    --console-chart-8: #0aac23;
     --console-chart-seq-1: #0e3d7e;
     --console-chart-seq-2: #1757ac;
     --console-chart-seq-3: #0066cc;
