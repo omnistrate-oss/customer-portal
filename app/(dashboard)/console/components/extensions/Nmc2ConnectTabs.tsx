@@ -114,7 +114,8 @@ export const ArmadaConnectTab: FC<ConsoleExtraTabProps> = ({ instance }) => {
       />
     );
   }
-  const values = { api, host: hostOf(api), password: ADMIN_PASSWORD_PLACEHOLDER };
+  // Jobs run in the instance's own namespace, which is named after the instance ID
+  const values = { api, namespace: instance.id || "<instance ID>", password: ADMIN_PASSWORD_PLACEHOLDER };
   return (
     <ConnectGuide
       title="Submit jobs"
@@ -125,12 +126,12 @@ export const ArmadaConnectTab: FC<ConsoleExtraTabProps> = ({ instance }) => {
         { label: "User", value: "admin", copyText: "admin" },
         { label: "Password", value: "The admin password that you set when you created the cluster" },
       ]}
-      note="A job goes to a queue, which must exist first. Create one on the Queues tab, for example smoke, and follow the jobs on the Jobs tab or in Lookout."
+      note={`A job goes to a queue, which must exist first. Create one on the Queues tab, for example smoke, and follow the jobs on the Jobs tab or in Lookout. Jobs run in this cluster's namespace, ${values.namespace}, with the priority class armada-default. armadactl talks to Armada over gRPC, which this plan does not expose yet, so use the REST API for now.`}
       snippets={[
         {
           title: "Submit a job with curl",
           description:
-            "Submits one job to the queue smoke in the job set example-1. The job runs a busybox container that prints a line and exits.",
+            "Submits one job to the queue smoke in the job set example-1. The job runs a busybox container in this cluster's namespace that prints a line and exits.",
           code: fill(
             [
               "curl -sS -u 'admin:{password}' \\",
@@ -141,9 +142,10 @@ export const ArmadaConnectTab: FC<ConsoleExtraTabProps> = ({ instance }) => {
               '    "jobSetId": "example-1",',
               '    "jobRequestItems": [{',
               '      "priority": 1,',
-              '      "namespace": "default",',
+              '      "namespace": "{namespace}",',
               '      "podSpec": {',
               '        "restartPolicy": "Never",',
+              '        "priorityClassName": "armada-default",',
               '        "containers": [{',
               '          "name": "hello",',
               '          "image": "busybox:1.36",',
@@ -156,23 +158,6 @@ export const ArmadaConnectTab: FC<ConsoleExtraTabProps> = ({ instance }) => {
               "      }",
               "    }]",
               "  }'",
-            ].join("\n"),
-            values
-          ),
-        },
-        {
-          title: "armadactl configuration",
-          description:
-            "Save this as ~/.armadactl.yaml, then run armadactl get queues or armadactl submit job.yaml. armadactl uses gRPC on port 443 of the same host.",
-          code: fill(
-            [
-              "currentContext: nmc2",
-              "contexts:",
-              "  nmc2:",
-              "    armadaUrl: {host}:443",
-              "    basicAuth:",
-              "      username: admin",
-              "      password: {password}",
             ].join("\n"),
             values
           ),
