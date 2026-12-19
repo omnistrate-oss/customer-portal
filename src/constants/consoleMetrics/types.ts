@@ -270,6 +270,11 @@ export type ConsoleMetricsResponse = {
   step: number;
   results: Record<string, MetricQueryResult>;
   members?: MetricMember[];
+  /**
+   * True when the instance has no metrics datasource the server can read, for example while the
+   * platform has not created prom-<instance ID> yet. Every result is then empty.
+   */
+  unavailable?: boolean;
 };
 
 /** The latest completed snapshot of an instance, in Unix seconds, for tiles with `snapshot` */

@@ -5,8 +5,8 @@ import { Box, ButtonBase, Stack } from "@mui/material";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import dayjs from "dayjs";
 
-import { getConsoleMetricEvents } from "src/api/consoleMetrics";
-import { isShownInMode } from "src/constants/consoleMetrics/resolve";
+import { getConsoleMetricEvents, getConsoleMetrics } from "src/api/consoleMetrics";
+import { getSectionQueryIds, isShownInMode } from "src/constants/consoleMetrics/resolve";
 import { METRICS_RETENTION_SECONDS, type ServiceDashboard } from "src/constants/consoleMetrics/types";
 import { consoleColors, consoleShape } from "src/themeConfig";
 import MenuItem from "components/FormElementsv2/MenuItem/MenuItem";
@@ -14,6 +14,7 @@ import Select from "components/FormElementsv2/Select/Select";
 import TextField from "components/FormElementsv2/TextField/TextField";
 import { Text } from "components/Typography/Typography";
 
+import { TabPlaceholder } from "../detail/ConsoleDetailParts";
 import { consoleInputSx, consoleSelectSx } from "../ui/consoleInputStyles";
 import { ConsoleButton } from "../ui/ConsoleUI";
 
@@ -366,6 +367,35 @@ const DashboardBody: FC<BodyProps> = ({ dashboard, instanceId, status, createdAt
 const MetricsDashboard: FC<MetricsDashboardProps> = ({ dashboard, instanceId, status, createdAt, params }) => {
   const mode = dashboard.modeParam ? String(params[dashboard.modeParam] ?? "") || undefined : undefined;
   const created = createdAt ? dayjs(createdAt).unix() : undefined;
+
+  // One small query tells whether the server can read the instance's metrics datasource at all.
+  // Without it, the tab says so once instead of showing every chart empty.
+  const probeId = useMemo(
+    () => dashboard.sections.flatMap((section) => getSectionQueryIds(section, mode))[0],
+    [dashboard, mode]
+  );
+  const availability = useQuery({
+    queryKey: ["console-metrics-availability", instanceId, dashboard.slug, probeId],
+    queryFn: ({ signal }) => {
+      const end = dayjs().unix();
+      return getConsoleMetrics(
+        { instanceId, dashboard: dashboard.slug, queries: [probeId as string], start: end - 900, end, points: 2 },
+        signal
+      );
+    },
+    enabled: !!probeId,
+    staleTime: 60000,
+    retry: 1,
+  });
+  if (availability.data?.unavailable) {
+    return (
+      <TabPlaceholder
+        title="Metrics are not available for this instance yet"
+        description="The platform has not connected this instance's metrics yet. The charts appear here once it has, without any change to the instance."
+      />
+    );
+  }
+
   return (
     <Box data-testid="console-metrics-dashboard">
       {!!status && ["STOPPED", "STOPPING"].includes(status) && (

@@ -51,15 +51,27 @@ async function getDatasourceUid(target: MetricsTarget): Promise<string | null> {
   const cached = readCache(datasourceCache, cacheKey);
   if (cached !== undefined) return cached;
 
-  const response = await fetch(
-    `${grafana.endpoint}/api/datasources/name/${encodeURIComponent(`prom-${target.instanceId}`)}`,
-    { headers: grafanaHeaders(grafana), signal: AbortSignal.timeout(GRAFANA_TIMEOUT_MS) }
-  );
+  // A missing datasource, or a lookup that fails, means that metrics are not available for the
+  // instance yet. The Monitoring tab shows that state instead of an error. A missing datasource
+  // is cached for a short while, and a failed lookup is not cached.
+  let response: Response;
+  try {
+    response = await fetch(
+      `${grafana.endpoint}/api/datasources/name/${encodeURIComponent(`prom-${target.instanceId}`)}`,
+      { headers: grafanaHeaders(grafana), signal: AbortSignal.timeout(GRAFANA_TIMEOUT_MS) }
+    );
+  } catch (error) {
+    console.error("Datasource lookup failed", { name: error instanceof Error ? error.name : undefined });
+    return null;
+  }
   if (response.status === 404) {
     writeCache(datasourceCache, cacheKey, null, INSTANCE_CACHE_MS);
     return null;
   }
-  if (!response.ok) throw Object.assign(new Error("Datasource lookup failed"), { status: response.status });
+  if (!response.ok) {
+    console.error("Datasource lookup failed", { status: response.status });
+    return null;
+  }
   const body = (await response.json()) as { uid?: unknown };
   const uid = typeof body.uid === "string" ? body.uid : null;
   writeCache(datasourceCache, cacheKey, uid, DATASOURCE_CACHE_MS);
@@ -207,7 +219,7 @@ export default async function handler(
 
     const membersResult = results.__members;
     delete results.__members;
-    const response: ConsoleMetricsResponse = { step, results };
+    const response: ConsoleMetricsResponse = { step, results, ...(uid ? {} : { unavailable: true }) };
     if (request.members && dashboard.members) {
       response.members =
         membersResult && "series" in membersResult
