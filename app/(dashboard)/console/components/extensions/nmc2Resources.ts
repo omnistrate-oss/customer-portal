@@ -167,7 +167,8 @@ const findEndpointOnAnyResource = (
  * names a port only when the endpoint reports another one.
  */
 export const getEndpointURL = (instance: ResourceInstance, key: string): string => {
-  const row = getEndpointRows(instance, 443).find((endpoint) => endpoint.key === key) || findEndpointOnAnyResource(instance, key);
+  const row =
+    getEndpointRows(instance, 443).find((endpoint) => endpoint.key === key) || findEndpointOnAnyResource(instance, key);
   if (!row?.endpoint) return "";
   const host = row.endpoint.replace(/^[a-z]+:\/\//i, "").replace(/\/+$/, "");
   const hasPort = /:\d+$/.test(host);
