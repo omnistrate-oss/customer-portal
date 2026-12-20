@@ -186,6 +186,7 @@ export const MultilinePasswordInput = ({ field, formData }) => {
       value={displayValue}
       disabled={field.disabled}
       placeholder={field.placeholder}
+      onBlur={() => formData.setFieldTouched(field.name, true)}
       onChange={showPlainText ? handleChange : undefined}
       sx={{
         "& .MuiInputAdornment-root": {

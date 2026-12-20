@@ -736,12 +736,18 @@ const InstanceForm = ({
       if (!param.required && !isNumber) return;
       const base = (requestParamsValidation[param.key] ?? yup.mixed()) as ReturnType<typeof yup.mixed>;
       requestParamsValidation[param.key] = base.test("create-field-error", function (value) {
-        const isTrimmed = typeof value === "string" && param.type?.toLowerCase() !== "password";
+        const isTrimmed =
+          typeof value === "string" && !["password", "secret"].includes(param.type?.toLowerCase() ?? "");
         const current = isTrimmed ? value.trim() : value;
         if (isNumber && !isEmptyModifyValue(current) && Number.isNaN(Number(current))) {
           return this.createError({ message: "Enter a valid number" });
         }
-        if (param.required && isEmptyModifyValue(current)) {
+        // `[]` and `{}` are valid JSON values, so only a missing or blank value counts as empty for those types.
+        const isJsonType = ["any", "json"].includes(param.type?.toLowerCase() ?? "");
+        const isEmpty = isJsonType
+          ? current === undefined || current === null || current === ""
+          : isEmptyModifyValue(current);
+        if (param.required && isEmpty) {
           return this.createError({ message: `${param.displayName || param.key} is required` });
         }
         return true;
@@ -842,7 +848,8 @@ const InstanceForm = ({
       if (param.custom && !param.modifiable) return;
       const base = (requestParamsValidation[param.key] ?? yup.mixed()) as ReturnType<typeof yup.mixed>;
       requestParamsValidation[param.key] = base.test("modify-field-error", function (value) {
-        const isTrimmed = typeof value === "string" && param.type?.toLowerCase() !== "password";
+        const isTrimmed =
+          typeof value === "string" && !["password", "secret"].includes(param.type?.toLowerCase() ?? "");
         const message = getModifyFieldError(
           param,
           isTrimmed ? value.trim() : value,
