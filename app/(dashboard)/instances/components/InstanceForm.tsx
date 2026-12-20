@@ -40,7 +40,12 @@ import useCustomerVersionSets from "../hooks/useCustomerVersionSets";
 import useInstancesDescribe from "../hooks/useInstancesDescribe";
 import useResources from "../hooks/useResources";
 import useResourceSchema from "../hooks/useResourceSchema";
-import { buildModifyRequestParams, getHiddenValueParamKeys, getModifyFieldError } from "../modifyRequiredFields";
+import {
+  buildModifyRequestParams,
+  getHiddenValueParamKeys,
+  getModifyFieldError,
+  isEmptyModifyValue,
+} from "../modifyRequiredFields";
 import {
   applyCustomDnsNormalization,
   filterSchemaByCloudProvider,
@@ -723,6 +728,26 @@ const InstanceForm = ({
       }
     });
 
+    // Required fields show an inline error instead of only a snackbar on submit. `0` and `false` are values.
+    // Skip the parameters that are validated or rendered elsewhere.
+    inputParams.forEach((param) => {
+      if (param.key === "custom_dns_configuration" || param.key === "cloud_provider_account_config_id") return;
+      const isNumber = ["number", "float64"].includes(param.type?.toLowerCase() ?? "");
+      if (!param.required && !isNumber) return;
+      const base = (requestParamsValidation[param.key] ?? yup.mixed()) as ReturnType<typeof yup.mixed>;
+      requestParamsValidation[param.key] = base.test("create-field-error", function (value) {
+        const isTrimmed = typeof value === "string" && param.type?.toLowerCase() !== "password";
+        const current = isTrimmed ? value.trim() : value;
+        if (isNumber && !isEmptyModifyValue(current) && Number.isNaN(Number(current))) {
+          return this.createError({ message: "Enter a valid number" });
+        }
+        if (param.required && isEmptyModifyValue(current)) {
+          return this.createError({ message: `${param.displayName || param.key} is required` });
+        }
+        return true;
+      });
+    });
+
     return yup.object().shape(requestParamsValidation);
   }, [resourceSchemaData, formData.values.cloudProvider]);
 
@@ -903,7 +928,8 @@ const InstanceForm = ({
     );
 
     const defaultValues = inputParameters.reduce((acc: any, param: any) => {
-      acc[param.key] = param.defaultValue || "";
+      // `0` and `false` are real defaults; only a missing default becomes an empty field.
+      acc[param.key] = param.defaultValue ?? "";
       return acc;
     }, {});
 
