@@ -176,8 +176,18 @@ test.describe("Create instance form regression", () => {
     expect(state.createBodies).toHaveLength(0);
     await expect(page.getByTestId("drawer-title")).toBeVisible();
 
-    // An empty number is sent as 0 and an empty boolean as false, as the create form always did.
     await pickOption(page, "cacheInstance", redisInstanceIds[0]);
+    await submit.click();
+    await expect(page.getByText("Replicas is required", { exact: true })).toBeVisible();
+    expect(state.createBodies).toHaveLength(0);
+
+    // A required number must be filled (0 counts), and a required boolean must be chosen.
+    await input(page, "replicas").fill("0");
+    await submit.click();
+    await expect(page.getByText("Enable backups is required", { exact: true })).toBeVisible();
+    expect(state.createBodies).toHaveLength(0);
+
+    await page.getByTestId("enableBackups-false-radio").click();
     await submit.click();
     await expect(page.getByTestId("drawer-title")).toHaveCount(0);
     expect(state.createBodies).toHaveLength(1);
