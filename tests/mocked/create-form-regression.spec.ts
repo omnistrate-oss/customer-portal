@@ -17,6 +17,7 @@ import {
 const HINT = "The current value stays the same unless you change it.";
 const HIDDEN_PLACEHOLDER = "Unchanged";
 const PASSWORD_PLACEHOLDER = "••••••••";
+const SUMMARY_NOT_VISIBLE = "Not visible";
 const CREATE_KEYS = ["dbPassword", "tier", "zones", "cacheInstance", "replicas", "enableBackups", "notes"];
 
 test.describe.configure({ mode: "serial" });
@@ -143,14 +144,14 @@ test.describe("Create instance form regression", () => {
 
   test("shows the summary card values as typed, with nothing hidden", async ({ page }) => {
     await openCreateForm(page);
-    await expect(summaryCard(page).getByText(HIDDEN_PLACEHOLDER)).toHaveCount(0);
+    await expect(summaryCard(page).getByText(SUMMARY_NOT_VISIBLE)).toHaveCount(0);
     await input(page, "replicas").fill("3");
     await input(page, "notes").fill("Orders cluster");
     await pickOption(page, "tier", "Medium");
     await expect(summaryCard(page).getByText("3", { exact: true })).toBeVisible();
     await expect(summaryCard(page).getByText("Orders cluster", { exact: true })).toBeVisible();
     await expect(summaryCard(page).getByText("Medium", { exact: true })).toBeVisible();
-    await expect(summaryCard(page).getByText(HIDDEN_PLACEHOLDER)).toHaveCount(0);
+    await expect(summaryCard(page).getByText(SUMMARY_NOT_VISIBLE)).toHaveCount(0);
   });
 
   test("asks for each missing required field with the existing message and sends nothing until all are filled", async ({
