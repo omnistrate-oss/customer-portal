@@ -323,6 +323,8 @@ test.describe("Modify instance with required fields", () => {
     await expect(toggle).toHaveAttribute("aria-disabled", "true");
     await toggle.click({ force: true });
     await expect(toggle).toHaveText("Show");
+    // The click above already left the mouse over the toggle; move away so hovering raises a fresh mouseenter.
+    await page.mouse.move(0, 0);
     await toggle.hover();
     await expect(page.getByRole("tooltip", { name: "The current value can't be shown" })).toBeVisible();
 
