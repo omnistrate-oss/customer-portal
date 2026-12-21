@@ -59,8 +59,9 @@ test("getHiddenValuePlaceholder uses bullets for secrets and plain copy otherwis
   assert.equal(getHiddenValuePlaceholder("PASSWORD"), "••••••••");
   assert.equal(getHiddenValuePlaceholder("password"), "••••••••");
   assert.equal(getHiddenValuePlaceholder("SECRET"), "••••••••");
-  assert.equal(getHiddenValuePlaceholder("STRING"), "Current value hidden");
-  assert.equal(getHiddenValuePlaceholder(undefined), "Current value hidden");
+  assert.equal(getHiddenValuePlaceholder("STRING"), "Unchanged");
+  assert.equal(getHiddenValuePlaceholder("FLOAT64"), "Unchanged");
+  assert.equal(getHiddenValuePlaceholder(undefined), "Unchanged");
 });
 
 test("getModifyFieldError blocks clearing a required field that had a value", () => {

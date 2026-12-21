@@ -42,8 +42,15 @@ export const getHiddenValueParamKeys = (apis: ModifyApi[] | undefined, modifiabl
   );
 };
 
+export const isSecretParamType = (type?: string): boolean => SECRET_TYPES.includes(type?.toLowerCase() ?? "");
+
+/** Input placeholder: dots for passwords and secrets, "Unchanged" for every other hidden value. */
 export const getHiddenValuePlaceholder = (type?: string): string =>
-  SECRET_TYPES.includes(type?.toLowerCase() ?? "") ? "••••••••" : "Current value hidden";
+  isSecretParamType(type) ? "••••••••" : "Unchanged";
+
+/** Summary text for a hidden value: dots for passwords and secrets, "Not visible" (with an icon) otherwise. */
+export const getHiddenValuePreview = (type?: string): string =>
+  isSecretParamType(type) ? "..........." : "Not visible";
 
 /** Inline error for a modify field, or undefined when the value is acceptable. */
 export const getModifyFieldError = (

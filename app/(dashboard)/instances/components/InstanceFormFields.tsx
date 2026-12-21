@@ -1,16 +1,18 @@
+import Link from "next/link";
 import ArrowOutwardIcon from "@mui/icons-material/ArrowOutward";
 import { Box, Skeleton } from "@mui/material";
 import SubscriptionMenu from "app/(dashboard)/components/SubscriptionMenu/SubscriptionMenu";
-import Link from "next/link";
 
 import { Field } from "src/components/DynamicForm/types";
 import FieldDescription from "src/components/FormElementsv2/FieldDescription/FieldDescription";
 import AlertTrianglePITR from "src/components/Icons/AlertTrianglePITR/AlertTrianglePITR";
+import EyeOffIcon from "src/components/Icons/EyeOff/EyeOffIcon";
 import StatusChip from "src/components/StatusChip/StatusChip";
 import { Text } from "src/components/Typography/Typography";
 import { cloudProviderLongLogoMap } from "src/constants/cloudProviders";
 import { productTierTypes } from "src/constants/servicePlan";
 import { getVersionSetStatusStylesAndLabel } from "src/constants/statusChipStyles/versionSet";
+import { colors } from "src/themeConfig";
 import { AvailabilityZone } from "src/types/availabilityZone";
 import { CloudProvider, FormMode } from "src/types/common/enums";
 import { CustomNetwork } from "src/types/customNetwork";
@@ -25,7 +27,13 @@ import KubernetesDistributionsMultiSelect from "../../components/KubernetesDistr
 import SubscriptionPlanRadio from "../../components/SubscriptionPlanRadio/SubscriptionPlanRadio";
 import { REQUEST_PARAMS_FIELDS_TO_FILTER } from "../constants";
 import { ResourceSummary } from "../hooks/useResources";
-import { getHiddenValuePlaceholder, isEmptyModifyValue, MODIFY_HIDDEN_VALUE_HINT } from "../modifyRequiredFields";
+import {
+  getHiddenValuePlaceholder,
+  getHiddenValuePreview,
+  isEmptyModifyValue,
+  isSecretParamType,
+  MODIFY_HIDDEN_VALUE_HINT,
+} from "../modifyRequiredFields";
 import {
   cloudProviderToPlatformMap,
   filterSchemaByCloudProvider,
@@ -948,7 +956,18 @@ const markHiddenValueField = (field: Field, param: { key: string; type?: string 
   }
 
   // Without a value to show, the summary says why instead of claiming "false" or leaving the row out.
-  if (isEmptyModifyValue(field.value)) field.previewValue = getHiddenValuePlaceholder(undefined);
+  if (isEmptyModifyValue(field.value)) {
+    field.previewValue = isSecretParamType(param.type)
+      ? getHiddenValuePreview(param.type)
+      : () => (
+          <Box display="flex" alignItems="center" gap="6px">
+            <EyeOffIcon width={16} height={16} color={colors.gray500} />
+            <Text size="small" weight="medium" color={colors.gray500}>
+              {getHiddenValuePreview(param.type)}
+            </Text>
+          </Box>
+        );
+  }
 };
 
 export const getDeploymentConfigurationFields = (

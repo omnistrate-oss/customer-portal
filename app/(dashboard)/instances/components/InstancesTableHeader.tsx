@@ -1,6 +1,9 @@
-import { useMemo } from "react";
 import { CircularProgress } from "@mui/material";
+import { useMemo } from "react";
 
+import Button from "components/Button/Button";
+import DataGridHeaderTitle from "components/Headers/DataGridHeaderTitle";
+import RefreshWithToolTip from "components/RefreshWithTooltip/RefreshWithToolTip";
 import { $api } from "src/api/query";
 import LoadingSpinnerSmall from "src/components/CircularProgress/CircularProgress";
 import ColumnPreferenceButton, {
@@ -18,9 +21,6 @@ import {
   operationEnum,
   viewEnum,
 } from "src/utils/isAllowedByRBAC";
-import Button from "components/Button/Button";
-import DataGridHeaderTitle from "components/Headers/DataGridHeaderTitle";
-import RefreshWithToolTip from "components/RefreshWithTooltip/RefreshWithToolTip";
 
 import { Overlay } from "../page";
 import { getMainResourceFromInstance, hasSupportedOperation, isOnpremInstaller } from "../utils";
