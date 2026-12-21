@@ -48,9 +48,8 @@ export const isSecretParamType = (type?: string): boolean => SECRET_TYPES.includ
 export const getHiddenValuePlaceholder = (type?: string): string =>
   isSecretParamType(type) ? "••••••••" : "Unchanged";
 
-/** Summary text for a hidden value: dots for passwords and secrets, "Not visible" (with an icon) otherwise. */
-export const getHiddenValuePreview = (type?: string): string =>
-  isSecretParamType(type) ? "..........." : "Not visible";
+/** Summary text for a hidden value: asterisks for passwords and secrets, "Not visible" (with an icon) otherwise. */
+export const getHiddenValuePreview = (type?: string): string => (isSecretParamType(type) ? "********" : "Not visible");
 
 /** Inline error for a modify field, or undefined when the value is acceptable. */
 export const getModifyFieldError = (

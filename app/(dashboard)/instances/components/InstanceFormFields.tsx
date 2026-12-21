@@ -1002,7 +1002,7 @@ export const getDeploymentConfigurationFields = (
       return a.tabIndex - b.tabIndex;
     });
   filteredSchema.forEach((param) => {
-    if (param.type?.toLowerCase() === "password") {
+    if (isSecretParamType(param.type)) {
       fields.push({
         dataTestId: `${param.key}-input`,
         label: param.displayName || param.key,
@@ -1011,7 +1011,7 @@ export const getDeploymentConfigurationFields = (
         value: values.requestParams[param.key] || "",
         type: "password",
         required: param.required,
-        showPasswordGenerator: true,
+        showPasswordGenerator: param.type?.toLowerCase() === "password",
         previewValue: values.requestParams[param.key] ? "********" : "",
         disabled: formMode !== "create" && param.custom && !param.modifiable,
       });
