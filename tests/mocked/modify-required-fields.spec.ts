@@ -321,12 +321,16 @@ test.describe("Modify instance with required fields", () => {
     await openModifyForm(page);
     const toggle = page.getByTestId("requestParams.dbPassword-visibility-toggle");
     await expect(toggle).toHaveAttribute("aria-disabled", "true");
+
+    // Hover first, on a pristine toggle, so the tooltip is raised by a single clean mouseenter.
+    await toggle.hover();
+    const tooltip = page.getByRole("tooltip", { name: "The current value can't be shown" });
+    await expect(tooltip).toBeVisible();
+
+    // Clicking the disabled toggle neither reveals anything nor changes its label.
     await toggle.click({ force: true });
     await expect(toggle).toHaveText("Show");
-    // The click above already left the mouse over the toggle; move away so hovering raises a fresh mouseenter.
-    await page.mouse.move(0, 0);
-    await toggle.hover();
-    await expect(page.getByRole("tooltip", { name: "The current value can't be shown" })).toBeVisible();
+    await expect(input(page, "dbPassword")).toHaveValue("");
 
     await input(page, "dbPassword").pressSequentially("new-secret");
     await expect(toggle).toHaveAttribute("aria-disabled", "false");
