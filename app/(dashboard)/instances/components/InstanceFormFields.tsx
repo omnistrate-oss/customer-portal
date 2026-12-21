@@ -1,15 +1,18 @@
+import Link from "next/link";
 import ArrowOutwardIcon from "@mui/icons-material/ArrowOutward";
 import { Box, Skeleton } from "@mui/material";
 import SubscriptionMenu from "app/(dashboard)/components/SubscriptionMenu/SubscriptionMenu";
-import Link from "next/link";
 
 import { Field } from "src/components/DynamicForm/types";
+import FieldDescription from "src/components/FormElementsv2/FieldDescription/FieldDescription";
 import AlertTrianglePITR from "src/components/Icons/AlertTrianglePITR/AlertTrianglePITR";
+import EyeOffIcon from "src/components/Icons/EyeOff/EyeOffIcon";
 import StatusChip from "src/components/StatusChip/StatusChip";
 import { Text } from "src/components/Typography/Typography";
 import { cloudProviderLongLogoMap } from "src/constants/cloudProviders";
 import { productTierTypes } from "src/constants/servicePlan";
 import { getVersionSetStatusStylesAndLabel } from "src/constants/statusChipStyles/versionSet";
+import { colors } from "src/themeConfig";
 import { AvailabilityZone } from "src/types/availabilityZone";
 import { CloudProvider, FormMode } from "src/types/common/enums";
 import { CustomNetwork } from "src/types/customNetwork";
@@ -24,6 +27,13 @@ import KubernetesDistributionsMultiSelect from "../../components/KubernetesDistr
 import SubscriptionPlanRadio from "../../components/SubscriptionPlanRadio/SubscriptionPlanRadio";
 import { REQUEST_PARAMS_FIELDS_TO_FILTER } from "../constants";
 import { ResourceSummary } from "../hooks/useResources";
+import {
+  getHiddenValuePlaceholder,
+  getHiddenValuePreview,
+  isEmptyModifyValue,
+  isSecretParamType,
+  MODIFY_HIDDEN_VALUE_HINT,
+} from "../modifyRequiredFields";
 import {
   cloudProviderToPlatformMap,
   filterSchemaByCloudProvider,
@@ -927,6 +937,39 @@ export const getNetworkConfigurationFields = (
   return fields;
 };
 
+// Fields whose current value is not returned stay editable: a placeholder and hint tell the user that leaving them
+// empty keeps the stored value.
+const markHiddenValueField = (field: Field, param: { key: string; type?: string }) => {
+  const hintId = `hint-${param.key}`;
+  field.hintId = hintId;
+  field.description = (
+    <FieldDescription id={hintId} data-testid={hintId}>
+      {MODIFY_HIDDEN_VALUE_HINT}
+    </FieldDescription>
+  );
+
+  if (field.type === "password") {
+    field.placeholder = getHiddenValuePlaceholder(param.type);
+    field.disableShowToggle = isEmptyModifyValue(field.value);
+  } else if (["text-multiline", "number", "single-select-autocomplete"].includes(field.type ?? "")) {
+    field.placeholder = getHiddenValuePlaceholder(param.type);
+  }
+
+  // Without a value to show, the summary says why instead of claiming "false" or leaving the row out.
+  if (isEmptyModifyValue(field.value)) {
+    field.previewValue = isSecretParamType(param.type)
+      ? getHiddenValuePreview(param.type)
+      : () => (
+          <Box display="flex" alignItems="center" gap="6px">
+            <EyeOffIcon width={16} height={16} color={colors.gray500} />
+            <Text size="small" weight="medium" color={colors.gray500}>
+              {getHiddenValuePreview(param.type)}
+            </Text>
+          </Box>
+        );
+  }
+};
+
 export const getDeploymentConfigurationFields = (
   formMode: FormMode,
   values: any,
@@ -937,6 +980,10 @@ export const getDeploymentConfigurationFields = (
     filteredParameterKeys?: string[];
     includeCloudProviderAccountConfig?: boolean;
     renderJsonAsCodeEditor?: boolean;
+    /** Modify only: required parameters whose current value the API does not return. */
+    hiddenValueKeys?: Set<string>;
+    /** Modify only: reports a number input the browser considers malformed. */
+    onBadNumberInput?: (key: string, isBadInput: boolean) => void;
   } = {}
 ) => {
   const fields: Field[] = [];
@@ -944,6 +991,7 @@ export const getDeploymentConfigurationFields = (
   const filteredParameterKeys = options.filteredParameterKeys ?? REQUEST_PARAMS_FIELDS_TO_FILTER;
   const includeCloudProviderAccountConfig = options.includeCloudProviderAccountConfig ?? false;
   const renderJsonAsCodeEditor = options.renderJsonAsCodeEditor ?? false;
+  const hiddenValueKeys = formMode === "modify" ? options.hiddenValueKeys : undefined;
   const filteredSchema = filterSchemaByCloudProvider(resourceSchema?.inputParameters || [], values.cloudProvider)
     .filter((param) => !filteredParameterKeys.includes(param.key))
     .filter((param) => includeCloudProviderAccountConfig || param.key !== "cloud_provider_account_config_id")
@@ -954,7 +1002,7 @@ export const getDeploymentConfigurationFields = (
       return a.tabIndex - b.tabIndex;
     });
   filteredSchema.forEach((param) => {
-    if (param.type?.toLowerCase() === "password") {
+    if (isSecretParamType(param.type)) {
       fields.push({
         dataTestId: `${param.key}-input`,
         label: param.displayName || param.key,
@@ -963,7 +1011,7 @@ export const getDeploymentConfigurationFields = (
         value: values.requestParams[param.key] || "",
         type: "password",
         required: param.required,
-        showPasswordGenerator: true,
+        showPasswordGenerator: param.type?.toLowerCase() === "password",
         previewValue: values.requestParams[param.key] ? "********" : "",
         disabled: formMode !== "create" && param.custom && !param.modifiable,
       });
@@ -995,7 +1043,7 @@ export const getDeploymentConfigurationFields = (
         label: param.displayName || param.key,
         subLabel: param.description,
         name: `requestParams.${param.key}`,
-        value: values.requestParams[param.key] || "",
+        value: values.requestParams[param.key] ?? "",
         type: "radio",
         options: [
           {
@@ -1012,7 +1060,7 @@ export const getDeploymentConfigurationFields = (
           },
         ],
         required: param.required,
-        previewValue: values.requestParams[param.key] === "true" ? "true" : "false",
+        previewValue: String(values.requestParams[param.key]) === "true" ? "true" : "false",
         disabled: formMode !== "create" && param.custom && !param.modifiable,
       });
     } else if (param.options !== undefined && param.isList === true) {
@@ -1028,7 +1076,9 @@ export const getDeploymentConfigurationFields = (
           value: option,
         })),
         required: param.required,
-        previewValue: values.requestParams[param.key]?.join(", "),
+        previewValue: Array.isArray(values.requestParams[param.key])
+          ? values.requestParams[param.key].join(", ")
+          : values.requestParams[param.key],
         disabled: formMode !== "create" && param.custom && !param.modifiable,
       });
     } else if (param.options !== undefined && param.isList === false) {
@@ -1072,6 +1122,10 @@ export const getDeploymentConfigurationFields = (
           type: "number",
           required: param.required,
           previewValue: values.requestParams[param.key],
+          ...(formMode === "modify" &&
+            options.onBadNumberInput && {
+              onBadNumberInput: (isBadInput: boolean) => options.onBadNumberInput?.(param.key, isBadInput),
+            }),
         });
       } else {
         fields.push({
@@ -1087,6 +1141,8 @@ export const getDeploymentConfigurationFields = (
         });
       }
     }
+
+    if (hiddenValueKeys?.has(param.key)) markHiddenValueField(fields[fields.length - 1], param);
   });
 
   return fields;

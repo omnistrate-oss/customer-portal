@@ -117,6 +117,19 @@ test.describe("Instances Page - Operational Tests", () => {
       await instancesPage.waitForStatus(instance.id!, "Running", logPrefix);
     });
 
+    // The plan's password is required but the API never returns it, so the form can't show it. Changing only the
+    // username, without typing the password, must be accepted.
+    await instancesPage.selectInstance(instance.id!);
+    await page.getByTestId("modify-button").click();
+    await page.waitForLoadState("networkidle");
+    await page.getByTestId("username-input").fill("username_only_update");
+
+    await skipOnBackendError(test, async () => {
+      await instancesPage.submitModifyForm(instance.id!);
+      await instancesPage.waitForStatus(instance.id!, "Deploying", logPrefix);
+      await instancesPage.waitForStatus(instance.id!, "Running", logPrefix);
+    });
+
     await instancesPage.selectInstance(instance.id!);
 
     await page.getByTestId("modify-button").click();

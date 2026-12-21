@@ -28,6 +28,13 @@ export type Field = {
 
   // Password Field
   showPasswordGenerator?: boolean;
+  disableShowToggle?: boolean;
+
+  // Number Field: called with the browser's `validity.badInput` on every input event
+  onBadNumberInput?: (isBadInput: boolean) => void;
+
+  // Id of the hint element that describes this field (aria-describedby)
+  hintId?: string;
 
   // Code Editor
   language?: "shell" | "json" | "yaml";

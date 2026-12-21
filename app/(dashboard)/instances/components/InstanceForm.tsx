@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useQueries } from "@tanstack/react-query";
 import useCustomNetworks from "app/(dashboard)/custom-networks/hooks/useCustomNetworks";
 import { useFormik } from "formik";
@@ -41,6 +41,12 @@ import useInstancesDescribe from "../hooks/useInstancesDescribe";
 import useResources from "../hooks/useResources";
 import useResourceSchema from "../hooks/useResourceSchema";
 import {
+  buildModifyRequestParams,
+  getHiddenValueParamKeys,
+  getModifyFieldError,
+  isEmptyModifyValue,
+} from "../modifyRequiredFields";
+import {
   applyCustomDnsNormalization,
   filterSchemaByCloudProvider,
   getInitialValues,
@@ -72,6 +78,15 @@ const InstanceForm = ({
 }) => {
   const snackbar = useSnackbar();
   const { orgName } = useProviderOrgDetails();
+
+  // Number inputs the browser reports as malformed (for example "1e"); their value reads as "" so the form can't tell.
+  const [badNumberKeys] = useState(() => new Set<string>());
+
+  // Forget malformed-number state when the form closes or switches to another instance.
+  useEffect(() => {
+    badNumberKeys.clear();
+    return () => badNumberKeys.clear();
+  }, [badNumberKeys, selectedInstance?.id]);
 
   // State for validation schema
   const [validationSchema, setValidationSchema] = useState(() =>
@@ -470,15 +485,8 @@ const InstanceForm = ({
         }
       } else {
         // Only send the fields that have changed
-        const requestParams = {},
-          oldResultParams = getResultParams(selectedInstance);
-
-        for (const key in data.requestParams) {
-          const value = data.requestParams[key];
-          if (oldResultParams[key] !== value) {
-            requestParams[key] = value;
-          }
-        }
+        const oldResultParams = getResultParams(selectedInstance);
+        const requestParams = buildModifyRequestParams(data.requestParams, oldResultParams, schema);
 
         data.requestParams = requestParams;
         delete data.requestParams.network_type;
@@ -505,65 +513,12 @@ const InstanceForm = ({
 
         let isTypeError = false;
 
-        schema.forEach((schemaParam) => {
-          // Skip required validation for these fields as they are handled separately
-          if (REQUEST_PARAMS_FIELDS_TO_FILTER.includes(schemaParam.key)) {
-            return;
-          }
-          if (schemaParam?.required && !oldResultParams[schemaParam?.key] && !data.requestParams[schemaParam?.key]) {
-            snackbar.showError(`${schemaParam.displayName || schemaParam.key} is required`);
-            isTypeError = true;
-            return;
-          }
-        });
-
+        // The form's inline validation catches malformed numbers first; this is the last line of defence.
         Object.keys(data.requestParams).forEach((key) => {
-          const result = schema.find((schemaParam) => {
-            return schemaParam.key === key;
-          });
-
-          // Check if required field is missing or empty
-          if (
-            result?.required &&
-            (data.requestParams[key] === undefined ||
-              data.requestParams[key] === null ||
-              data.requestParams[key] === "")
-          ) {
-            snackbar.showError(`${result.displayName || key} is required`);
+          const result = schema.find((schemaParam) => schemaParam.key === key);
+          if (result?.type?.toLowerCase() === "float64" && typeof data.requestParams[key] === "string") {
+            snackbar.showError(`Invalid data in ${key}`);
             isTypeError = true;
-            return;
-          }
-
-          switch (result?.type?.toLowerCase()) {
-            case "number":
-              data.requestParams[key] = Number(data.requestParams[key]);
-              break;
-            case "float64":
-              const output = Number(data.requestParams[key]);
-              if (!Number.isNaN(output)) {
-                data.requestParams[key] = Number(data.requestParams[key]);
-              } else {
-                snackbar.showError(`Invalid data in ${key}`);
-                isTypeError = true;
-              }
-              break;
-            case "boolean":
-              if (data.requestParams[key] === "true") data.requestParams[key] = true;
-              else data.requestParams[key] = false;
-              break;
-            case "any":
-              // Ensure ANY type fields are always sent as strings
-              if (data.requestParams[key] !== undefined && data.requestParams[key] !== null) {
-                if (typeof data.requestParams[key] !== "string") {
-                  try {
-                    data.requestParams[key] = JSON.stringify(data.requestParams[key]);
-                  } catch {
-                    // If stringification fails, convert to empty string
-                    data.requestParams[key] = "";
-                  }
-                }
-              }
-              break;
           }
         });
 
@@ -623,6 +578,18 @@ const InstanceForm = ({
     values: deploymentValues,
   };
   const { values } = formData;
+
+  const { validateForm } = rawFormData;
+  const handleBadNumberInput = useCallback(
+    (key: string, isBad: boolean) => {
+      if (badNumberKeys.has(key) === isBad) return;
+      if (isBad) badNumberKeys.add(key);
+      else badNumberKeys.delete(key);
+      // The form value may not change (for example "1e" then "1e5" keeps reading as ""), so re-validate explicitly.
+      queueMicrotask(() => validateForm());
+    },
+    [badNumberKeys, validateForm]
+  );
   const deploymentOfferingsObj = useMemo(
     () =>
       offering
@@ -761,6 +728,32 @@ const InstanceForm = ({
       }
     });
 
+    // Required fields show an inline error instead of only a snackbar on submit. `0` and `false` are values.
+    // Skip the parameters that are validated or rendered elsewhere.
+    inputParams.forEach((param) => {
+      if (param.key === "custom_dns_configuration" || param.key === "cloud_provider_account_config_id") return;
+      const isNumber = ["number", "float64"].includes(param.type?.toLowerCase() ?? "");
+      if (!param.required && !isNumber) return;
+      const base = (requestParamsValidation[param.key] ?? yup.mixed()) as ReturnType<typeof yup.mixed>;
+      requestParamsValidation[param.key] = base.test("create-field-error", function (value) {
+        const isTrimmed =
+          typeof value === "string" && !["password", "secret"].includes(param.type?.toLowerCase() ?? "");
+        const current = isTrimmed ? value.trim() : value;
+        if (isNumber && !isEmptyModifyValue(current) && Number.isNaN(Number(current))) {
+          return this.createError({ message: "Enter a valid number" });
+        }
+        // `[]` and `{}` are valid JSON values, so only a missing or blank value counts as empty for those types.
+        const isJsonType = ["any", "json"].includes(param.type?.toLowerCase() ?? "");
+        const isEmpty = isJsonType
+          ? current === undefined || current === null || current === ""
+          : isEmptyModifyValue(current);
+        if (param.required && isEmpty) {
+          return this.createError({ message: `${param.displayName || param.key} is required` });
+        }
+        return true;
+      });
+    });
+
     return yup.object().shape(requestParamsValidation);
   }, [resourceSchemaData, formData.values.cloudProvider]);
 
@@ -848,8 +841,27 @@ const InstanceForm = ({
       }
     });
 
+    // Clearing a required field that has a value is blocked inline; a required field that never had one can stay empty.
+    // Applies to every field the form lets the user edit, custom or not; fields rendered disabled are skipped.
+    const previousValues = getResultParams(selectedInstance);
+    inputParams.forEach((param) => {
+      if (param.custom && !param.modifiable) return;
+      const base = (requestParamsValidation[param.key] ?? yup.mixed()) as ReturnType<typeof yup.mixed>;
+      requestParamsValidation[param.key] = base.test("modify-field-error", function (value) {
+        const isTrimmed =
+          typeof value === "string" && !["password", "secret"].includes(param.type?.toLowerCase() ?? "");
+        const message = getModifyFieldError(
+          param,
+          isTrimmed ? value.trim() : value,
+          previousValues[param.key],
+          badNumberKeys.has(param.key)
+        );
+        return message ? this.createError({ message }) : true;
+      });
+    });
+
     return yup.object().shape(requestParamsValidation);
-  }, [resourceSchemaData, formData.values.cloudProvider]);
+  }, [resourceSchemaData, formData.values.cloudProvider, selectedInstance, badNumberKeys]);
 
   // Check if the current offering is on-prem (has onprem_platform in input params)
   const isOnPremOffering = Boolean(
@@ -923,7 +935,8 @@ const InstanceForm = ({
     );
 
     const defaultValues = inputParameters.reduce((acc: any, param: any) => {
-      acc[param.key] = param.defaultValue || "";
+      // `0` and `false` are real defaults; only a missing default becomes an empty field.
+      acc[param.key] = param.defaultValue ?? "";
       return acc;
     }, {});
 
@@ -1221,15 +1234,34 @@ const InstanceForm = ({
     isFetchingCustomNetworks,
   ]);
 
+  // Required parameters whose current value the API does not return (not in the DESCRIBE outputs).
+  const hiddenValueKeys = useMemo(() => {
+    if (formMode !== "modify") return undefined;
+    const modifiableParams = filterSchemaByCloudProvider(
+      resourceModifySchema?.inputParameters || [],
+      formData.values.cloudProvider
+    ).filter((param) => !REQUEST_PARAMS_FIELDS_TO_FILTER.includes(param.key));
+    return getHiddenValueParamKeys(resourceSchemaData?.apis, modifiableParams);
+  }, [formMode, resourceSchemaData, resourceModifySchema, formData.values.cloudProvider]);
+
   const deploymentConfigurationFields = useMemo(() => {
     return getDeploymentConfigurationFields(
       formMode,
       formData.values,
       resourceCreateSchema,
       resourceIdInstancesHashMap,
-      isFetchingResourceInstanceIds
+      isFetchingResourceInstanceIds,
+      { hiddenValueKeys, onBadNumberInput: handleBadNumberInput }
     );
-  }, [formMode, formData.values, resourceCreateSchema, resourceIdInstancesHashMap, isFetchingResourceInstanceIds]);
+  }, [
+    formMode,
+    formData.values,
+    resourceCreateSchema,
+    resourceIdInstancesHashMap,
+    isFetchingResourceInstanceIds,
+    hiddenValueKeys,
+    handleBadNumberInput,
+  ]);
 
   const sections = useMemo(
     () => [
@@ -1255,7 +1287,7 @@ const InstanceForm = ({
 
   return (
     // @ts-ignore
-    <Form className="grid grid-cols-7 gap-8" onSubmit={formData.handleSubmit}>
+    <Form className="grid grid-cols-7 gap-8" onSubmit={formData.handleSubmit} noValidate={formMode === "modify"}>
       <div className="space-y-6 col-span-5">
         <CardWithTitle title="Standard Information">
           <div className="space-y-6">

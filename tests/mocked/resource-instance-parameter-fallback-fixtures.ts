@@ -160,3 +160,210 @@ export const createParameterFallbackInstance = ({
       },
     },
   }) as ResourceInstance;
+
+type ModifyParameterOptions = {
+  key: string;
+  displayName: string;
+  type: string;
+  required?: boolean;
+  /** Defaults to true; a non-custom parameter is one the plan defines rather than the service author. */
+  custom?: boolean;
+  options?: string[];
+  isList?: boolean;
+  /** Renders as a select of the instance ids of this resource. */
+  dependentResourceID?: string;
+  scope?: { cloudProviders: string[] };
+  /** Exported parameters are listed in DESCRIBE outputParameters, so the UI receives their stored value. */
+  exported?: boolean;
+  stored?: unknown;
+};
+
+const modifyParameter = (tabIndex: number, spec: ModifyParameterOptions) => ({
+  key: spec.key,
+  displayName: spec.displayName,
+  description: `${spec.displayName} for the deployment.`,
+  type: spec.type,
+  custom: spec.custom ?? true,
+  isList: spec.isList ?? false,
+  modifiable: true,
+  required: spec.required ?? true,
+  tabIndex,
+  ...(spec.options ? { options: spec.options } : {}),
+  ...(spec.dependentResourceID ? { dependentResourceID: spec.dependentResourceID } : {}),
+  ...(spec.scope ? { scope: spec.scope } : {}),
+});
+
+/**
+ * Required parameters for the modify-instance required-field specs. Parameters with `exported: true` are
+ * returned by DESCRIBE (their stored value reaches the form); the others are required but write-only.
+ */
+export const modifyRequiredFieldSpecs: ModifyParameterOptions[] = [
+  { key: "notes", displayName: "Notes", type: "STRING", required: false, exported: true, stored: "Orders cluster" },
+  { key: "dbPassword", displayName: "Database password", type: "PASSWORD" },
+  { key: "adminEmail", displayName: "Admin email", type: "STRING" },
+  { key: "instanceSize", displayName: "Instance size", type: "STRING", options: ["Small", "Medium", "Large"] },
+  { key: "enableBackups", displayName: "Enable backups", type: "BOOLEAN" },
+  { key: "cpuLimit", displayName: "CPU limit", type: "FLOAT64" },
+  {
+    key: "allowedRegions",
+    displayName: "Allowed regions",
+    type: "STRING",
+    isList: true,
+    options: ["us-east-1", "eu-west-1"],
+  },
+  { key: "advancedConfig", displayName: "Advanced config", type: "ANY" },
+  { key: "clusterName", displayName: "Cluster name", type: "STRING", exported: true, stored: "orders-db" },
+  { key: "adminPassword", displayName: "Admin password", type: "PASSWORD", exported: true, stored: "S3cr3t-Passw0rd" },
+  { key: "replicaCount", displayName: "Replica count", type: "NUMBER", exported: true, stored: 0 },
+  { key: "autoScale", displayName: "Auto scale", type: "BOOLEAN", exported: true, stored: false },
+  { key: "licenseKey", displayName: "License key", type: "STRING", custom: false, exported: true, stored: "lic-1234" },
+  {
+    key: "azureResourceGroup",
+    displayName: "Azure resource group",
+    type: "STRING",
+    scope: { cloudProviders: ["azure"] },
+  },
+];
+
+const modifyRequiredInputs = modifyRequiredFieldSpecs.map((spec, index) => modifyParameter(index + 1, spec));
+
+export const modifyRequiredResourceSchema = {
+  apis: [
+    { verb: "CREATE", inputParameters: modifyRequiredInputs, outputParameters: [] },
+    { verb: "UPDATE", inputParameters: modifyRequiredInputs, outputParameters: [] },
+    {
+      verb: "DESCRIBE",
+      inputParameters: [],
+      outputParameters: modifyRequiredFieldSpecs
+        .filter((spec) => spec.exported)
+        .map((spec, index) => modifyParameter(index + 1, spec)),
+    },
+  ],
+};
+
+/** An instance whose result parameters hold only the exported values, as the API returns them. */
+export const createModifyRequiredInstance = (): ResourceInstance =>
+  createParameterFallbackInstance({
+    launchInputParams: null,
+    resultParams: Object.fromEntries(
+      modifyRequiredFieldSpecs.filter((spec) => spec.exported).map((spec) => [spec.key, spec.stored])
+    ),
+  });
+
+/**
+ * A plan upgrade added a required NUMBER parameter with no default. It is exported (listed in DESCRIBE), modifiable
+ * and custom, but the instance was created before the upgrade and has no stored value for it.
+ */
+const addedRequiredSpec: ModifyParameterOptions = {
+  key: "gpuCount",
+  displayName: "GPU count",
+  type: "NUMBER",
+  exported: true,
+};
+
+const addedRequiredInputs = [...modifyRequiredFieldSpecs, addedRequiredSpec].map((spec, index) =>
+  modifyParameter(index + 1, spec)
+);
+
+export const addedRequiredResourceSchema = {
+  apis: [
+    { verb: "CREATE", inputParameters: addedRequiredInputs, outputParameters: [] },
+    { verb: "UPDATE", inputParameters: addedRequiredInputs, outputParameters: [] },
+    {
+      verb: "DESCRIBE",
+      inputParameters: [],
+      outputParameters: [...modifyRequiredFieldSpecs, addedRequiredSpec]
+        .filter((spec) => spec.exported)
+        .map((spec, index) => modifyParameter(index + 1, spec)),
+    },
+  ],
+};
+
+/** A second resource, so a parameter can depend on another resource's instances. It sorts after Postgres. */
+export const redisResourceId = "resource-redis-parameter-fallback";
+export const redisInstanceIds = ["redis-instance-1", "redis-instance-2"];
+
+export const multiResourceServiceOfferingResponse = {
+  services: parameterFallbackServiceOfferingResponse.services.map((service) => ({
+    ...service,
+    offerings: service.offerings.map((offering) => ({
+      ...offering,
+      resourceParameters: [
+        ...offering.resourceParameters,
+        { resourceId: redisResourceId, name: "Redis", urlKey: "redis", resourceType: "Kustomize" },
+      ],
+    })),
+  })),
+};
+
+/** Parameters the modify form must handle for every kind of field it renders (see modify-required-fields.spec.ts). */
+export const fieldKindSpecs: ModifyParameterOptions[] = [
+  ...modifyRequiredFieldSpecs,
+  { key: "cacheInstance", displayName: "Cache instance", type: "STRING", dependentResourceID: redisResourceId },
+  {
+    key: "exportedTier",
+    displayName: "Exported tier",
+    type: "STRING",
+    options: ["Small", "Medium", "Large"],
+    exported: true,
+    stored: "Medium",
+  },
+  {
+    key: "exportedRegions",
+    displayName: "Exported regions",
+    type: "STRING",
+    isList: true,
+    options: ["us-east-1", "eu-west-1"],
+    exported: true,
+    stored: ["us-east-1"],
+  },
+  { key: "exportedConfig", displayName: "Exported config", type: "ANY", exported: true, stored: '{"retries":3}' },
+  { key: "exportedSecret", displayName: "Exported secret", type: "PASSWORD", exported: true, stored: "kept-secret" },
+  { key: "unsetNote", displayName: "Unset note", type: "STRING", exported: true },
+  { key: "unsetFlag", displayName: "Unset flag", type: "BOOLEAN", exported: true },
+];
+
+const fieldKindInputs = fieldKindSpecs.map((spec, index) => modifyParameter(index + 1, spec));
+
+export const fieldKindResourceSchema = {
+  apis: [
+    { verb: "CREATE", inputParameters: fieldKindInputs, outputParameters: [] },
+    { verb: "UPDATE", inputParameters: fieldKindInputs, outputParameters: [] },
+    {
+      verb: "DESCRIBE",
+      inputParameters: [],
+      outputParameters: fieldKindSpecs
+        .filter((spec) => spec.exported)
+        .map((spec, index) => modifyParameter(index + 1, spec)),
+    },
+  ],
+};
+
+export const createFieldKindInstance = (): ResourceInstance =>
+  createParameterFallbackInstance({
+    launchInputParams: null,
+    resultParams: Object.fromEntries(
+      fieldKindSpecs.filter((spec) => spec.exported && spec.stored !== undefined).map((spec) => [spec.key, spec.stored])
+    ),
+  });
+
+const createFormSpecs: ModifyParameterOptions[] = [
+  { key: "dbPassword", displayName: "Database password", type: "PASSWORD" },
+  { key: "tier", displayName: "Tier", type: "STRING", options: ["Small", "Medium", "Large"] },
+  { key: "zones", displayName: "Zones", type: "STRING", isList: true, options: ["zone-a", "zone-b"] },
+  { key: "cacheInstance", displayName: "Cache instance", type: "STRING", dependentResourceID: redisResourceId },
+  { key: "replicas", displayName: "Replicas", type: "NUMBER" },
+  { key: "enableBackups", displayName: "Enable backups", type: "BOOLEAN" },
+  { key: "notes", displayName: "Notes", type: "STRING", required: false },
+];
+
+const createFormInputs = createFormSpecs.map((spec, index) => modifyParameter(index + 1, spec));
+
+/** CREATE form with a password, a single select, a multi-select, a dependent-resource select, a number and a boolean. */
+export const createFormResourceSchema = {
+  apis: [
+    { verb: "CREATE", inputParameters: createFormInputs, outputParameters: [] },
+    { verb: "UPDATE", inputParameters: createFormInputs, outputParameters: [] },
+    { verb: "DESCRIBE", inputParameters: [], outputParameters: [] },
+  ],
+};
