@@ -10,8 +10,8 @@ permissions:
 
 on:
   schedule:
-    # Run at 3:20 AM UTC (8:50 AM IST) on weekdays (Mon-Fri), after the Cloud UI nightly, which uses the same Dev org
-    - cron: '20 3 * * 1-5'
+    # Run at 3:50 AM UTC (9:20 AM IST) on weekdays (Mon-Fri), after the Cloud UI nightly, which uses the same Dev org
+    - cron: '50 3 * * 1-5'
   workflow_dispatch:
     inputs:
       reason:
