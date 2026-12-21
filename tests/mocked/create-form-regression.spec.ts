@@ -15,7 +15,7 @@ import {
 } from "./resource-instance-parameter-fallback-fixtures";
 
 const HINT = "The current value stays the same unless you change it.";
-const HIDDEN_PLACEHOLDER = "Current value hidden";
+const HIDDEN_PLACEHOLDER = "Unchanged";
 const PASSWORD_PLACEHOLDER = "••••••••";
 const CREATE_KEYS = ["dbPassword", "tier", "zones", "cacheInstance", "replicas", "enableBackups", "notes"];
 
