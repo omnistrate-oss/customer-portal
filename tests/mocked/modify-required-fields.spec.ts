@@ -23,6 +23,9 @@ const HIDDEN_PLACEHOLDER = "Unchanged";
 // Summary card: passwords and secrets show asterisks, every other hidden value shows "Not visible".
 const SUMMARY_NOT_VISIBLE = "Not visible";
 const SUMMARY_MASKED = "********";
+// Two masked rows on every schema here: the hidden `dbPassword`, plus an exported password that has a stored value
+// (`adminPassword`, `exportedSecret`). Both render as asterisks; only the hidden one is a "hidden value".
+const MASKED_SUMMARY_ROWS = 2;
 const PASSWORD_PLACEHOLDER = "••••••••";
 const HIDDEN_KEYS = [
   "dbPassword",
@@ -374,13 +377,13 @@ test.describe("Modify instance with required fields", () => {
     await openModifyForm(page);
     const summary = summaryCard(page);
     await expect(summary.getByText(SUMMARY_NOT_VISIBLE, { exact: true })).toHaveCount(6);
-    await expect(summary.getByText(SUMMARY_MASKED, { exact: true })).toHaveCount(1);
+    await expect(summary.getByText(SUMMARY_MASKED, { exact: true })).toHaveCount(MASKED_SUMMARY_ROWS);
     await expect(summary.getByText("orders-db", { exact: true })).toBeVisible();
 
     await input(page, "adminEmail").fill("typed@example.com");
     await expect(summary.getByText("typed@example.com", { exact: true })).toBeVisible();
     await expect(summary.getByText(SUMMARY_NOT_VISIBLE, { exact: true })).toHaveCount(5);
-    await expect(summary.getByText(SUMMARY_MASKED, { exact: true })).toHaveCount(1);
+    await expect(summary.getByText(SUMMARY_MASKED, { exact: true })).toHaveCount(MASKED_SUMMARY_ROWS);
   });
 
   test.describe("added required parameter", () => {
@@ -401,7 +404,7 @@ test.describe("Modify instance with required fields", () => {
       await expect(summary.getByText("GPU count", { exact: true })).toHaveCount(0);
       await expect(summary.getByText("orders-db", { exact: true })).toBeVisible();
       await expect(summary.getByText(SUMMARY_NOT_VISIBLE, { exact: true })).toHaveCount(6);
-      await expect(summary.getByText(SUMMARY_MASKED, { exact: true })).toHaveCount(1);
+      await expect(summary.getByText(SUMMARY_MASKED, { exact: true })).toHaveCount(MASKED_SUMMARY_ROWS);
     });
 
     test("added required parameter: saving another field works and sends no key for it", async ({ page }) => {
@@ -492,13 +495,13 @@ test.describe("Modify instance with required fields", () => {
       const summary = summaryCard(page);
       // password (asterisks); text, single select, boolean, float64, multi-select, ANY and dependent-resource select (Not visible)
       await expect(summary.getByText(SUMMARY_NOT_VISIBLE, { exact: true })).toHaveCount(7);
-      await expect(summary.getByText(SUMMARY_MASKED, { exact: true })).toHaveCount(1);
+      await expect(summary.getByText(SUMMARY_MASKED, { exact: true })).toHaveCount(MASKED_SUMMARY_ROWS);
 
       await combobox(page, "cacheInstance").click();
       await page.getByRole("option", { name: redisInstanceIds[0], exact: true }).click();
       await expect(summary.getByText(redisInstanceIds[0], { exact: true })).toBeVisible();
       await expect(summary.getByText(SUMMARY_NOT_VISIBLE, { exact: true })).toHaveCount(6);
-      await expect(summary.getByText(SUMMARY_MASKED, { exact: true })).toHaveCount(1);
+      await expect(summary.getByText(SUMMARY_MASKED, { exact: true })).toHaveCount(MASKED_SUMMARY_ROWS);
     });
 
     test("exported required fields of every kind show their stored value, with no hint or placeholder", async ({
