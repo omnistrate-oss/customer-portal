@@ -74,7 +74,7 @@ The check compares the protected statements. It can't see something new that is 
 - **Intended:** The request that creates a cloud account doesn't include `private_link`. The portal only shows whether Private Link is enabled.
 - **Why:** The backend decides this for the account. A value from the portal would only compete with it.
 - **Do not:** Add a Private Link switch to the form, or send `private_link` in the request.
-- **Decided in:** https://github.com/omnistrate-oss/customer-portal/pull/1171, reason confirmed in this PR
+- **Decided in:** https://github.com/omnistrate-oss/customer-portal/pull/1171, reason confirmed in https://github.com/omnistrate-oss/customer-portal/pull/1274
 - **Test:** none (the request is built inside the form, and no test covers creating an account yet)
 - **Status:** Active
 
