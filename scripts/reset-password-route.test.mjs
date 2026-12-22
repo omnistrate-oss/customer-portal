@@ -89,11 +89,13 @@ test("rejects a signed-out request with no reCAPTCHA answer", async () => {
 });
 
 test("accepts a signed-in customer asking for their own email", async () => {
+  // Decision CP-7: the Settings page sends no reCAPTCHA answer, so this has to pass without one.
   assert.equal((await post({ email: " CUSTOMER@example.com ", cookies: signedIn })).status, 200);
   assert.deepEqual(resetCalls, [{ email: " CUSTOMER@example.com " }]);
 });
 
 test("rejects a signed-in customer asking for another email", async () => {
+  // Decision CP-7: being signed in skips reCAPTCHA only for the customer's own email.
   assert.equal((await post({ email: "victim@example.com", cookies: signedIn })).status, 500);
   assert.equal(resetCalls.length, 0);
 });
@@ -124,6 +126,7 @@ test("answers a backend rejection exactly like success", async () => {
   withoutRecaptcha();
   const accepted = await post({ email: "customer@example.com" });
   for (const email of ["missing@example.com", "rejected@example.com"]) {
+    // Decision CP-8: the answer must not show that this email was rejected.
     assert.deepEqual(await post({ email }), accepted);
   }
   assert.equal(accepted.status, 200);
@@ -132,6 +135,7 @@ test("answers a backend rejection exactly like success", async () => {
 
 test("answers a backend outage with a fixed message", async () => {
   withoutRecaptcha();
+  // Decision CP-8: the text of the backend is not passed on.
   assert.deepEqual(await post({ email: "outage@example.com" }), {
     status: 500,
     body: { message: "Something went wrong. Please retry" },

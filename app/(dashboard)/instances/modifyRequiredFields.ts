@@ -62,6 +62,7 @@ export const getModifyFieldError = (
   if (hasBadNumberInput || (isNumber && !isEmptyModifyValue(value) && Number.isNaN(Number(value)))) {
     return "Enter a valid number";
   }
+  // Decision CP-2: the API never returns some values, so an untouched required field must not block Save.
   if (param.required && isEmptyModifyValue(value) && !isEmptyModifyValue(previousValue)) {
     return `${param.displayName || param.key} is required`;
   }
@@ -90,6 +91,7 @@ export const buildModifyRequestParams = (
   for (const key in values) {
     const value = values[key];
     if (previous[key] === value) continue;
+    // Decision CP-2: an empty value would overwrite the stored one, for example a password.
     if (isEmptyModifyValue(value) && isEmptyModifyValue(previous[key])) continue;
 
     switch (modifySchema.find((param) => param.key === key)?.type?.toLowerCase()) {

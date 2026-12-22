@@ -261,6 +261,7 @@ We welcome contributions from the community! Here's how you can help:
   yarn lint                                   # includes the project guardrail rules
   yarn typecheck
   yarn check:guardrails --base origin/master  # guidance paths, lint allowlists only shrink, Prettier on changed files
+  yarn check:decisions --base origin/master   # code marked "Decision CP-1" changes together with DECISIONS.md
   yarn check:playwright-discovery             # every Playwright spec runs in a project
   yarn build
   ```

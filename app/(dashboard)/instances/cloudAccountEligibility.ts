@@ -40,5 +40,6 @@ export const isCloudAccountDeploymentEligible = (
   if (instanceStatus !== "PENDING_UPDATE") return false;
 
   const accountConfigId = getCloudAccountConfigId(instance);
+  // Decision CP-1: loading, failed or missing means not ready, so nobody picks an account that can't deploy.
   return accountConfigId ? accountConfigsById[accountConfigId]?.isDeploymentReady === true : false;
 };

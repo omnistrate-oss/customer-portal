@@ -189,7 +189,7 @@ Customer-facing vocabulary (from `src/constants/pageTitleMap.ts` and the sidebar
 
 ## 10. What lint and CI check
 
-The Verify workflow (`.github/workflows/verify.yml`) runs `yarn lint`, `yarn typecheck`, `yarn check:guardrails` and `yarn check:playwright-discovery` on every pull request. ESLint is configured in `.eslintrc.cjs`.
+The Verify workflow (`.github/workflows/verify.yml`) runs `yarn lint`, `yarn typecheck`, `yarn check:guardrails`, `yarn check:decisions` and `yarn check:playwright-discovery` on every pull request. ESLint is configured in `.eslintrc.cjs`.
 
 | Rules                                                                                                                                                                                        | What they stop                                                                                                                                                                          | Details in       |
 | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------- |
@@ -210,6 +210,8 @@ The Verify workflow (`.github/workflows/verify.yml`) runs `yarn lint`, `yarn typ
 - leaves a changed file unformatted by Prettier. Format only the files you changed (`yarn prettier --write <files>`).
 - commits agent or IDE artifacts.
 
+`yarn check:decisions --base origin/master` fails when code under a `// Decision CP-1: …` comment changes and its record in `DECISIONS.md` doesn't. The message shows why the code is like that and what to do next.
+
 ## 11. Pull request checklist
 
 - [ ] One concern per PR: no regenerated `src/types/schema.ts`, no drive-by refactors, no formatting of files you did not change.
@@ -219,6 +221,7 @@ The Verify workflow (`.github/workflows/verify.yml`) runs `yarn lint`, `yarn typ
 - [ ] Permission-restricted actions are disabled with a `disabledMessage`, not hidden.
 - [ ] No hex colors, no Tailwind arbitrary hex, no `fontSize`, `fontWeight` or `lineHeight` overrides on `Text`.
 - [ ] Playwright coverage for the new behavior, with HAR files recorded and the `tests/fixtures/hars` pointer bumped.
-- [ ] `yarn lint`, `yarn typecheck`, `yarn check:guardrails --base origin/master`, `yarn check:playwright-discovery` and `yarn build` pass.
+- [ ] `yarn lint`, `yarn typecheck`, `yarn check:guardrails --base origin/master`, `yarn check:decisions --base origin/master`, `yarn check:playwright-discovery` and `yarn build` pass.
+- [ ] Behavior that looks like a bug but is intended has a record in `DECISIONS.md`.
 - [ ] Before and after screenshots for UI changes.
 - [ ] No new entries in `eslint.migration-allowlists.cjs` and no `eslint-disable` for a guardrail rule. When you fix an allowlisted file, delete its entry.

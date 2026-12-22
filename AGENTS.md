@@ -26,6 +26,7 @@ Lint messages start with the guardrail name, for example `[no-axios]`. Existing 
 14. **Never render backend error text yourself.** Show fixed, friendly copy.
 15. **Tests that run:** Playwright specs import `test` and `expect` from `test-fixtures/har-test`, run in a project in `playwright.config.ts`, and ship with recorded HARs and a bumped `tests/fixtures/hars` pointer (`check:playwright-discovery`, test lint rules).
 16. **Small pull requests with one concern.** Keep schema regeneration and unrelated refactors out of feature PRs. Call out changes to shared components, `src/api/`, `next.config.js`, `package.json` and workflows in the description.
+17. **Behavior that looks wrong but is intended is recorded in `DECISIONS.md`.** A `// Decision CP-1: …` comment means that the code below it is like that on purpose. Read its record before you change that code: `yarn check:decisions` fails in CI when the code changes and the record doesn't. If your answer to a review comment is "this is intended", add a record in the same pull request and reply with its ID. Reviewers ask for an ID when they get that answer without one. Never edit a record only to make the check pass: ask the user which case under "How to change a record" is true. What belongs there, and the format, is at the top of the file.
 
 ## Where code goes
 
@@ -58,7 +59,7 @@ Copy these before inventing anything. The few legacy parts left in them are list
 
 | Change                         | Also run or provide                                                                                                                                                                           |
 | ------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Any                            | `yarn lint`, `yarn typecheck`, `yarn check:guardrails --base origin/master` (`--base upstream/master` from a fork, see `README.md`), `yarn build`                                             |
+| Any                            | `yarn lint`, `yarn typecheck`, `yarn check:guardrails --base origin/master` and `yarn check:decisions --base origin/master` (`--base upstream/master` from a fork, see `README.md`), `yarn build` |
 | Visible UI                     | before/after screenshots in the pull request, after checking the page in a browser, including with a non-default provider brand color (section 2 of `.agents/skills/ui-and-styling/SKILL.md`) |
 | Playwright                     | `yarn check:playwright-discovery`, `yarn record` (or ask a maintainer to record the HARs), `yarn test:replay`, the `tests/fixtures/hars` pointer bump                                         |
 | Shared component or `src/api/` | a check of its main consumers, called out in the pull request                                                                                                                                 |

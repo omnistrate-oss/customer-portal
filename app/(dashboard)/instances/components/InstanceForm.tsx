@@ -1028,6 +1028,7 @@ const InstanceForm = ({
   const cloudAccountInstances = useMemo(
     () =>
       providerCloudAccountInstances
+        // Decision CP-1: a Pending Update account shows only when the backend says it can take deployments.
         .filter((instance) => isCloudAccountDeploymentEligible(instance, accountConfigsById))
         .map((instance) => {
           const resultParams = getResultParams(instance);

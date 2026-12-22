@@ -63,12 +63,14 @@ export default async function handleSignIn(nextRequest, nextResponse) {
       nextResponse.status(200).send({ ...rest });
     } catch (error) {
       console.error("Error in sign in", errorSummary(error));
+      // Decision CP-6: one message for every failed sign-in, so that nobody can use this form to find out
+      // which emails exist or belong to the provider's team.
       const defaultErrorMessage =
         error.response?.status >= 500
           ? "Something went wrong. Please retry"
           : "Failed to sign in. Either the credentials are incorrect or the user does not exist";
 
-      //Wait for a random duration b/w 0ms and 150ms to mask the difference b/w response times of api when a user is present vs not present
+      // Decision CP-6: a random wait makes it harder to tell from the response time which emails exist.
       const delayInMilliseconds = _.random(0, 150);
       await new Promise((resolve) => {
         setTimeout(() => {
@@ -76,6 +78,7 @@ export default async function handleSignIn(nextRequest, nextResponse) {
         }, delayInMilliseconds);
       });
 
+      // Decision CP-6: every case below sends the same message, without a hint and without the backend's own text.
       if (error.name === "ProviderAuthError" || error?.response?.status === undefined) {
         nextResponse.status(400).send({
           message: defaultErrorMessage,

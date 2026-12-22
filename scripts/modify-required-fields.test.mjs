@@ -75,6 +75,7 @@ test("getModifyFieldError blocks clearing a required field that had a value", ()
 });
 
 test("getModifyFieldError lets an empty required field stay empty when it never had a value", () => {
+  // Decision CP-2: a required field that never showed a value must not block Save.
   assert.equal(getModifyFieldError(param(), "", undefined), undefined);
   assert.equal(getModifyFieldError(param(), undefined, ""), undefined);
 });
@@ -123,6 +124,7 @@ test("buildModifyRequestParams never sends a hidden field that was typed and del
     { notes: "y" },
     schema
   );
+  // Decision CP-2: the empty adminEmail and dbPassword must not be sent.
   assert.deepEqual(result, { notes: "x" });
   assert.equal("adminEmail" in result, false);
   assert.equal("dbPassword" in result, false);
