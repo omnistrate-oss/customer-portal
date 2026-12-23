@@ -25,8 +25,6 @@ export default async function handleResetPassword(nextRequest, nextResponse) {
           }
           const userEmail = authentication.ok ? authentication.user.email : undefined;
           const requestedEmail = requestBody.email;
-          // Decision CP-7: the Settings page has no reCAPTCHA box, so a signed-in customer may skip it, but only
-          // for their own email.
           if (
             typeof userEmail !== "string" ||
             !userEmail.trim() ||
@@ -48,8 +46,7 @@ export default async function handleResetPassword(nextRequest, nextResponse) {
       );
       nextResponse.status(200).send();
     } catch (error) {
-      // Decision CP-8: a backend rejection is answered like success, so that the response never hints
-      // whether an account exists.
+      // A backend rejection is answered like success, so the response never hints whether an account exists.
       if (error.name !== "ProviderAuthError" && error?.response?.status < 500) {
         return nextResponse.status(200).send();
       }

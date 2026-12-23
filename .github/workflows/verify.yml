@@ -68,8 +68,8 @@ jobs:
       - name: AWS CloudFormation tests
         run: yarn test:aws-cloudformation
 
-      - name: Decision check tests
-        run: yarn test:decisions
+      - name: Key decisions
+        run: yarn check:decisions && yarn test:decisions
 
       - name: HAR and tracked auth guard
         # A fork can run this with no private HAR submodule access.
@@ -86,8 +86,3 @@ jobs:
 
       - name: Playwright discovery
         run: yarn check:playwright-discovery
-
-      - name: Decisions
-        # Runs even when a step above failed, so that a changed decision always shows its reason.
-        if: ${{ !cancelled() }}
-        run: node scripts/check-decisions.mjs ${{ github.event_name == 'pull_request' && '--base HEAD^1' || '' }}

@@ -230,7 +230,6 @@ const CloudAccountWizard: React.FC<CloudAccountWizardProps> = ({
 
       let requestParams: Record<string, any> = {};
       if (values.cloudProvider === "aws") {
-        // Decision CP-4: private_link is not sent on purpose. The backend sets it, and the portal only shows it.
         requestParams = {
           cloud_provider: values.cloudProvider,
           aws_account_id: values.awsAccountId,

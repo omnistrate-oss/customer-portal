@@ -231,8 +231,8 @@ const NebiusBindingsStep: React.FC<NebiusBindingsStepProps> = ({ accountConfigId
       if (!accountConfigId) throw new Error("Account config ID not available");
       const res = await apiClient.PUT("/2022-09-01-00/accountconfig/{id}", {
         params: { path: { id: accountConfigId } },
-        // Decision CP-5: this is a full replacement set, so send every binding, never a subset, or the omitted
-        // ones are deleted server-side. See isBindingComplete/assertBindingsComplete.
+        // nebiusBindings is a full replacement set — send every binding, never a subset,
+        // or the omitted ones are deleted server-side. See isBindingComplete/assertBindingsComplete.
         body: {
           nebiusBindings: updatedBindings.map((b) => ({
             projectID: b.projectID,
@@ -288,7 +288,6 @@ const NebiusBindingsStep: React.FC<NebiusBindingsStepProps> = ({ accountConfigId
     // If the binding had a status (was saved), we need to update the server
     const wasPersisted = Boolean(bindings[index]?.status);
 
-    // Decision CP-5: a save replaces every binding, and saved ones come back without their key, so ask for all keys.
     if (wasPersisted && !assertBindingsComplete(newBindings)) return;
 
     setBindings(newBindings);
@@ -300,7 +299,6 @@ const NebiusBindingsStep: React.FC<NebiusBindingsStepProps> = ({ accountConfigId
     );
 
     if (wasPersisted) {
-      // Decision CP-5: send all the bindings that stay, because one that is left out is deleted.
       updateBindingsMutation.mutate(newBindings);
     }
   };
@@ -314,9 +312,7 @@ const NebiusBindingsStep: React.FC<NebiusBindingsStepProps> = ({ accountConfigId
       snackbar.showError("Please fill in all required fields before verifying.");
       return;
     }
-    // Decision CP-5: a save replaces every binding, and saved ones come back without their key, so ask for all keys.
     if (!assertBindingsComplete(bindings)) return;
-    // Decision CP-5: send all the bindings, not only the one to verify, because one that is left out is deleted.
     updateBindingsMutation.mutate(bindings);
   };
 

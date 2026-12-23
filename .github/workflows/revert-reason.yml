@@ -25,10 +25,10 @@ jobs:
       - name: Look for a reason in the description
         env:
           BODY: ${{ github.event.pull_request.body }}
-        # Lines of the template, checkboxes and GitHub's own "Reverts owner/repo#123" are not a reason.
+        # Lines of the template, checkboxes, the PR review skill's line and GitHub's own "Reverts owner/repo#123" are not a reason.
         run: |
           rest=$(printf '%s\n' "$BODY" | tr -d '\r' | grep -vxFf .github/pull_request_template.md |
-            perl -0pe 's/<!--.*?-->//gs; s/^\s*- \[.\].*$//gm; s/\b(this )?reverts?( commit| PR| pull request)? (\S*#\d+|[0-9a-f]{7,40}\b|https:\S+\d)\.?//gi' || true)
+            perl -0pe 's/<!--.*?-->//gs; s/^\s*- \[.\].*$//gm; s/^.*PR review skill.*$//gmi; s/\b(this )?reverts?( commit| PR| pull request)? (\S*#\d+|[0-9a-f]{7,40}\b|https:\S+\d)\.?//gi' || true)
           if [ "$(printf '%s' "$rest" | wc -w)" -lt 5 ] && ! printf '%s' "$rest" | grep -q 'https://'; then
             echo "::error title=Why is this reverted?::Add a sentence to the description: what went wrong, or a link to where it is explained. Otherwise somebody may bring the same problem back."
             exit 1

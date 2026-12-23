@@ -78,10 +78,9 @@ test("answers every rejected sign-in the same way, without looking the email up"
     body: { message: "Failed to sign in. Either the credentials are incorrect or the user does not exist" },
   });
   for (const email of ["team@example.com", "pending@example.com"]) {
-    // Decision CP-6: a different answer would show which emails exist or belong to the provider's team.
     assert.deepEqual(await signIn(email), unknown);
   }
-  // Decision CP-6: a second request for some emails would also show in the time that the answer takes.
+  // A second request for some emails would also show in the time that the answer takes.
   assert.deepEqual(
     backendCalls.filter((path) => path !== "signin"), // "signin" is the portal's own provider login.
     ["customer-user-signin", "customer-user-signin", "customer-user-signin"]
@@ -89,7 +88,6 @@ test("answers every rejected sign-in the same way, without looking the email up"
 });
 
 test("doesn't pass on the message of the backend", async () => {
-  // Decision CP-6: the text of the backend can show that the email exists.
   assert.deepEqual((await signIn("locked@example.com")).body, {
     message: "Failed to sign in. Either the credentials are incorrect or the user does not exist",
   });

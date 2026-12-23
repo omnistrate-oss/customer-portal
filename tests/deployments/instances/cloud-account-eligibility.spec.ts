@@ -57,7 +57,6 @@ test.describe("Cloud account deployment eligibility", () => {
   test("hides PENDING_UPDATE until the account configuration loads or when the request fails", () => {
     const instance = createCloudAccountInstance({ status: "PENDING_UPDATE", accountConfigId: "ac-1" });
 
-    // Decision CP-1: an account that is still loading, or failed to load, must stay hidden.
     expect(isCloudAccountDeploymentEligible(instance, {})).toBe(false);
   });
 

@@ -194,7 +194,6 @@ export const getAwsCloudFormationUpdateConsoleUrl = (cloudFormationUrl?: string 
       const stack = parseAwsCloudFormationQuickCreateUrl(cloudFormationUrl);
       if (!stack) return null;
       const params = new URLSearchParams({ stackId: stack.stackName, templateURL: stack.templateUrl });
-      // Decision CP-3: the setup link can carry old governance values, so leave them out of the update link.
       const preservedParameters = new Set([
         "AccountAction",
         "AgentInfrastructureMutationEnabled",
@@ -243,8 +242,6 @@ export const getAwsCloudFormationUpdateStackCommand = (
     key,
     value,
   }));
-  // Decision CP-3: the setup link can miss these values or carry old ones, so tell AWS to keep the values
-  // the customer's stack has now (UsePreviousValue=true).
   const preservedParameters = supplied.length
     ? []
     : ["AccountAction", "AgentInfrastructureMutationEnabled", "K8sDebugAccessEnabled"];

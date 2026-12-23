@@ -1,7 +1,5 @@
 import DOMPurify from "isomorphic-dompurify";
 
-// Decision CP-9: only the two styles the rich text editor writes are kept, so that provider content
-// can't change the look of the portal around it.
 const ALLOWED_STYLES: Record<string, RegExp> = {
   "text-align": /^(left|right|center|justify|start|end)$/,
   "white-space": /^pre-wrap$/,

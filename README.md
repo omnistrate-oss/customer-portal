@@ -254,14 +254,14 @@ We welcome contributions from the community! Here's how you can help:
 
 - Fork the Repository: Start by forking the project's repository.
 - Make Your Changes: Whether it's fixing a bug or adding a feature, make your changes in a separate branch.
-- Adhere to Coding Standards: Read `AGENTS.md` first. It covers the project conventions, where code goes, and the guides in `.agents/skills/` for features, UI, icons, data fetching, forms and Playwright tests. Coding agents such as Codex load it automatically.
+- Adhere to Coding Standards: Read `AGENTS.md` first. It covers the project conventions, where code goes, and the guides in `.agents/skills/` for features, UI, icons, data fetching, forms, Playwright tests and reviews. Coding agents such as Codex load it automatically.
 - Run the checks before you push:
 
   ```bash
   yarn lint                                   # includes the project guardrail rules
   yarn typecheck
   yarn check:guardrails --base origin/master  # guidance paths, lint allowlists only shrink, Prettier on changed files
-  yarn check:decisions --base origin/master   # code marked "Decision CP-1" changes together with DECISIONS.md
+  yarn check:decisions                        # "Key decisions" tables; --base origin/master lists the decisions about your change
   yarn check:playwright-discovery             # every Playwright spec runs in a project
   yarn build
   ```

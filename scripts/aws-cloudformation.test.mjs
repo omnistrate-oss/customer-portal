@@ -19,7 +19,6 @@ test("the update command keeps the governance values that the stack has now", ()
     const command = getAwsCloudFormationUpdateStackCommand(link);
     assert.match(command, /ParameterKey=CreateLoadBalancerPolicy,ParameterValue=true/);
     for (const key of GOVERNANCE_KEYS) {
-      // Decision CP-3: a value from the setup link would reset what the customer has set.
       assert.deepEqual(command.match(new RegExp(`ParameterKey=${key},\\S+`, "g")), [
         `ParameterKey=${key},UsePreviousValue=true`,
       ]);
@@ -30,6 +29,5 @@ test("the update command keeps the governance values that the stack has now", ()
 test("the update link leaves out the governance values", () => {
   const link = getAwsCloudFormationUpdateConsoleUrl(setupLinkWithOldValues);
   assert.match(link, /#\/stacks\/update\?.*param_CreateLoadBalancerPolicy=true/);
-  // Decision CP-3: a value from the setup link would reset what the customer has set.
   for (const key of GOVERNANCE_KEYS) assert.ok(!link.includes(`param_${key}`), key);
 });

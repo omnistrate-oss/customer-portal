@@ -1,0 +1,83 @@
+name: PR review
+
+on:
+  pull_request:
+    # Also on "edited", so that adding the review line to the description turns the check green.
+    types: [opened, edited, reopened, synchronize, ready_for_review]
+
+permissions: {}
+
+concurrency:
+  group: pr-review-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  key-decisions:
+    name: "Key decisions"
+    # Forks and Dependabot get a token that can't write comments.
+    if: github.event.pull_request.head.repo.full_name == github.repository && github.actor != 'dependabot[bot]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          # The test merge and its parents, so HEAD^1 is the base branch.
+          fetch-depth: 2
+          persist-credentials: false
+
+      - name: Comment the decisions about the changed code
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ISSUES: repos/${{ github.repository }}/issues
+          PR: ${{ github.event.pull_request.number }}
+        # One comment per pull request: it is updated, and deleted when no decision is left.
+        run: |
+          node scripts/check-decisions.mjs --base HEAD^1 > list.md
+          ids=$(gh api --paginate "$ISSUES/$PR/comments" --jq '.[] | select(.user.login == "github-actions[bot]" and (.body | startswith("<!-- key-decisions -->"))) | .id')
+          id=${ids%%$'\n'*}
+          if [ ! -s list.md ]; then
+            if [ -n "$id" ]; then gh api --method DELETE "$ISSUES/comments/$id"; fi
+            exit 0
+          fi
+          { echo '<!-- key-decisions -->'; head -c 60000 list.md; } > comment.md
+          if [ "$(wc -c < list.md)" -gt 60000 ]; then
+            printf '\n\nThe list is too long for a comment. `yarn check:decisions --base origin/master` shows all of it.\n' >> comment.md
+          fi
+          if [ -n "$id" ]; then
+            gh api --silent --method PATCH "$ISSUES/comments/$id" -F body=@comment.md
+          else
+            gh api --silent --method POST "$ISSUES/$PR/comments" -F body=@comment.md
+          fi
+
+  review-line:
+    name: "PR review skill was run"
+    if: ${{ !github.event.pull_request.draft && github.event.pull_request.user.login != 'dependabot[bot]' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    permissions:
+      pull-requests: read
+    steps:
+      - name: Look for the line of the skill in the description
+        env:
+          GH_TOKEN: ${{ github.token }}
+          FILES: repos/${{ github.repository }}/pulls/${{ github.event.pull_request.number }}/files
+          BODY: ${{ github.event.pull_request.body }}
+        # Pull requests that change only tests, documentation or tooling don't need it.
+        run: |
+          files=$(gh api --paginate "$FILES" --jq '.[].filename')
+          if ! printf '%s\n' "$files" | grep -vE '\.md$|\.(test|spec)\.[jt]sx?$' |
+            grep -qE '^(app|components|lib|pages|public|src|styles)/|^(next\.config|proxy|server)\.js$'; then
+            echo "No app code changed, so the line is not needed."
+            exit 0
+          fi
+          if printf '%s' "$BODY" | perl -0pe 's/<!--.*?-->//gs' |
+            grep -qiE 'PR review skill[^0-9a-z]*run on commit[^0-9a-z]*[0-9a-f]{7,40}'; then
+            echo "Found the line."
+            exit 0
+          fi
+          echo "::error title=Run the pr-review skill::This pull request changes app code, but its description has no line from the pr-review skill. Start the skill (Claude Code: /pr-review, Codex: \$pr-review), look at what it finds, and add its line to the description: PR review skill: run on commit <short SHA>, <number of findings and what happened to them>. If you don't use an AI tool, ask a maintainer to run it."
+          exit 1
