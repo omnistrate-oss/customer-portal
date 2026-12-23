@@ -248,7 +248,7 @@ A weekday workflow re-records every spec and pushes the result to the HAR reposi
 
 ### Nightly re-recording
 
-`.github/workflows/playwright-recorder.yml` runs at 03:20 UTC, Monday to Friday, after the Cloud UI nightly, which uses the same Dev provider organization. It can also be started by hand from any branch.
+`.github/workflows/playwright-recorder.yml` runs at 03:50 UTC, Monday to Friday, after the Cloud UI nightly, which uses the same Dev provider organization. It can also be started by hand from any branch.
 
 - It builds the portal, starts it on port 8080 and runs `yarn test:record`.
 - When Playwright reports the run as passed (a test that passed on a retry counts), it commits the changed HARs to the HAR repository's `master`, from a branch run too: a PR can bump its pointer to that commit. When Playwright reports the run as failed, the recording reporter restores every HAR, so nothing is committed. A backend skip keeps the previous HARs of its spec and of every spec that shares its fixtures.
