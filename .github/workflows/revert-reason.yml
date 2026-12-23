@@ -1,0 +1,35 @@
+name: Revert reason
+
+on:
+  pull_request:
+    # Also on "edited", so that adding the reason to the description turns the check green.
+    types: [opened, edited, reopened, synchronize]
+
+permissions:
+  contents: read
+
+jobs:
+  revert-reason:
+    name: "Revert says why"
+    if: startsWith(github.event.pull_request.title, 'revert')
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Get the template
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          sparse-checkout: .github/pull_request_template.md
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+
+      - name: Look for a reason in the description
+        env:
+          BODY: ${{ github.event.pull_request.body }}
+        # Lines of the template, checkboxes and GitHub's own "Reverts owner/repo#123" are not a reason.
+        run: |
+          rest=$(printf '%s\n' "$BODY" | tr -d '\r' | grep -vxFf .github/pull_request_template.md |
+            perl -0pe 's/<!--.*?-->//gs; s/^\s*- \[.\].*$//gm; s/\b(this )?reverts?( commit| PR| pull request)? (\S*#\d+|[0-9a-f]{7,40}\b|https:\S+\d)\.?//gi' || true)
+          if [ "$(printf '%s' "$rest" | wc -w)" -lt 5 ] && ! printf '%s' "$rest" | grep -q 'https://'; then
+            echo "::error title=Why is this reverted?::Add a sentence to the description: what went wrong, or a link to where it is explained. Otherwise somebody may bring the same problem back."
+            exit 1
+          fi
