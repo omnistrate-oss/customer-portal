@@ -40,6 +40,7 @@ before(async () => {
   process.env.ENVIRONMENT_TYPE = "PROD";
   delete process.env.GOOGLE_RECAPTCHA_SITE_KEY;
   delete process.env.GOOGLE_RECAPTCHA_SECRET_KEY;
+  delete process.env.DISABLE_PASSWORD_LOGIN;
   ({ default: handler } = await import("../pages/api/signin.js"));
 });
 

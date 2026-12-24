@@ -1,5 +1,6 @@
 import { customerUserSignUp } from "src/server/api/customer-user";
 import CaptchaVerificationError from "src/server/errors/CaptchaVerificationError";
+import { checkPasswordLoginEnabled } from "src/server/utils/checkPasswordLoginEnabled";
 import { checkReCaptchaSetup } from "src/server/utils/checkReCaptchaSetup";
 import { errorSummary } from "src/server/utils/errorSummary";
 import { verifyRecaptchaToken } from "src/server/utils/verifyRecaptchaToken";
@@ -13,6 +14,12 @@ import {
 export default async function handleSignup(nextRequest, nextResponse) {
   if (nextRequest.method === "POST") {
     try {
+      if (!checkPasswordLoginEnabled()) {
+        return nextResponse
+          .status(403)
+          .send({ message: "Password signup is not available. Please use another signup method or contact support" });
+      }
+
       const requestBody = nextRequest.body || {};
       const isReCaptchaSetup = checkReCaptchaSetup();
       if (isReCaptchaSetup) {
