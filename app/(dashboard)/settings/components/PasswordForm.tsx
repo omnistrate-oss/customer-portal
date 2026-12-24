@@ -5,7 +5,7 @@ import { useMutation } from "@tanstack/react-query";
 import BrokenCircleCheckIcon from "app/(dashboard)/components/Icons/BrokenCircleCheckIcon";
 import { useFormik } from "formik";
 
-import { customerUserResetPassword } from "src/api/customer-user";
+import { customerUserSetPassword } from "src/api/customer-user";
 import { $api } from "src/api/query";
 import Divider from "src/components/Divider/Divider";
 import useLogout from "src/hooks/useLogout";
@@ -65,7 +65,7 @@ const PasswordForm: React.FC<PasswordFormProps> = ({ email }) => {
 
   const setPasswordMutation = useMutation({
     mutationFn: (payload: any) => {
-      return customerUserResetPassword(payload);
+      return customerUserSetPassword(payload);
     },
     onSuccess: () => {
       snackbar.showSuccess(

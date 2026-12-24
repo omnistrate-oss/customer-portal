@@ -7,6 +7,7 @@ import {
   getInstancesRoute,
   getPrivacyPolicyRoute,
   getResetPasswordRoute,
+  getSettingsRoute,
   getSigninRoute,
   getSignupRoute,
   getTermsOfUseRoute,
@@ -26,4 +27,5 @@ export const PageURLs = {
   cloudAccounts: getCloudAccountsRoute({}),
   customNetworks: getCustomNetworksRoute({}),
   auditLogs: getEventsRoute(),
+  settings: getSettingsRoute(),
 };

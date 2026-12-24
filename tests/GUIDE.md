@@ -66,7 +66,7 @@ scripts/nightly-summary.mjs # Nightly recorder's Mattermost post and server log 
    ENVIRONMENT_TYPE=DEV
    ```
 
-   Set `DISABLE_PASSWORD_LOGIN=true` only when the portal under test has password login turned off.
+   Set `DISABLE_PASSWORD_LOGIN=true` only when the portal under test has password login turned off. A live run signs the test customer in with a password, so a portal with `ENVIRONMENT_TYPE=PROD` must have password login turned on.
 
 2. Install the browser:
 
