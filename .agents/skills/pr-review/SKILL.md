@@ -1,6 +1,6 @@
 ---
 name: pr-review
-description: Review a pull request, or your own branch before it becomes one. Use it before you open a pull request or ask somebody for a review, after larger fixes to an open pull request, and whenever somebody gives a PR number or link and asks to review, check or look over it, even if they don't name this skill. It checks the change against the key decisions in the FEATURE.md files, looks for behavior that the change takes away, goes through the mistakes we made before and the review checklist, and gives the line that CI looks for in the PR description. Also use it to add or change a key decision.
+description: Review a pull request, or your own branch before it becomes one. Use it before you open a pull request or ask somebody for a review, after larger fixes to an open pull request, and whenever somebody gives a PR number or link and asks to review, check or look over it, even if they don't name this skill. It checks the change against the key decisions in the FEATURE.md files, looks for behavior that the change takes away, goes through the mistakes we made before and the review checklist, compares the feature with the backend's code when the user can open it, and gives the line that CI looks for in the PR description. Also use it to add or change a key decision.
 ---
 
 # PR review
@@ -12,9 +12,9 @@ There are two ways to use it:
 - **Author:** there is no PR number. Review the current branch before the pull request is opened, or after larger changes to it.
 - **Reviewer:** there is a PR number or a link. Review that pull request without changing anything in the user's folder.
 
-The review only reads. The one thing it may write by itself is a missing decision, for the author (step 7). Don't fix code during the review: report what you found, and fix it when the user asks for it.
+The review only reads. The one thing it may write by itself is a missing decision, for the author (step 8). Don't fix code during the review: report what you found, and fix it when the user asks for it.
 
-If you wrote the change yourself in this session, let a fresh subagent do steps 2 to 6 when your tool has one. Give it this file and the branch, but not your explanations. You know what you meant, so it's easy to miss what the code really does.
+If you wrote the change yourself in this session, let a fresh subagent do steps 2 to 7 when your tool has one. Give it this file, the branch and the backend's repository if the user named one, but not your explanations. You know what you meant, so it's easy to miss what the code really does.
 
 ## 1. Get the change
 
@@ -26,7 +26,7 @@ git status --short                                # new files belong to the chan
 git diff "$(git merge-base origin/master HEAD)"   # committed and uncommitted changes
 ```
 
-If the branch already has a pull request (`gh pr view`), read its comments as well, with the first two commands below. Step 7 needs every answer that says "this is intended".
+If the branch already has a pull request (`gh pr view`), read its comments as well, with the first two commands below. Step 8 needs every answer that says "this is intended".
 
 As the reviewer, where `<n>` is the PR number:
 
@@ -103,17 +103,45 @@ We made each of these before, some of them more than once. Check the ones that f
 - **Other users of the same code.** A shared component, hook or helper is changed for one page. Look at the other pages that use it.
 - **The same code in the other repository.** Some code exists in two repositories (see `AGENTS.md`). Say so when the fix is needed there, too.
 
-## 5. Go through the review checklist
+## 5. Compare the feature with the backend (if the user can open its code)
+
+Some bugs can't be seen in this repository alone, because the page expects something that the backend doesn't do. `AGENTS.md` or the user tells you which repository has the backend's code. Not everybody can open it:
+
+```bash
+gh repo clone <owner>/<backend> "$(mktemp -d)/backend" -- --depth 1    # fails without access; git prints the folder
+```
+
+If the user already has a copy, for example next to this repository, use that one. Its files can be old or on another branch, so leave them as they are and read the latest code: `git -C <copy> fetch`, then `git -C <copy> grep <text> origin/HEAD` and `git -C <copy> show origin/HEAD:<path>`.
+
+If nobody names the repository, or the user can't open it, skip this step and say so under **Not covered**, with the reason.
+
+Otherwise, review the whole feature and not only the changed lines. Once for each pull request is enough: after fixes, compare only the new changes. List the requests that the feature sends, find the code that handles each of them (search for words from the path), and compare that code with the page:
+
+- **What it accepts:** required fields, limits, formats and default values. When an update leaves a field out, does the old value stay? Does a list replace the whole list?
+- **What it returns:** every status and value that can really come back, also while something is still running. When is a field missing, or a list empty or cut off?
+- **Who may do it, and when:** the roles, and the statuses in which the backend refuses. The page should disable what the backend refuses, and it shouldn't block what the backend allows.
+- **What happens next:** is it finished when the answer comes, or does it run in the background? What else changes? The page has to load that again.
+- **What can go wrong:** the errors that a user can really get. Does the page say that something failed, and what the user can do?
+
+Then go through the feature like a user, and look for every place where the page and the backend don't fit together.
+
+- A finding from this step names both sides: the line in the page, and the file and function in the backend.
+- A problem that was there before the change, or one in the backend itself, goes under **Not from this change** in the report. It doesn't hold up the pull request.
+- The code can be newer or older than the backend that is running. When it doesn't fit the generated API types, put the point under **Please check**. When the change needs a backend change that isn't merged yet, read that pull request, too.
+- For an open question from step 2, the backend's code can show what the API does today. Write that into the report, but leave the answer to a person.
+- The backend's code is private. You can name its files in the chat. In everything that goes into a public repository, such as review comments, the PR description, commits and `FEATURE.md`, only describe what the API does. Leave out the names of the backend's repository and files, and don't copy its code.
+
+## 6. Go through the review checklist
 
 Read `.github/copilot-instructions.md`, and those files in `.github/instructions/` whose `applyTo` fits a changed file. Go through their points. The labels **Blocker**, **Should fix** and **Nit** are explained there. Leave out what lint and CI already report.
 
-## 6. Prove it
+## 7. Prove it
 
 Before you report something, try to show that you are wrong. Read the code around the line, the places that call it, the API types and the tests, and look for a decision that says it's intended. On the author's branch, run the closest test when it can settle the question.
 
-It's a **finding** when you can say all of this: the file and line, what the user does, what happens, what should happen, and what you checked. When something could do harm but you can't prove it, put it under **Please check** as a question, and say what would answer it. Leave out the rest: matters of taste, guesses, and old problems that the change doesn't make worse. People stop reading reviews that are often wrong, so "no findings" is a good result when it's true.
+It's a **finding** when you can say all of this: the file and line, what the user does, what happens, what should happen, and what you checked. When something could do harm but you can't prove it, put it under **Please check** as a question, and say what would answer it. Leave out the rest: matters of taste, guesses, and old problems that the change doesn't make worse, except the ones from step 5. People stop reading reviews that are often wrong, so "no findings" is a good result when it's true.
 
-## 7. Report
+## 8. Report
 
 Use this format, and leave out the parts that are empty. Only **Findings** always stays, with "None." if there are none.
 
@@ -123,7 +151,7 @@ Use this format, and leave out the parts that are empty. Only **Findings** alway
 
 **Findings**
 1. **Blocker** · `<file>:<line>` · <What is wrong, in one sentence.>
-   What happens: <what the user does and gets>. Checked: <code, decision, test or history>. Suggestion: <the fix>.
+   What happens: <what the user does and gets>. Checked: <code, decision, test, history or backend>. Suggestion: <the fix>.
 
 **Decisions:** <feature and ID: kept, changed on purpose, or broken (finding 1)>
 
@@ -131,6 +159,9 @@ Use this format, and leave out the parts that are empty. Only **Findings** alway
 
 **Please check**
 - <A question, and what would answer it.>
+
+**Not from this change**
+- <An older problem in the same feature, or one in the backend, that step 5 found, with both files.>
 
 **Not covered:** <what you didn't read or couldn't check, and why>
 ```
