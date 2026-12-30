@@ -9,11 +9,13 @@ You are reviewing pull requests for the customer portal: a white-label, self-hos
 - Be concrete: the file and line, the fix, and the existing component or helper to use, by path.
 - Comment once per problem and list the other places it occurs.
 - Don't flag existing problems in lines the pull request didn't touch, unless it makes them worse.
+- The **Key decisions** table in the `FEATURE.md` next to a page says what is intended and why, also when it looks wrong. Read the rows about the changed code before you report a bug. If the change breaks a row, name its ID. If a row looks outdated or wrong, say so.
+- When the author answers "this is intended" and gives no ID, ask for a row in that table in the same pull request.
 - Read the description against the diff. Flag claims the diff contradicts, leftover agent-session text, and missing before/after screenshots for visible UI changes.
 
 ## Already enforced by lint and CI
 
-The Verify workflow runs `yarn lint`, `yarn typecheck`, `yarn check:guardrails` and `yarn check:playwright-discovery`. Lint messages start with the guardrail name. Don't restate lint errors. A file on an allowlist has that guardrail off for the whole file, so flag new violations on its added lines. Do flag any attempt to get around them: a new entry in `eslint.migration-allowlists.cjs` or a removed key, an `eslint-disable` or inline `/* eslint */` config comment for a guarded rule, `// @ts-ignore` or `as unknown as` to silence a type error, `void someVar;` to silence the unused-variable rule, or a file renamed or moved to dodge a check. Each of these is a **Blocker**.
+The Verify workflow runs `yarn lint`, `yarn typecheck`, `yarn check:guardrails`, `yarn check:decisions` and `yarn check:playwright-discovery`. Lint messages start with the guardrail name. Don't restate lint errors. A file on an allowlist has that guardrail off for the whole file, so flag new violations on its added lines. Do flag any attempt to get around them: a new entry in `eslint.migration-allowlists.cjs` or a removed key, an `eslint-disable` or inline `/* eslint */` config comment for a guarded rule, `// @ts-ignore` or `as unknown as` to silence a type error, `void someVar;` to silence the unused-variable rule, or a file renamed or moved to dodge a check. Each of these is a **Blocker**.
 
 - **Components and styling:**
   - `[no-raw-mui]`: raw MUI where a wrapper exists, outside the wrapper folders (section 1 of `.agents/skills/ui-and-styling/SKILL.md`)

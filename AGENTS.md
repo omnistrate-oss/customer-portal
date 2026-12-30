@@ -26,10 +26,12 @@ Lint messages start with the guardrail name, for example `[no-axios]`. Existing 
 14. **Never render backend error text yourself.** Show fixed, friendly copy.
 15. **Tests that run:** Playwright specs import `test` and `expect` from `test-fixtures/har-test`, run in a project in `playwright.config.ts`, and ship with recorded HARs and a bumped `tests/fixtures/hars` pointer (`check:playwright-discovery`, test lint rules).
 16. **Small pull requests with one concern.** Keep schema regeneration and unrelated refactors out of feature PRs. Call out changes to shared components, `src/api/`, `next.config.js`, `package.json` and workflows in the description.
+17. **Decisions live in the `FEATURE.md` next to the page.** Its **Key decisions** table says what is intended and why, also when it looks like a bug. Read it before you change the page, and for shared code or an API route search all `FEATURE.md` files for its path. If your change goes against a row, ask the user which one is right; never edit a row only so that it matches your code. A pull request that adds or changes such a rule updates the table, too. If your answer to a review comment is "this is intended", add a row in the same pull request and reply with its ID. Don't write decisions in any other file. The format is in `.agents/skills/pr-review/SKILL.md`, "How to write a decision". This repository is public: don't link to private repositories or tasks, don't name customers, and don't describe a weakness that is still open.
+18. **Review your own change first.** Before you open a pull request that changes app code, or ask for a review of it, run the `pr-review` skill on your branch and put its line into the description. CI looks for that line.
 
 ## Where code goes
 
-- A signed-in page is `app/(dashboard)/<route>/page.tsx`, with its route-only `components/`, `hooks/` and `utils.ts` next to it. Code shared by several routes goes in `app/(dashboard)/components/`; generic UI goes in `src/components/`.
+- A signed-in page is `app/(dashboard)/<route>/page.tsx`, with its route-only `components/`, `hooks/` and `utils.ts` next to it, and a `FEATURE.md` (a short overview and the key decisions) as soon as there is a decision to write down. Code shared by several routes goes in `app/(dashboard)/components/`; generic UI goes in `src/components/`.
 - Signed-out pages live in `app/(public)/`. `pages/` holds only API routes, in `pages/api/`. Server-only code lives in `src/server/`; never import it from a `"use client"` file.
 - **The alias trap:** `components/<path>` resolves to `src/components/`, while `@/components/<path>` resolves to the root `components/` folder, which has only three files. Root `constants/` holds Playwright YAML templates, not app constants (`src/constants/`). Write new imports as `src/<path>`.
 - A new route needs a getter in `src/utils/routes.ts`, an entry in `PAGE_TITLE_MAP` in `src/constants/pageTitleMap.ts` (it is also the post-sign-in redirect allowlist) and, for the sidebar, `app/(dashboard)/components/Layout/Sidebar.tsx`.
@@ -53,12 +55,13 @@ Copy these before inventing anything. The few legacy parts left in them are list
 | fetching or mutating data                              | `.agents/skills/data-fetching/SKILL.md`                |
 | building a form                                        | `.agents/skills/forms/SKILL.md`                        |
 | writing Playwright tests (reference: `tests/GUIDE.md`) | `.agents/skills/playwright-tests/SKILL.md`             |
+| reviewing a pull request or your own branch, or writing down a decision | `.agents/skills/pr-review/SKILL.md` |
 
 ## Definition of done
 
 | Change                         | Also run or provide                                                                                                                                                                           |
 | ------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Any                            | `yarn lint`, `yarn typecheck`, `yarn check:guardrails --base origin/master` (`--base upstream/master` from a fork, see `README.md`), `yarn build`                                             |
+| Any                            | `yarn lint`, `yarn typecheck`, `yarn check:guardrails --base origin/master` (`--base upstream/master` from a fork, see `README.md`), `yarn check:decisions`, `yarn build`, and the `pr-review` skill when app code changed |
 | Visible UI                     | before/after screenshots in the pull request, after checking the page in a browser, including with a non-default provider brand color (section 2 of `.agents/skills/ui-and-styling/SKILL.md`) |
 | Playwright                     | `yarn check:playwright-discovery`, `yarn record` (or ask a maintainer to record the HARs), `yarn test:replay`, the `tests/fixtures/hars` pointer bump                                         |
 | Shared component or `src/api/` | a check of its main consumers, called out in the pull request                                                                                                                                 |
@@ -85,4 +88,5 @@ Match the page titles in `src/constants/pageTitleMap.ts` and the sidebar: Dashbo
 - Stay inside the task: no drive-by refactors, and keep exported names and behavior stable unless the task changes them.
 - Match the surrounding comment density. Write JSDoc only for exported hooks and utils whose behavior isn't obvious from the signature.
 - `src/icons/` and `scripts/build-icons.mjs` are kept in sync with another codebase. Change them only through `yarn icons:build`, and mention any change to the generator in the pull request.
+- `scripts/check-decisions.mjs` with its test, `.github/workflows/pr-review.yml`, `.github/workflows/revert-reason.yml` and `.agents/skills/pr-review/SKILL.md` are kept in sync with another codebase, too. Mention any change to them in the pull request.
 - When you learn something reusable, propose the guidance change in the pull request rather than editing guidance silently.

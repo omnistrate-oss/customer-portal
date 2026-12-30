@@ -65,6 +65,12 @@ jobs:
       - name: Auth route tests
         run: yarn test:auth-routes
 
+      - name: AWS CloudFormation tests
+        run: yarn test:aws-cloudformation
+
+      - name: Key decisions
+        run: yarn check:decisions && yarn test:decisions
+
       - name: HAR and tracked auth guard
         # A fork can run this with no private HAR submodule access.
         run: yarn check:har-secrets

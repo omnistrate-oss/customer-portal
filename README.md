@@ -98,7 +98,7 @@ yarn rebuild sharp tree-sitter tree-sitter-json @tree-sitter-grammars/tree-sitte
 | GOOGLE_ANALYTICS_TAG_ID     | Google Analytics tag ID                                                                                                                                                                                                                                                   |
 | GOOGLE_RECAPTCHA_SITE_KEY   | Google reCAPTCHA v2 (Invisible) Site Key                                                                                                                                                                                                                                  |
 | GOOGLE_RECAPTCHA_SECRET_KEY | Google reCAPTCHA v2 (Invisible) Secret Key                                                                                                                                                                                                                                |
-| DISABLE_PASSWORD_LOGIN      | Set this environment variable to true to disable password login for your customers on the portal's sign in and sign up pages. This does not affect how the portal itself authenticates to Omnistrate — see `PROVIDER_EMAIL` and `PROVIDER_PASSWORD`                       |
+| DISABLE_PASSWORD_LOGIN      | Set this environment variable to true to disable password login and signup for your customers. Outside PROD, password login still works for testing. This doesn't affect how the portal itself authenticates to Omnistrate — see `PROVIDER_EMAIL` and `PROVIDER_PASSWORD` |
 
 > **Authenticating with an API key.** If your Omnistrate account has password login disabled, authenticate the portal with an Omnistrate API key instead of a password: set `PROVIDER_EMAIL` to the literal value `apikey@apikeys.invalid` and `PROVIDER_PASSWORD` to your API key (`om_...`). The portal signs in with these exactly as it does with a password, so nothing else needs to change. Two things to note: the key must have **Admin**-level privileges, and `apikey@apikeys.invalid` is a routing hint rather than a real address — use it verbatim, not your own email. If you deploy the portal through the Omnistrate platform, set the API key on the Customer Portal configuration page in the Omnistrate console instead of setting these variables yourself.
 
@@ -254,13 +254,14 @@ We welcome contributions from the community! Here's how you can help:
 
 - Fork the Repository: Start by forking the project's repository.
 - Make Your Changes: Whether it's fixing a bug or adding a feature, make your changes in a separate branch.
-- Adhere to Coding Standards: Read `AGENTS.md` first. It covers the project conventions, where code goes, and the guides in `.agents/skills/` for features, UI, icons, data fetching, forms and Playwright tests. Coding agents such as Codex load it automatically.
+- Adhere to Coding Standards: Read `AGENTS.md` first. It covers the project conventions, where code goes, and the guides in `.agents/skills/` for features, UI, icons, data fetching, forms, Playwright tests and reviews. Coding agents such as Codex load it automatically.
 - Run the checks before you push:
 
   ```bash
   yarn lint                                   # includes the project guardrail rules
   yarn typecheck
   yarn check:guardrails --base origin/master  # guidance paths, lint allowlists only shrink, Prettier on changed files
+  yarn check:decisions                        # "Key decisions" tables; --base origin/master lists the decisions about your change
   yarn check:playwright-discovery             # every Playwright spec runs in a project
   yarn build
   ```

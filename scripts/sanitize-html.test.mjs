@@ -13,10 +13,10 @@ test("removes style elements and their contents", () => {
   assert.doesNotMatch(html, /<style\b|display/i);
 });
 
-test("keeps text alignment and removes layout styles", () => {
-  const html = sanitizeHTML('<p style="text-align: center; position: fixed; top: 0">x</p>');
+test("keeps text alignment and removes other styles", () => {
+  const html = sanitizeHTML('<p style="text-align: center; position: fixed; top: 0; color: red">x</p>');
+  assert.doesNotMatch(html, /position|top|color/i);
   assert.match(html, /style="text-align: center"/);
-  assert.doesNotMatch(html, /position|top/i);
 });
 
 test("preserves pre-wrapped whitespace", () => {

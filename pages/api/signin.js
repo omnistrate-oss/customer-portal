@@ -4,6 +4,7 @@ const { customerUserSignIn } = require("src/server/api/customer-user");
 const { getEnvironmentType } = require("src/server/utils/getEnvironmentType");
 import CaptchaVerificationError from "src/server/errors/CaptchaVerificationError";
 import { setAuthCookie, setIndicatorCookie, setRefreshCookie } from "src/server/utils/authCookie";
+import { checkPasswordLoginEnabled } from "src/server/utils/checkPasswordLoginEnabled";
 import { checkReCaptchaSetup } from "src/server/utils/checkReCaptchaSetup";
 import { errorSummary } from "src/server/utils/errorSummary";
 import { verifyRecaptchaToken } from "src/server/utils/verifyRecaptchaToken";
@@ -12,6 +13,14 @@ export default async function handleSignIn(nextRequest, nextResponse) {
   if (nextRequest.method === "POST") {
     let environmentType;
     try {
+      environmentType = getEnvironmentType();
+      // Like the sign-in page, which always offers password login outside PROD, for testing
+      if (environmentType === "PROD" && !checkPasswordLoginEnabled()) {
+        return nextResponse
+          .status(403)
+          .send({ message: "Password login is not available. Please use another login method or contact support" });
+      }
+
       const requestBody = nextRequest.body || {};
       const isReCaptchaSetup = checkReCaptchaSetup();
       if (isReCaptchaSetup) {
@@ -20,7 +29,6 @@ export default async function handleSignIn(nextRequest, nextResponse) {
         if (!isVerified) throw new CaptchaVerificationError();
       }
 
-      environmentType = getEnvironmentType();
       const payload = {
         email: requestBody.email,
         password: requestBody.password,
