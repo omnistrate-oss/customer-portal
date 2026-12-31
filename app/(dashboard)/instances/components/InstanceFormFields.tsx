@@ -12,6 +12,7 @@ import { Text } from "src/components/Typography/Typography";
 import { cloudProviderLongLogoMap } from "src/constants/cloudProviders";
 import { productTierTypes } from "src/constants/servicePlan";
 import { getVersionSetStatusStylesAndLabel } from "src/constants/statusChipStyles/versionSet";
+import { dataTestIds } from "src/constants/testIds/instances-page";
 import { colors } from "src/themeConfig";
 import { AvailabilityZone } from "src/types/availabilityZone";
 import { CloudProvider, FormMode } from "src/types/common/enums";
@@ -57,6 +58,12 @@ type CloudAccountInstanceOption = ResourceInstance & {
   label: string;
 };
 
+export type NebiusRegionScope = {
+  /** Regions of the selected cloud account's READY bindings; undefined until its account config loads. */
+  readyRegions?: string[];
+  isLoading: boolean;
+};
+
 export const getStandardInformationFields = (
   servicesObj,
   serviceOfferings: ServiceOffering[],
@@ -86,7 +93,8 @@ export const getStandardInformationFields = (
     inUse?: boolean;
   }>,
   isFetchingCloudNativeNetworks: boolean,
-  orgName
+  orgName,
+  nebiusRegionScope: NebiusRegionScope
 ) => {
   if (isFetchingServiceOfferings) return [];
 
@@ -441,6 +449,10 @@ export const getStandardInformationFields = (
     isHidden: resourceMenuItems.length <= 1,
   });
 
+  const accountConfigParam = (resourceSchema?.inputParameters || []).find(
+    (p) => p.key === "cloud_provider_account_config_id"
+  );
+
   if (cloudProviderFieldExists) {
     fields.push({
       label: "Cloud Provider",
@@ -463,7 +475,7 @@ export const getStandardInformationFields = (
             } else if (newCloudProvider === "oci") {
               setFieldValue("region", offering.ociRegions?.[0] || "");
             } else if (newCloudProvider === "nebius") {
-              setFieldValue("region", offering.nebiusRegions?.[0] || "");
+              setFieldValue("region", accountConfigParam ? "" : offering.nebiusRegions?.[0] || "");
             } else if (newCloudProvider === "byoc-onprem") {
               setFieldValue("region", offering?.byocOnpremRegions?.[0] || "on-prem");
             }
@@ -480,9 +492,6 @@ export const getStandardInformationFields = (
     });
   }
   // Cloud Provider Account Config ID – moved here from Deployment Configuration
-  const accountConfigParam = (resourceSchema?.inputParameters || []).find(
-    (p) => p.key === "cloud_provider_account_config_id"
-  );
   const supportsExistingVpc = isExistingVpcSupported(cloudProvider);
 
   if (accountConfigParam) {
@@ -518,6 +527,9 @@ export const getStandardInformationFields = (
           getResultParams(selectedCloudAccountConfig).allow_new_cloud_native_network_creation !== false;
 
         setFieldValue("requestParams.cloudNativeNetworkId", "");
+        if (formMode === "create" && cloudProvider === "nebius") {
+          setFieldValue("region", "");
+        }
 
         if (!selectedCloudAccountConfig) {
           setFieldValue("requestParams._vpcType", "");
@@ -531,6 +543,21 @@ export const getStandardInformationFields = (
   }
 
   if (regionFieldExists && !isBYOCOnprem) {
+    const regionMenuItems = getRegionMenuItems(serviceOfferingsObj[serviceId]?.[servicePlanId], cloudProvider);
+    // A BYOA Nebius deployment can only use the regions that a READY binding of the chosen cloud account covers.
+    const isScopedToNebiusAccount = formMode === "create" && cloudProvider === "nebius" && !!accountConfigParam;
+    const isRegionLocked = isScopedToNebiusAccount && !requestParams[accountConfigParam.key];
+    const { readyRegions } = nebiusRegionScope;
+    const scopedRegionMenuItems = isScopedToNebiusAccount
+      ? regionMenuItems.filter((item) => !!readyRegions?.some((region) => region === item.value))
+      : regionMenuItems;
+    const noScopedRegionMessage =
+      isScopedToNebiusAccount && !isRegionLocked && !nebiusRegionScope.isLoading && scopedRegionMenuItems.length === 0
+        ? readyRegions
+          ? "None of this cloud account's verified bindings is in a region of this plan. Add or verify a binding in Cloud Accounts."
+          : "The regions of this cloud account could not be loaded. Try again later."
+        : undefined;
+
     fields.push({
       dataTestId: "region-select",
       label: "Region",
@@ -543,8 +570,17 @@ export const getStandardInformationFields = (
         : !cloudProvider
           ? "Select a cloud provider"
           : "No regions available",
-      menuItems: getRegionMenuItems(serviceOfferingsObj[serviceId]?.[servicePlanId], cloudProvider),
-      disabled: formMode !== "create",
+      menuItems: scopedRegionMenuItems,
+      disabled: formMode !== "create" || isRegionLocked,
+      disabledMessage: isRegionLocked
+        ? "Select a cloud account first to see the regions its bindings cover"
+        : undefined,
+      value: isRegionLocked ? "" : undefined,
+      previewValue: isRegionLocked ? null : undefined,
+      isLoading: isScopedToNebiusAccount && !isRegionLocked && nebiusRegionScope.isLoading,
+      description: noScopedRegionMessage ? (
+        <FieldDescription data-testid={dataTestIds.regionScopeMessage}>{noScopedRegionMessage}</FieldDescription>
+      ) : undefined,
       onChange: () => {
         setFieldValue("requestParams.cloudNativeNetworkId", "");
       },

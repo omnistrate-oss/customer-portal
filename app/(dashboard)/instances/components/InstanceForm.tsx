@@ -59,6 +59,7 @@ import {
   getDeploymentConfigurationFields,
   getNetworkConfigurationFields,
   getStandardInformationFields,
+  NebiusRegionScope,
 } from "./InstanceFormFields";
 
 type ValidationSchema =
@@ -154,12 +155,14 @@ const InstanceForm = ({
                     instance?.awsAccountID ||
                     instance?.gcpProjectID ||
                     instance?.azureSubscriptionID ||
-                    instance?.ociTenancyID;
+                    instance?.ociTenancyID ||
+                    instance?.nebiusTenantID;
                   const createdInstanceAccountId =
                     createdInstance?.awsAccountID ||
                     createdInstance?.gcpProjectID ||
                     createdInstance?.azureSubscriptionID ||
-                    createdInstance?.ociTenancyID;
+                    createdInstance?.ociTenancyID ||
+                    createdInstance?.nebiusTenantID;
 
                   const isFromSameAccount =
                     instanceAccountId && createdInstanceAccountId && instanceAccountId === createdInstanceAccountId;
@@ -985,6 +988,8 @@ const InstanceForm = ({
             return values.cloudProvider === "azure";
           } else if (resultParams?.oci_tenancy_id) {
             return values.cloudProvider === "oci";
+          } else if (resultParams?.nebius_tenant_id) {
+            return values.cloudProvider === "nebius";
           } else if (resultParams?.cluster_name) {
             return values.cloudProvider === "byoc-onprem";
           }
@@ -1041,7 +1046,9 @@ const InstanceForm = ({
                   ? `${instance.id} (Account ID - ${resultParams?.aws_account_id})`
                   : resultParams?.oci_tenancy_id
                     ? `${instance.id} (Tenancy ID - ${resultParams?.oci_tenancy_id})`
-                    : `${instance.id} (Subscription ID - ${resultParams?.azure_subscription_id})`,
+                    : resultParams?.nebius_tenant_id
+                      ? `${instance.id} (Tenant ID - ${resultParams?.nebius_tenant_id})`
+                      : `${instance.id} (Subscription ID - ${resultParams?.azure_subscription_id})`,
           };
         }),
     [accountConfigsById, providerCloudAccountInstances]
@@ -1106,6 +1113,28 @@ const InstanceForm = ({
       cidr: network.cidr || network.Cidr,
     }));
   }, [selectedCloudAccountResultParams]);
+
+  const nebiusAccountConfigId =
+    formMode === "create" && values.cloudProvider === "nebius"
+      ? getResultParams(selectedCloudAccountInstance).cloud_provider_account_config_id
+      : undefined;
+  const nebiusAccountConfigQuery = $api.useQuery(
+    "get",
+    "/2022-09-01-00/accountconfig/{id}",
+    { params: { path: { id: nebiusAccountConfigId ?? "" } }, headers: { "x-ignore-global-error": true } },
+    { enabled: typeof nebiusAccountConfigId === "string" && !!nebiusAccountConfigId }
+  );
+  const nebiusRegionScope = useMemo<NebiusRegionScope>(
+    () => ({
+      readyRegions: nebiusAccountConfigQuery.data
+        ? (nebiusAccountConfigQuery.data.nebiusBindings ?? []).flatMap((binding) =>
+            binding.status === "READY" ? [binding.region] : []
+          )
+        : undefined,
+      isLoading: !!nebiusAccountConfigId && nebiusAccountConfigQuery.isPending,
+    }),
+    [nebiusAccountConfigId, nebiusAccountConfigQuery.data, nebiusAccountConfigQuery.isPending]
+  );
 
   const effectiveCloudAccountInstances = useMemo(
     () =>
@@ -1193,7 +1222,8 @@ const InstanceForm = ({
       isAccountConfigReadinessPending,
       cloudNativeNetworks,
       selectedCloudAccountDescribeQuery.isFetching,
-      orgName
+      orgName,
+      nebiusRegionScope
     );
   }, [
     deploymentOfferingsObj,
@@ -1211,6 +1241,7 @@ const InstanceForm = ({
     cloudNativeNetworks,
     selectedCloudAccountDescribeQuery.isFetching,
     orgName,
+    nebiusRegionScope,
   ]);
 
   const networkConfigurationFields = useMemo(() => {

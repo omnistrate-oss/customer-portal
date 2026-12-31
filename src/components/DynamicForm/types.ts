@@ -12,6 +12,7 @@ export type Field = {
   required?: boolean;
   isHidden?: boolean;
   disabled?: boolean;
+  disabledMessage?: string;
   dataTestId?: string;
 
   // For Menu Items in Select Field

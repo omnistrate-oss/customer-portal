@@ -1,7 +1,7 @@
 "use client";
 
-import { Box } from "@mui/material";
-import { useQueryClient } from "@tanstack/react-query";
+import { Box, Stack } from "@mui/material";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import CloudProviderRadio from "app/(dashboard)/components/CloudProviderRadio/CloudProviderRadio";
 import SubscriptionMenu from "app/(dashboard)/components/SubscriptionMenu/SubscriptionMenu";
 import SubscriptionPlanRadio from "app/(dashboard)/components/SubscriptionPlanRadio/SubscriptionPlanRadio";
@@ -14,12 +14,16 @@ import { FormConfiguration } from "components/DynamicForm/types";
 import LoadingSpinner from "components/LoadingSpinner/LoadingSpinner";
 import { $api } from "src/api/query";
 import { getResourceInstanceDetails } from "src/api/resourceInstance";
+import CardWithTitle from "src/components/Card/CardWithTitle";
+import CircularProgress from "src/components/CircularProgress/CircularProgress";
 import StatusChip from "src/components/StatusChip/StatusChip";
+import { Text } from "src/components/Typography/Typography";
 import { cloudProviderLongLogoMap } from "src/constants/cloudProviders";
 import useEnvironmentType from "src/hooks/useEnvironmentType";
 import useSnackbar from "src/hooks/useSnackbar";
 import { useGlobalData } from "src/providers/GlobalDataProvider";
 import { selectUserrootData } from "src/slices/userDataSlice";
+import { colors } from "src/themeConfig";
 import { ResourceInstance } from "src/types/resourceInstance";
 import { ServiceOffering } from "src/types/serviceOffering";
 import {
@@ -30,8 +34,9 @@ import {
 } from "src/utils/accountConfig/accountConfig";
 import { CLOUD_PROVIDER_DEFAULT_CREATION_METHOD } from "src/utils/constants/accountConfig";
 import { getResultParams, isPrivateLinkEnabled } from "src/utils/instance";
+import { getPollingInterval } from "src/utils/polling";
 
-import { CloudAccountValidationSchema } from "../constants";
+import { CloudAccountValidationSchema, NEBIUS_STATUS_POLL_MAX_DURATION_MS } from "../constants";
 import useCloudNativeNetworks from "../hooks/useCloudNativeNetworks";
 import { getInitialValues, getValidSubscriptionForInstanceCreation, hasCloudNativeVpcConfiguration } from "../utils";
 
@@ -41,7 +46,7 @@ import SetupPrivateClusterDialog from "./SetupPrivateClusterDialog";
 import AddNewAccountStep from "./steps/AddNewAccountStep";
 import ConfigureVPCsStep from "./steps/ConfigureVPCsStep";
 import GrantAccessStep from "./steps/GrantAccessStep";
-import NebiusBindingsStep from "./steps/NebiusBindingsStep";
+import NebiusBindingsStep, { type NebiusBindingInput } from "./steps/NebiusBindingsStep";
 import WizardStepper, { WizardStep } from "./WizardStepper";
 
 type CloudAccountWizardProps = {
@@ -207,8 +212,87 @@ const CloudAccountWizard: React.FC<CloudAccountWizardProps> = ({
 
         setCurrentStep(1); // Move to Grant Access step
       },
+      // A Nebius request carries private keys, so the settled mutation leaves the cache at once.
+      gcTime: 0,
     }
   );
+
+  const createCloudAccount = async (values: any, nebiusBindings?: NebiusBindingInput[]) => {
+    const { serviceId, servicePlanId } = values;
+    const offering = byoaServiceOfferingsObj[serviceId]?.[servicePlanId];
+
+    let requestParams: Record<string, any> = {};
+    if (values.cloudProvider === "aws") {
+      requestParams = {
+        cloud_provider: values.cloudProvider,
+        aws_account_id: values.awsAccountId,
+        account_configuration_method: values.accountConfigurationMethod,
+        aws_bootstrap_role_arn: getAwsBootstrapArn(values.awsAccountId),
+        allow_new_cloud_native_network_creation: ALLOW_NEW_CLOUD_NATIVE_NETWORK_CREATION,
+      };
+    } else if (values.cloudProvider === "gcp") {
+      requestParams = {
+        cloud_provider: values.cloudProvider,
+        gcp_project_id: values.gcpProjectId,
+        gcp_project_number: values.gcpProjectNumber,
+        account_configuration_method: values.accountConfigurationMethod,
+        gcp_service_account_email: getGcpServiceEmail(values.gcpProjectId, selectUser?.orgId.toLowerCase()),
+        allow_new_cloud_native_network_creation: ALLOW_NEW_CLOUD_NATIVE_NETWORK_CREATION,
+      };
+    } else if (values.cloudProvider === "azure") {
+      requestParams = {
+        cloud_provider: values.cloudProvider,
+        azure_subscription_id: values.azureSubscriptionId,
+        azure_tenant_id: values.azureTenantId,
+        account_configuration_method: values.accountConfigurationMethod,
+        allow_new_cloud_native_network_creation: ALLOW_NEW_CLOUD_NATIVE_NETWORK_CREATION,
+      };
+    } else if (values.cloudProvider === "oci") {
+      requestParams = {
+        cloud_provider: values.cloudProvider,
+        oci_tenancy_id: values.ociTenancyId,
+        oci_domain_id: values.ociDomainId,
+        account_configuration_method: values.accountConfigurationMethod,
+        allow_new_cloud_native_network_creation: ALLOW_NEW_CLOUD_NATIVE_NETWORK_CREATION,
+      };
+    } else if (values.cloudProvider === "byoc-onprem") {
+      requestParams = {
+        cloud_provider: values.cloudProvider,
+        cluster_name: values.clusterName,
+        cluster_description: values.clusterDescription || undefined,
+        account_configuration_method: values.accountConfigurationMethod || "Terraform",
+      };
+    } else if (values.cloudProvider === "nebius") {
+      requestParams = {
+        cloud_provider: values.cloudProvider,
+        nebius_tenant_id: values.nebiusTenantId,
+        nebius_bindings: nebiusBindings,
+        account_configuration_method: values.accountConfigurationMethod || "Terraform",
+      };
+    }
+
+    const resource = offering?.resourceParameters.find((r) => r.resourceId.startsWith("r-injectedaccountconfig"));
+    if (!resource) return snackbar.showError("BYOA Resource not found");
+
+    await createCloudAccountMutation.mutateAsync({
+      params: {
+        path: {
+          serviceProviderId: offering.serviceProviderId,
+          serviceKey: offering.serviceURLKey,
+          serviceAPIVersion: offering.serviceAPIVersion,
+          serviceEnvironmentKey: offering.serviceEnvironmentURLKey,
+          serviceModelKey: offering.serviceModelURLKey,
+          productTierKey: offering.productTierURLKey,
+          resourceKey: resource.urlKey,
+        },
+        query: { subscriptionId: values.subscriptionId },
+      },
+      body: {
+        cloud_provider: values.cloudProvider,
+        requestParams,
+      },
+    });
+  };
 
   // ─── Form ─────────────────────────────────────────────────────────────────
   const formData = useFormik({
@@ -225,97 +309,64 @@ const CloudAccountWizard: React.FC<CloudAccountWizardProps> = ({
     enableReinitialize: currentStep === 0 && createCloudAccountMutation.isIdle,
     validationSchema: CloudAccountValidationSchema,
     onSubmit: (values) => {
-      const { serviceId, servicePlanId } = values;
-      const offering = byoaServiceOfferingsObj[serviceId]?.[servicePlanId];
-
-      let requestParams: Record<string, any> = {};
-      if (values.cloudProvider === "aws") {
-        requestParams = {
-          cloud_provider: values.cloudProvider,
-          aws_account_id: values.awsAccountId,
-          account_configuration_method: values.accountConfigurationMethod,
-          aws_bootstrap_role_arn: getAwsBootstrapArn(values.awsAccountId),
-          allow_new_cloud_native_network_creation: ALLOW_NEW_CLOUD_NATIVE_NETWORK_CREATION,
-        };
-      } else if (values.cloudProvider === "gcp") {
-        requestParams = {
-          cloud_provider: values.cloudProvider,
-          gcp_project_id: values.gcpProjectId,
-          gcp_project_number: values.gcpProjectNumber,
-          account_configuration_method: values.accountConfigurationMethod,
-          gcp_service_account_email: getGcpServiceEmail(values.gcpProjectId, selectUser?.orgId.toLowerCase()),
-          allow_new_cloud_native_network_creation: ALLOW_NEW_CLOUD_NATIVE_NETWORK_CREATION,
-        };
-      } else if (values.cloudProvider === "azure") {
-        requestParams = {
-          cloud_provider: values.cloudProvider,
-          azure_subscription_id: values.azureSubscriptionId,
-          azure_tenant_id: values.azureTenantId,
-          account_configuration_method: values.accountConfigurationMethod,
-          allow_new_cloud_native_network_creation: ALLOW_NEW_CLOUD_NATIVE_NETWORK_CREATION,
-        };
-      } else if (values.cloudProvider === "oci") {
-        requestParams = {
-          cloud_provider: values.cloudProvider,
-          oci_tenancy_id: values.ociTenancyId,
-          oci_domain_id: values.ociDomainId,
-          account_configuration_method: values.accountConfigurationMethod,
-          allow_new_cloud_native_network_creation: ALLOW_NEW_CLOUD_NATIVE_NETWORK_CREATION,
-        };
-      } else if (values.cloudProvider === "byoc-onprem") {
-        requestParams = {
-          cloud_provider: values.cloudProvider,
-          cluster_name: values.clusterName,
-          cluster_description: values.clusterDescription || undefined,
-          account_configuration_method: values.accountConfigurationMethod || "Terraform",
-        };
-      } else if (values.cloudProvider === "nebius") {
-        requestParams = {
-          cloud_provider: values.cloudProvider,
-          nebius_tenant_id: values.nebiusTenantId,
-          account_configuration_method: values.accountConfigurationMethod || "Terraform",
-        };
-      }
-
-      const resource = offering?.resourceParameters.find((r) => r.resourceId.startsWith("r-injectedaccountconfig"));
-      if (!resource) return snackbar.showError("BYOA Resource not found");
-
-      createCloudAccountMutation.mutate({
-        params: {
-          path: {
-            serviceProviderId: offering.serviceProviderId,
-            serviceKey: offering.serviceURLKey,
-            serviceAPIVersion: offering.serviceAPIVersion,
-            serviceEnvironmentKey: offering.serviceEnvironmentURLKey,
-            serviceModelKey: offering.serviceModelURLKey,
-            productTierKey: offering.productTierURLKey,
-            resourceKey: resource.urlKey,
-          },
-          query: { subscriptionId: values.subscriptionId },
-        },
-        body: {
-          cloud_provider: values.cloudProvider,
-          requestParams,
-        },
-      });
+      // Setting up a Nebius account fails without bindings, so the next step creates it together with them.
+      if (values.cloudProvider === "nebius") return setCurrentStep(1);
+      void createCloudAccount(values).catch(() => undefined);
     },
   });
 
   const { values, setFieldValue } = formData;
 
+  const fetchClickedInstanceDetails = useCallback(async () => {
+    const instance = clickedInstance || selectedInstance;
+    const rp = getResultParams(instance);
+    if (!instance || !rp) return;
+    const subscription = subscriptionsObj[instance.subscriptionId as string];
+    const offering = serviceOfferingsObj[subscription?.serviceId]?.[subscription?.productTierId];
+    const resource = offering?.resourceParameters?.find((r) => r.resourceId.startsWith("r-injectedaccountconfig"));
+    return getResourceInstanceDetails(
+      offering?.serviceProviderId,
+      offering?.serviceURLKey,
+      offering?.serviceAPIVersion,
+      offering?.serviceEnvironmentURLKey,
+      offering?.serviceModelURLKey,
+      offering?.productTierURLKey,
+      resource?.urlKey,
+      instance.id,
+      instance.subscriptionId
+    );
+  }, [clickedInstance, selectedInstance, serviceOfferingsObj, subscriptionsObj]);
+
+  // Nebius verifies access after bindings are saved, so refresh the account until it is READY.
+  const [nebiusBindingsSavedAt, setNebiusBindingsSavedAt] = useState<number>();
+  const nebiusAccountRefreshQuery = useQuery({
+    queryKey: ["cloud-account-wizard-nebius-refresh", clickedInstance?.id, nebiusBindingsSavedAt],
+    queryFn: async () => (await fetchClickedInstanceDetails())?.data ?? null,
+    enabled: currentStep === 1 && nebiusBindingsSavedAt !== undefined,
+    retry: 3,
+    refetchInterval: (query) => {
+      const status = String(query.state.data?.status ?? "").toUpperCase();
+      const elapsed = Date.now() - (nebiusBindingsSavedAt ?? 0);
+      // Polls on through FAILED: a re-saved account can report its old FAILED status first.
+      if (query.state.status === "error" || READY_STATUSES.includes(status)) return false;
+      return elapsed < NEBIUS_STATUS_POLL_MAX_DURATION_MS ? getPollingInterval(elapsed) : false;
+    },
+  });
+  const refreshedInstance = nebiusAccountRefreshQuery.data ?? undefined;
+
   const accountConfigId = useMemo(() => {
-    const rp = getResultParams(clickedInstance || selectedInstance);
+    const rp = getResultParams(refreshedInstance || clickedInstance || selectedInstance);
     return typeof rp?.cloud_provider_account_config_id === "string" ? rp.cloud_provider_account_config_id : undefined;
-  }, [clickedInstance, selectedInstance]);
+  }, [clickedInstance, selectedInstance, refreshedInstance]);
 
   const accountConfigStatus = useMemo(() => {
-    const instance = clickedInstance || selectedInstance;
+    const instance = refreshedInstance || clickedInstance || selectedInstance;
     const rp = getResultParams(instance);
     // Prefer the latest top-level instance status, then fall back to result_params.
     if (typeof instance?.status === "string") return instance.status;
     if (typeof rp?.account_config_status === "string") return rp.account_config_status;
     return undefined;
-  }, [clickedInstance, selectedInstance]);
+  }, [clickedInstance, selectedInstance, refreshedInstance]);
 
   const privateConnectivityEnabled = isPrivateLinkEnabled(getResultParams(clickedInstance || selectedInstance));
 
@@ -396,29 +447,8 @@ const CloudAccountWizard: React.FC<CloudAccountWizardProps> = ({
         ociDomainID: rp.oci_domain_id,
         ociBootstrapShellCommand: rp.oci_bootstrap_shell_script,
       };
-    if (rp?.nebius_tenant_id) return { nebiusTenantID: rp.nebius_tenant_id };
     return {};
   }, [clickedInstance]);
-
-  const fetchClickedInstanceDetails = useCallback(async () => {
-    const instance = clickedInstance || selectedInstance;
-    const rp = getResultParams(instance);
-    if (!instance || !rp) return;
-    const subscription = subscriptionsObj[instance.subscriptionId as string];
-    const offering = serviceOfferingsObj[subscription?.serviceId]?.[subscription?.productTierId];
-    const resource = offering?.resourceParameters?.find((r) => r.resourceId.startsWith("r-injectedaccountconfig"));
-    return getResourceInstanceDetails(
-      offering?.serviceProviderId,
-      offering?.serviceURLKey,
-      offering?.serviceAPIVersion,
-      offering?.serviceEnvironmentURLKey,
-      offering?.serviceModelURLKey,
-      offering?.productTierURLKey,
-      resource?.urlKey,
-      instance.id,
-      instance.subscriptionId
-    );
-  }, [clickedInstance, selectedInstance, serviceOfferingsObj, subscriptionsObj]);
 
   useEffect(() => {
     // Poll until we have a valid account config ID and the account is READY
@@ -898,9 +928,18 @@ const CloudAccountWizard: React.FC<CloudAccountWizardProps> = ({
   const normalizedAccountConfigStatus = String(accountConfigStatus || "").toUpperCase();
   const isAccountConfigFailed = normalizedAccountConfigStatus === "FAILED";
   const isConfigureVpcsAllowed = normalizedAccountConfigStatus === "READY";
-  const configureVpcsDisabledMessage = "The instance is not ready. Configure VPCs is available when status is READY.";
+  const isNebiusAccountMissing = values.cloudProvider === "nebius" && !clickedInstance;
+  const configureVpcsDisabledMessage = isNebiusAccountMissing
+    ? "Fill in the bindings and verify them to create the cloud account."
+    : "The instance is not ready. Configure VPCs is available when status is READY.";
   const cancelLabel =
-    currentStep === 0 ? "Cancel" : currentStep === 1 ? (isAccountConfigFailed ? "Close" : "Do it later") : "Skip";
+    currentStep === 0 || isNebiusAccountMissing
+      ? "Cancel"
+      : currentStep === 1
+        ? isAccountConfigFailed
+          ? "Close"
+          : "Do it later"
+        : "Skip";
   const nextLabel =
     currentStep === 0 ? (isBYOCOnpremCloud ? "Create" : "Next") : currentStep === 2 ? "Configure" : "Next";
   const isNextLoading =
@@ -980,14 +1019,58 @@ const CloudAccountWizard: React.FC<CloudAccountWizardProps> = ({
             </form>
           )}
 
-          {currentStep === 1 && accountInstructionDetails.nebiusTenantID && (
-            <NebiusBindingsStep
-              accountConfigId={accountConfigId}
-              nebiusTenantId={accountInstructionDetails.nebiusTenantID}
-            />
-          )}
+          {currentStep === 1 &&
+            values.cloudProvider === "nebius" &&
+            (clickedInstance && !accountConfigId ? (
+              <CardWithTitle title="Bindings">
+                {isAccountConfigFailed ? (
+                  <Text size="small" weight="regular" color={colors.gray700}>
+                    This cloud account could not be set up. Close this form, delete the cloud account and create it
+                    again. If the issue persists, contact support.
+                  </Text>
+                ) : (
+                  <Stack alignItems="center" gap="16px" py="40px">
+                    <CircularProgress size={32} sx={{ marginLeft: 0 }} />
+                    <Text size="small" weight="regular" color={colors.gray500}>
+                      Setting up the cloud account. This usually takes a few minutes.
+                    </Text>
+                  </Stack>
+                )}
+              </CardWithTitle>
+            ) : (
+              <NebiusBindingsStep
+                // Starts over once the account exists, so the typed bindings and their private keys are dropped.
+                key={clickedInstance ? "created" : "new"}
+                accountConfigId={accountConfigId}
+                nebiusTenantId={values.nebiusTenantId}
+                subscription={subscriptionsObj[values.subscriptionId]}
+                onBindingsSaved={() => {
+                  // The refresh starts over, so keep the account config ID it already returned.
+                  setClickedInstance(
+                    (prev) =>
+                      prev && {
+                        ...prev,
+                        result_params: { ...getResultParams(prev), ...getResultParams(refreshedInstance) },
+                      }
+                  );
+                  setNebiusBindingsSavedAt(Date.now());
+                }}
+                onCreateAccount={
+                  clickedInstance
+                    ? undefined
+                    : async (bindings) => {
+                        try {
+                          await createCloudAccount(values, bindings);
+                        } finally {
+                          createCloudAccountMutation.reset();
+                        }
+                        setNebiusBindingsSavedAt(Date.now());
+                      }
+                }
+              />
+            ))}
 
-          {currentStep === 1 && !accountInstructionDetails.nebiusTenantID && (
+          {currentStep === 1 && values.cloudProvider !== "nebius" && (
             <GrantAccessStep
               selectedAccountConfig={clickedInstance}
               cloudFormationTemplateUrl={cloudFormationTemplateUrl}

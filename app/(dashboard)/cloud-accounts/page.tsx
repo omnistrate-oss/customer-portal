@@ -56,6 +56,7 @@ import useInstancesListWithDescribe from "../instances/hooks/useInstancesListWit
 
 import CloudAccountForm from "./components/CloudAccountForm";
 import CloudAccountsTableHeader from "./components/CloudAccountsTableHeader";
+import CloudAccountSummaryCard from "./components/CloudAccountSummaryCard";
 import CloudAccountWizard from "./components/CloudAccountWizard";
 import DeleteAccountConfigConfirmationDialog from "./components/DeleteConfirmationDialog";
 import {
@@ -67,6 +68,7 @@ import {
 import GovernanceControlsCell from "./components/GovernanceControlsCell";
 import ModifyVPCsDrawer from "./components/ModifyVPCsDrawer";
 import { OffboardInstructionDetails } from "./components/OffboardingInstructions";
+import NebiusBindingsStep from "./components/steps/NebiusBindingsStep";
 import SetupPrivateClusterDialog from "./components/SetupPrivateClusterDialog";
 import { DIALOG_DATA } from "./constants";
 import useAccountConfig from "./hooks/useAccountConfig";
@@ -89,6 +91,7 @@ export type Overlay =
   | "disconnect-dialog"
   | "offboard-dialog"
   | "modify-vpcs"
+  | "modify-nebius-bindings"
   | "byoc-onprem-cluster-setup"
   | "enable-deletion-protection-dialog"
   | "disable-deletion-protection-dialog";
@@ -621,7 +624,16 @@ const CloudAccountsPage = () => {
     }
   }, [selectedInstance, accountConfigsHash]);
 
-  const isSelectedInstanceNebius = Boolean(getResultParams(selectedInstance)?.nebius_tenant_id);
+  // A list refresh briefly drops selectedInstance, so the bindings drawer falls back to the snapshot taken on open.
+  const bindingsInstance = selectedInstance ?? clickedInstance;
+  const bindingsResultParams = getResultParams(bindingsInstance);
+  const bindingsSubscription = subscriptionsObj[bindingsInstance?.subscriptionId as string];
+  const bindingsTenantId = selectedAccountConfig?.nebiusTenantID || bindingsResultParams.nebius_tenant_id;
+  const closeBindingsDrawer = async () => {
+    setIsOverlayOpen(false);
+    setClickedInstance(undefined);
+    await refetchInstances();
+  };
 
   const isSelectedInstanceReadyToOffboard = getOffboardReadiness(
     selectedInstance?.status,
@@ -635,6 +647,8 @@ const CloudAccountsPage = () => {
 
     //eslint-disable-next-line react-hooks/exhaustive-deps
   }, [instances, isFetchingInstances]);
+
+  const [polledAccountConfig, setPolledAccountConfig] = useState<AccountConfig | undefined>();
 
   const offboardingInstructionDetails: OffboardInstructionDetails = useMemo(() => {
     // Use clickedInstance as a stable fallback: the describe-query refetch that runs
@@ -678,6 +692,11 @@ const CloudAccountsPage = () => {
           selectedAccountConfig?.ociOffboardShellCommand ||
           getOciShellScriptOffboardCommand(resultParams?.cloud_provider_account_config_id);
       }
+    } else if (resultParams?.nebius_tenant_id) {
+      details = {
+        nebiusTenantID: selectedAccountConfig?.nebiusTenantID || resultParams.nebius_tenant_id,
+        nebiusBindings: (selectedAccountConfig ?? polledAccountConfig)?.nebiusBindings ?? [],
+      };
     } else if (resultParams?.cluster_name) {
       details = {
         byocOnpremClusterName: resultParams.cluster_name,
@@ -685,7 +704,7 @@ const CloudAccountsPage = () => {
       };
     }
     return details;
-  }, [selectedInstance, clickedInstance, selectedAccountConfig]);
+  }, [selectedInstance, clickedInstance, selectedAccountConfig, polledAccountConfig]);
 
   // Subscription of the Selected Instance
   const selectedInstanceSubscription = useMemo(() => {
@@ -707,7 +726,6 @@ const CloudAccountsPage = () => {
 
   // Local state for polled data used only by the delete dialog
   const [polledInstanceStatus, setPolledInstanceStatus] = useState<string | undefined>();
-  const [polledAccountConfig, setPolledAccountConfig] = useState<AccountConfig | undefined>();
   const pollCountRef = useRef(0);
 
   const deleteCloudAccountInstanceMutation = useMutation({
@@ -726,14 +744,6 @@ const CloudAccountsPage = () => {
       return deleteResourceInstance(requestPayload);
     },
     onSuccess: async () => {
-      if (isSelectedInstanceNebius) {
-        setSelectedRows([]);
-        setIsOverlayOpen(false);
-        snackbar.showSuccess("Deleting cloud account...");
-        await refetchInstances();
-        return;
-      }
-
       const isLastInstance =
         !selectedAccountConfig?.byoaInstanceIDs || selectedAccountConfig?.byoaInstanceIDs?.length === 1;
       if (!isLastInstance) {
@@ -1027,6 +1037,11 @@ const CloudAccountsPage = () => {
               setIsOverlayOpen(true);
               setOverlayType("delete-dialog");
             },
+            onModifyBindingsClick: () => {
+              setClickedInstance(selectedInstance);
+              setIsOverlayOpen(true);
+              setOverlayType("modify-nebius-bindings");
+            },
             onConnectClick: () => {
               setClickedInstance(selectedInstance);
               setIsOverlayOpen(true);
@@ -1107,7 +1122,7 @@ const CloudAccountsPage = () => {
         }}
         isDeleteInstanceMutationPending={deleteCloudAccountInstanceMutation.isPending}
         // isDeletingAccountConfig={deleteAccountConfigMutation.isPending}
-        accountConfig={isSelectedInstanceNebius ? undefined : deleteDialogAccountConfig}
+        accountConfig={deleteDialogAccountConfig}
         isPollingActive={hasRequestedDeleteForPolling}
         onInstanceDeleteClick={async () => {
           if (!selectedInstance) return snackbar.showError("No instance selected");
@@ -1144,6 +1159,45 @@ const CloudAccountsPage = () => {
                 await refetchInstances();
               }}
             />
+          ) : null
+        }
+      />
+
+      <FullScreenDrawer
+        title="Modify Bindings"
+        description="Update the Nebius bindings of this cloud account"
+        open={isOverlayOpen && overlayType === "modify-nebius-bindings"}
+        closeDrawer={closeBindingsDrawer}
+        RenderUI={
+          bindingsResultParams.nebius_tenant_id ? (
+            <div className="grid grid-cols-7 items-start gap-8">
+              <div className="col-span-5">
+                <NebiusBindingsStep
+                  accountConfigId={bindingsResultParams.cloud_provider_account_config_id}
+                  nebiusTenantId={bindingsTenantId}
+                  subscription={bindingsSubscription}
+                />
+              </div>
+              <div className="col-span-2">
+                <CloudAccountSummaryCard
+                  sections={[
+                    {
+                      title: "Standard Information",
+                      items: [
+                        { label: "Product Name", value: bindingsSubscription?.serviceName },
+                        { label: "Subscription Plan", value: bindingsSubscription?.productTierName },
+                        { label: "Subscription", value: bindingsSubscription?.id },
+                        { label: "Cloud Provider", value: cloudProviderLongLogoMap.nebius },
+                        { label: "Nebius Tenant ID", value: bindingsTenantId },
+                      ],
+                    },
+                  ]}
+                  onDoItLater={closeBindingsDrawer}
+                  cancelLabel="Close"
+                  hideNext
+                />
+              </div>
+            </div>
           ) : null
         }
       />
