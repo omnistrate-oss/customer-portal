@@ -355,7 +355,7 @@ const NebiusBindingsStep: React.FC<NebiusBindingsStepProps> = ({
           })),
         },
       },
-      { onSuccess: () => updateBindingsMutation.reset() }
+      { onSettled: () => updateBindingsMutation.reset() }
     );
   };
 

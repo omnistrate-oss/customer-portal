@@ -1039,6 +1039,8 @@ const CloudAccountWizard: React.FC<CloudAccountWizardProps> = ({
               </CardWithTitle>
             ) : (
               <NebiusBindingsStep
+                // Starts over once the account exists, so the typed bindings and their private keys are dropped.
+                key={clickedInstance ? "created" : "new"}
                 accountConfigId={accountConfigId}
                 nebiusTenantId={values.nebiusTenantId}
                 subscription={subscriptionsObj[values.subscriptionId]}
@@ -1057,8 +1059,11 @@ const CloudAccountWizard: React.FC<CloudAccountWizardProps> = ({
                   clickedInstance
                     ? undefined
                     : async (bindings) => {
-                        await createCloudAccount(values, bindings);
-                        createCloudAccountMutation.reset();
+                        try {
+                          await createCloudAccount(values, bindings);
+                        } finally {
+                          createCloudAccountMutation.reset();
+                        }
                         setNebiusBindingsSavedAt(Date.now());
                       }
                 }

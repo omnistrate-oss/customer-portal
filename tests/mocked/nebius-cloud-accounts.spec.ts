@@ -264,6 +264,8 @@ type MockState = {
   accounts: CloudAccount[];
   /** Setting up the next account fails in the background, after the backend accepted the request. */
   failNextSetup: boolean;
+  /** The first read of the next account already names its account config. */
+  linkNextAtOnce: boolean;
   /** Status of the bindings of the next account. */
   newBindingStatus: string;
   failNextCreate: boolean;
@@ -290,6 +292,7 @@ const createState = (accounts: CloudAccount[], roleType = "root"): MockState => 
   provider: "nebius",
   accounts,
   failNextSetup: false,
+  linkNextAtOnce: false,
   newBindingStatus: "VERIFYING",
   failNextCreate: false,
   createBodies: [],
@@ -446,7 +449,7 @@ const handleAction = (state: MockState, endpoint: string, method: string, data: 
         region: "eu-north1",
         status: state.newBindingStatus,
       })),
-      withAccountConfigId: false,
+      withAccountConfigId: state.linkNextAtOnce,
     });
     // Like the real backend: the request is accepted, then the setup without bindings fails and links no account config.
     state.pendingSetup = {
@@ -638,6 +641,22 @@ test.describe("Nebius cloud accounts", () => {
     await expect(cloudAccounts.bindingStatusMessage(0)).toHaveText(VERIFYING_MESSAGE, { timeout: 15_000 });
     expect(state.createBodies).toHaveLength(2);
     expect(state.accounts).toHaveLength(1);
+  });
+
+  test("shows a new binding once and without its typed key when the account is linked at once", async ({
+    page,
+    baseURL,
+  }) => {
+    await setUp(page, baseURL!, []);
+    state.linkNextAtOnce = true;
+    await createAccountInWizard(page);
+
+    await expect(cloudAccounts.bindingStatusMessage(0)).toHaveText(VERIFYING_MESSAGE, { timeout: 15_000 });
+    await expect(cloudAccounts.bindingInput(0, "privateKeyPEM")).toHaveValue("");
+    await expect(cloudAccounts.bindingButton(1, "verify")).toHaveCount(0);
+    await expect(cloudAccounts.bindingStatusMessage(0)).toHaveText(VERIFIED_MESSAGE, { timeout: 15_000 });
+    expect(state.createBodies).toHaveLength(1);
+    expect(state.putRequests).toEqual([]);
   });
 
   test("says that the setup failed, and shows no bindings before the new account is linked", async ({
