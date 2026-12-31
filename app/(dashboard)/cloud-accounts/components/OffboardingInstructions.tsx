@@ -6,6 +6,9 @@ import { FC } from "react";
 import { Text } from "components/Typography/Typography";
 import AwsCloudFormationInstructions from "src/components/AwsCloudFormationInstructions/AwsCloudFormationInstructions";
 import { TextContainerToCopy } from "src/components/CloudProviderAccountOrgIdModal/CloudProviderAccountOrgIdModal";
+import { cloudAccountsTestIds } from "src/constants/testIds/cloud-accounts";
+import { colors } from "src/themeConfig";
+import { AccountConfig } from "src/types/account-config";
 import { addQuotesToShellCommand } from "src/utils/accountConfig/accountConfig";
 
 const StyledLink = styled(Link)({
@@ -68,6 +71,8 @@ export type OffboardInstructionDetails = {
   ociOffboardCommand?: string;
   byocOnpremClusterName?: string;
   byocOnpremUninstallCommand?: string;
+  nebiusTenantID?: string;
+  nebiusBindings?: AccountConfig["nebiusBindings"];
 };
 
 export const OffboardingInstructions: FC<{ offboardingInstructionDetails: OffboardInstructionDetails }> = ({
@@ -133,6 +138,38 @@ export const OffboardingInstructions: FC<{ offboardingInstructionDetails: Offboa
             <TextContainerToCopy text={offboardingInstructionDetails?.ociDomainID} marginTop="6px" />
           </Box>
         </Stack>
+      )}
+
+      {offboardingInstructionDetails?.nebiusTenantID && (
+        <Box marginBottom={"20px"}>
+          <Text size="small" weight="semibold" color={colors.gray700}>
+            Nebius Tenant ID
+          </Text>
+          <TextContainerToCopy text={offboardingInstructionDetails.nebiusTenantID} marginTop="6px" />
+          {offboardingInstructionDetails.nebiusBindings?.map((binding, index) => (
+            <Stack
+              key={`${binding.projectID}-${binding.serviceAccountID}`}
+              direction="row"
+              alignItems="flex-start"
+              gap="12px"
+              marginTop="12px"
+              data-testid={cloudAccountsTestIds.offboardNebiusBinding(index)}
+            >
+              <Box flex={1} minWidth={0}>
+                <Text size="small" weight="semibold" color={colors.gray700}>
+                  Binding {index + 1} Project ID
+                </Text>
+                <TextContainerToCopy text={binding.projectID} marginTop="6px" />
+              </Box>
+              <Box flex={1} minWidth={0}>
+                <Text size="small" weight="semibold" color={colors.gray700}>
+                  Binding {index + 1} Service Account ID
+                </Text>
+                <TextContainerToCopy text={binding.serviceAccountID} marginTop="6px" />
+              </Box>
+            </Stack>
+          ))}
+        </Box>
       )}
 
       {offboardingInstructionDetails?.byocOnpremClusterName && (
@@ -302,6 +339,22 @@ export const OffboardingInstructions: FC<{ offboardingInstructionDetails: Offboa
                   marginTop="12px"
                 />
               )}
+            </Box>
+          </ListItem>
+        )}
+
+        {offboardingInstructionDetails?.nebiusTenantID && (
+          <ListItem>
+            <ListItemIcon>
+              <ArrowBullet />
+            </ListItemIcon>
+
+            <Box overflow={"hidden"} flex={1}>
+              <Text size="small" weight="regular" color={colors.gray700}>
+                {offboardingInstructionDetails.nebiusBindings?.length
+                  ? "Revoke the service account key of each binding above in its Nebius project."
+                  : "Revoke the service account key of each binding of this cloud account in its Nebius project."}
+              </Text>
             </Box>
           </ListItem>
         )}

@@ -65,7 +65,7 @@ const CloudAccountSummaryCard: React.FC<CloudAccountSummaryCardProps> = ({
             <Text size="small" weight="semibold" color={colors.purple600} sx={{ mb: "10px", display: "block" }}>
               {section.title}
             </Text>
-            <div className="grid grid-cols-5 items-baseline" style={{ gap: "8px 8px" }}>
+            <div className="grid grid-cols-5 items-center" style={{ gap: "8px 8px" }}>
               {section.items.map((item, iIdx) =>
                 item.value !== null && item.value !== undefined ? (
                   <Fragment key={iIdx}>
@@ -84,8 +84,8 @@ const CloudAccountSummaryCard: React.FC<CloudAccountSummaryCardProps> = ({
                         {item.label}
                       </Text>
                     </div>
-                    <div className="col-span-3 flex items-baseline gap-2">
-                      <div style={{ marginTop: "-3px" }}>:</div>
+                    <div className="col-span-3 flex items-center gap-2">
+                      <div>:</div>
                       <div style={{ overflow: "hidden" }}>
                         {typeof item.value === "string" ? (
                           <Text

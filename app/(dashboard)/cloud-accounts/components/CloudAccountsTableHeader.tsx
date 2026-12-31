@@ -29,6 +29,7 @@ type CloudAccountTableHeaderProps = {
   refetchInstances: () => void;
   isFetchingInstances: boolean;
   onOffboardClick?: () => void;
+  onModifyBindingsClick: () => void;
   accountConfig?: AccountConfig;
   isSelectedInstanceReadyToOffboard: boolean;
   isFetchingAccountConfigs: boolean;
@@ -54,6 +55,7 @@ const CloudAccountsTableHeader: FC<CloudAccountTableHeaderProps> = ({
   isFetchingInstances,
   isFetchingAccountConfigs,
   onOffboardClick,
+  onModifyBindingsClick,
   isSelectedInstanceReadyToOffboard,
   setOverlayType,
   setIsOverlayOpen,
@@ -94,6 +96,7 @@ const CloudAccountsTableHeader: FC<CloudAccountTableHeaderProps> = ({
             subscription={selectedInstanceSubscription}
             onDeleteClick={onDeleteClick}
             onOffboardClick={() => onOffboardClick?.()}
+            onModifyBindingsClick={onModifyBindingsClick}
             onConnectClick={onConnectClick}
             onDisconnectClick={onDisconnectClick}
             serviceModelType={serviceModelType}

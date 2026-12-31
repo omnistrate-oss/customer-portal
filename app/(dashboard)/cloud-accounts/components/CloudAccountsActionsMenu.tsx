@@ -1,6 +1,7 @@
 import { useMemo } from "react";
 
 import ActionMenu, { ActionMenuItem } from "@/components/ActionMenu";
+import { cloudAccountsTestIds } from "src/constants/testIds/cloud-accounts";
 import useSnackbar from "src/hooks/useSnackbar";
 import { SetState } from "src/types/common/reactGenerics";
 import { ResourceInstance } from "src/types/resourceInstance";
@@ -10,9 +11,11 @@ import {
   getEnumFromUserRoleString,
   isOperationAllowedByRBAC,
   operationEnum,
+  roleEnum,
   viewEnum,
 } from "src/utils/isAllowedByRBAC";
 
+import { NEBIUS_BINDINGS_ROLE_MESSAGE } from "../constants";
 import { Overlay } from "../page";
 import { isBringOwnVpcsSupported } from "../utils";
 
@@ -27,6 +30,7 @@ type CloudAccountsActionMenuProps = {
   setIsOverlayOpen: SetState<boolean>;
   onDeleteClick: () => void;
   onOffboardClick: () => void;
+  onModifyBindingsClick: () => void;
   isSelectedInstanceReadyToOffboard: boolean;
   onConnectClick: () => void;
   onDisconnectClick: () => void;
@@ -42,6 +46,7 @@ const CloudAccountsActionMenu: React.FC<CloudAccountsActionMenuProps> = ({
   setIsOverlayOpen,
   onDeleteClick,
   onOffboardClick,
+  onModifyBindingsClick,
   isSelectedInstanceReadyToOffboard,
   // serviceModelType,
   // onConnectClick,
@@ -141,15 +146,13 @@ const CloudAccountsActionMenu: React.FC<CloudAccountsActionMenuProps> = ({
     });
 
     // Offboard action
-    const isOffboardDisabled = !isSelectedInstanceReadyToOffboard || isNebius;
+    const isOffboardDisabled = !isSelectedInstanceReadyToOffboard;
 
     const offboardingDisabledMessage = !instance
       ? "Please select a cloud account"
-      : isNebius
-        ? "Offboard is not supported for Nebius cloud accounts"
-        : isOffboardDisabled
-          ? "Cloud account is not ready to offboard"
-          : "";
+      : isOffboardDisabled
+        ? "Cloud account is not ready to offboard"
+        : "";
 
     res.push({
       dataTestId: "offboard-action-button",
@@ -158,6 +161,30 @@ const CloudAccountsActionMenu: React.FC<CloudAccountsActionMenuProps> = ({
       onClick: onOffboardClick,
       disabledMessage: offboardingDisabledMessage,
     });
+
+    if (isNebius) {
+      const canModifyBindings = role === roleEnum.Root || role === roleEnum.Admin;
+      const modifyBindingsDisabledMessage = !canModifyBindings
+        ? NEBIUS_BINDINGS_ROLE_MESSAGE
+        : isDeleting
+          ? "Bindings cannot be modified while the cloud account is being deleted"
+          : isSelectedInstanceReadyToOffboard
+            ? "Bindings cannot be modified once the cloud account is ready to offboard"
+            : !hasLinkedAccountConfig
+              ? "Bindings can be modified once the cloud account is set up. If the setup failed, delete the cloud account and create it again"
+              : "";
+
+      res.push({
+        dataTestId: cloudAccountsTestIds.modifyBindingsAction,
+        label: "Modify Bindings",
+        isDisabled: !!modifyBindingsDisabledMessage,
+        onClick: () => {
+          if (modifyBindingsDisabledMessage) return;
+          onModifyBindingsClick();
+        },
+        disabledMessage: modifyBindingsDisabledMessage,
+      });
+    }
 
     const isModifyVpcsDisabled =
       !instance ||
@@ -266,6 +293,7 @@ const CloudAccountsActionMenu: React.FC<CloudAccountsActionMenuProps> = ({
     isSelectedInstanceReadyToOffboard,
     onDeleteClick,
     onOffboardClick,
+    onModifyBindingsClick,
     // onConnectClick,
     // onDisconnectClick,
     // serviceModelType,

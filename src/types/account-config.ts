@@ -5,3 +5,6 @@ export type AccountGovernanceControls = components["schemas"]["AccountGovernance
 
 export type SyncAccountConfigCloudNativeNetworksPayload =
   operations["account-config-api/SyncAccountConfigCloudNativeNetworks"]["requestBody"]["content"]["application/json"];
+
+export type NebiusAccountBinding = components["schemas"]["NebiusAccountBindingResult"];
+export type NebiusTenantAccountConfig = components["schemas"]["DescribeAccountConfigByNebiusTenantIDResult"];

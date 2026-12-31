@@ -21,6 +21,7 @@ export const dataTestIds = {
   azureCard: "azure-card",
   ociCard: "oci-card",
   cloudAccountSelect: "cloud_provider_account_config_id-select",
+  regionScopeMessage: "region-scope-message",
   submitButton: "submit-button",
 
   // Launching Instance Dialog

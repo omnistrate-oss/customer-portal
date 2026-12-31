@@ -93,6 +93,10 @@ export const CloudAccountValidationSchema = yup.object({
   }),
 });
 
+export const NEBIUS_STATUS_POLL_MAX_DURATION_MS = 10 * 60 * 1000;
+
+export const NEBIUS_BINDINGS_ROLE_MESSAGE = "Only Root and Admin users can add or change bindings";
+
 export const cloudAccountOffboardingSteps = [
   {
     label: "Initiate Deletion",

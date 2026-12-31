@@ -1002,6 +1002,8 @@ export const getSubscriptionDeploymentValues = <T extends { cloudProvider: strin
     "byoc-onprem": offering.byocOnpremRegions,
   };
   const regions = (providerRegions[cloudProvider] || []).map((region) => ({ value: region }));
-  const region = regions.some((item) => item.value === values.region) ? values.region : regions[0]?.value || "";
+  // A BYOA Nebius region depends on the chosen cloud account's READY bindings, so it is never defaulted.
+  const defaultRegion = cloudProvider === "nebius" && offering.serviceModelType === "BYOA" ? "" : regions[0]?.value;
+  const region = regions.some((item) => item.value === values.region) ? values.region : defaultRegion || "";
   return { ...values, cloudProvider, region };
 };
